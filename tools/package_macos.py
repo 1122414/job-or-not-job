@@ -7,8 +7,59 @@ import plistlib
 import re
 import shutil
 import subprocess
+import tempfile
+import zipfile
 
 from build_manifest import ROOT, configured_renderer, manifest, sha256, source_identity
+
+
+def _find_release_runtime(engine_version: str):
+    """Return path to an extracted matching official macOS release template binary, or None."""
+    if os.environ.get('TODAYOFF_USE_EDITOR_RUNTIME') == '1':
+        return None
+    m = re.match(r'^(\d+\.\d+(?:\.\d+)?)\.([a-zA-Z0-9_]+)', engine_version)
+    if not m:
+        return None
+    template_dir = Path.home() / 'Library/Application Support/Godot/export_templates' / f'{m.group(1)}.{m.group(2)}'
+    template_zip = template_dir / 'macos.zip'
+    if not template_zip.is_file():
+        return None
+    return template_zip
+
+
+def _copy_runtime_binary(engine: Path, engine_version: str, target: Path) -> str:
+    template_zip = _find_release_runtime(engine_version)
+    if template_zip is not None:
+        with zipfile.ZipFile(template_zip) as zf:
+            candidates = [
+                n for n in zf.namelist()
+                if 'Contents/MacOS/' in n and 'release' in n.lower() and not n.endswith('/')
+            ]
+            if not candidates:
+                candidates = [
+                    n for n in zf.namelist()
+                    if 'Contents/MacOS/' in n and not n.endswith('/')
+                ]
+            if candidates:
+                with tempfile.TemporaryDirectory() as tmp:
+                    extracted = Path(zf.extract(candidates[0], tmp))
+                    shutil.copy2(extracted, target)
+                    target.chmod(0o755)
+                    return f'release_template:{template_zip.name}'
+    shutil.copy2(engine, target)
+    return 'editor_fallback'
+
+
+def _prune_old_baselines(baselines_dir: Path, keep: int) -> None:
+    if keep <= 0 or not baselines_dir.is_dir():
+        return
+    entries = sorted(
+        [p for p in baselines_dir.iterdir() if p.is_dir()],
+        key=lambda p: p.name,
+        reverse=True,
+    )
+    for stale in entries[keep:]:
+        shutil.rmtree(stale, ignore_errors=True)
 
 
 def build():
@@ -40,7 +91,11 @@ def build():
                     'tools/runtime_licenses.gd'], check=True)
     if source_identity()['source_sha256'] != identity['source_sha256']:
         raise RuntimeError('Runtime source changed during packaging; incomplete output retained for diagnosis')
-    shutil.copy2(engine, mac / 'Godot')
+    runtime_source = _copy_runtime_binary(engine, identity['engine_version'], mac / 'Godot')
+    identity['runtime_source'] = runtime_source
+    if runtime_source == 'editor_fallback':
+        print('INFO: Matching official macOS release export template not found; using local Godot binary.')
+        print('INFO: Install matching export template (macos.zip) to cut macOS binary from ~330MB to ~85MB.')
     shutil.copy2(ROOT / 'build/GODOT-LICENSES.txt', resources / 'GODOT-LICENSES.txt')
     for name in ('CREDITS.txt', 'MAKEHUMAN-CC0.txt'):
         shutil.copy2(ROOT / 'assets' / name, resources / name)
@@ -84,6 +139,8 @@ exec "$APP_CONTENTS/MacOS/Godot" --main-pack "$APP_CONTENTS/Resources/game.pck" 
     (output / 'artifact-sha256.json').write_text(json.dumps(
         {'build_id': build_id, 'zip': archive.name, 'sha256': sha256(archive),
          'packaged_runtime_sha256': sha256(mac / 'Godot')}, indent=2) + '\n')
+    keep_baselines = int(os.environ.get('TODAYOFF_KEEP_BASELINES', '5'))
+    _prune_old_baselines(ROOT / 'build' / 'baselines', keep_baselines)
     print(f'BUILD_OUTPUT={output}')
     print('Build created; gameplay and visual acceptance remain separate.')
 

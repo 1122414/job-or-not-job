@@ -44,8 +44,8 @@ static func writing(s: CityStreetscape,text: String,at: Vector3,yaw: float,pixel
 static func entrance_light(s: CityStreetscape,at: Vector3) -> void:
 	var lamp := OmniLight3D.new();s.add_child(lamp);lamp.position=at
 	lamp.light_color=Color("ffdab0");lamp.light_energy=0;lamp.omni_range=4.2
-	lamp.shadow_enabled=false;lamp.distance_fade_enabled=true
-	lamp.distance_fade_begin=18;lamp.distance_fade_length=10
+	lamp.shadow_enabled=true;lamp.distance_fade_enabled=true
+	lamp.distance_fade_begin=18;lamp.distance_fade_shadow=12;lamp.distance_fade_length=10
 	s.lamps.append(lamp)
 
 static func build(s: CityStreetscape,at: Vector3,size: Vector3,old_town: bool) -> void:

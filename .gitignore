@@ -3,6 +3,7 @@ build/
 logs/
 AssetInfo/
 MagicLomix/
+production/fonts/
 *.tmp
 .DS_Store
 __pycache__/
