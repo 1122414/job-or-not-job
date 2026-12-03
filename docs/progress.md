@@ -1460,3 +1460,41 @@ NEXT07复测记录同步：Obsidian进度与每日计划已追加efa919a；2171�
 代码阶段05f4fbb、5fe8462、1046293完成；127项累计通过（首轮救助车流和朋友支线测试入口失败，修正后重跑，剩余继续），导入/启动通过。最终实际包 `20261010T082439733570Z-1046293e-0e051360` 使用包内引擎与PCK从项目外执行verify_macos、vehicle_escape、rental_interview、resume_interview、vehicle_motion、city_response_routes六项，全部exit0/成功标记/无ERROR。运行输入干净、摘要0e051360，PCK摘要dc348e76，与清单一致。
 
 新游戏离校后J找房，三处现场核实后签约；旧档保留原进度。面试室选择导入简历或固定流程；AI只决定本轮通过，不改后续HC故事。TXT/MD/DOCX可导入，PDF需粘贴正文。旧窗口未重启、玩家档未写入，需保存退出后打开新包。真实云端、系统IME、自然20分钟游玩仍未验收；不以工程门槛替代体验。详见[问题与测试表](2026-10-10_六项试玩反馈修复验收.md)及[证据摘要](evidence/2026-10-10-six-feedback/verification.json)。
+
+
+## 2026-12-03 全面诊断与五大维度系统性修复
+
+完成基于 `plan_/12.3/项目全面诊断报告.md` 的五个里程碑系统性修复（提交链：`30e727f` → `126ca26` → `d4132ea` → `2ebac22` → `f318c35` → `b01e32b`，未 push）：
+
+1. **性能、渲染光照与内存/泄漏治理（`30e727f`）**：
+   - `Shapes`、`OfficeDress`、`HumanVisual`、`CityTree` 实现共享材质/网格/动画库缓存并在 `main.gd._exit_tree()` 统一释放；移除 `OfficeDress.wood()` 65,536 像素 GDScript 启动循环改用 `office_wood.tres`。
+   - `WalkingGrid` 新增 `update_region()` 局部增量刷新，避免搬动物件时每次全图 12,267 格同步重建。
+   - `CityRoomLighting` 关闭高开销 `reflection.enable_shadows`、刷新频率从 10 分钟放宽至 30 分钟并新增玩家距离裁剪（>38m 关闭远距房间 VoxelGI/ReflectionProbe）；关闭车内灯与车头灯实时投影；修复 `CityHomeRoom` 吸顶灯黑色方形死影。
+2. **包体与资产大瘦身（`126ca26`）**：
+   - 使用 `pyftsubset` 对 `NotoSansCJKsc-Regular.otf` 做全常用中文子集化（覆盖全部 GB2312 + 标点 + 项目全字符，共 8,441 字），体积从 15.68 MB 降至 2.87 MB（-81.7%）；原母版保留在本地 `production/fonts/` 并加入 `.gitignore`。
+   - 为 74 张非锁定分辨率的贴图 `.import` 启用 VRAM 压缩、mipmap 及分级尺寸上限（角色/建筑/公司材质限 1024，小件台灯/座椅限 512）；`game.pck` 由 337 MB 降至 **197 MB**（-41.5%）。
+   - `tools/package_macos.py` 升级自动优先检测匹配版本官方 macOS Release 导出模板（未安装时安全回退并提示）与基线构建目录自动轮转保留最新 5 个；同步清理历史 81 个陈旧构建目录，释放约 72.5 GB 本地磁盘空间（`build/` 由 87 GB 降至 14.5 GB）。
+3. **画面与美术材质升级（`d4132ea`）**：
+   - 升级序章研究生导师办公室（木纹地板、墙漆、踢脚线、百叶窗暖阳、玻璃隔断门框、发光显示器与台灯、多色书柜、地毯及多光源冷暖层次）。
+   - 升级住处与社区书屋：沙发/抱枕/地毯/窗帘接入 `OfficeDress.fabric()` 织物法线材质，补齐茶几杯具、床头暖灯与书屋吊灯柔光扩散片。
+   - 全局 `WorldEnvironment` 启用柔和 ACES SoftLight Glow/Bloom 与色彩微调，新增高空程序化飘云层 `SkyCloudLayer`（随昼夜自动变色淡隐）。
+   - `HumanVisual` 为 12 名市民增加 12 种日常衣着配色变体、调高皮肤粗糙度去除蜡质感，并优化 `fallen` 倒地肢体自然度。
+4. **UI 视觉与交互全面重构（`2ebac22`、`b01e32b`）**：
+   - `StreetHUD`、全部 15 个 `GamePageView` 页面、`PauseMenu`、`CityMapView`、`InterviewAI` 统一采用子集 `NotoSansCJKsc-Regular.otf` 与现代深海石板+暖琥珀视觉语言。
+   - `StreetHUD` 预缓存全部 `StyleBoxFlat` 消除每帧堆分配；为快捷键、时钟、`H 帮助`、乘车条加半透明底托；`TargetStatus` 人物卡去 RPG 化（平时隐藏巨型血条，仅在受伤/戒备/警戒时动态展开）；升级圆形小地图（海面、街区、绿地、建筑轮廓与玩家视野扇形锥）。
+   - `CityMapView` 绘制海风湾、街区、公园、A/B 办公楼、书屋与家，并支持鼠标直接点击站点/书屋/家一键导航。
+   - `RentalSearch` 重构为顶部可视化资金与租金占比进度条 + 三列并排房源对比卡片；`Messages` 与 `AutumnSearch` 改为顶部选项卡 + 状态徽章卡片；`InterviewAI` 面板压低高度留出场景视野。
+5. **剧情丰满度与玩法深度升级（`f318c35`）**：
+   - 新增 `scripts/work_events.gd`：12 周实习期间按周解锁 6 个写实职场微事件（临下班加需求、HC 风声、团队聚餐垫付、需求静默变更、水电加价、周末外包小活），影响余额/关系/经历留痕且不阻塞主线跳过；在秋招 `ending` 阶段解锁 4 条可交互破局尾声路线（书面作品集、与阿乐合作独立项目、社区书屋兼职喘息、海风步道休息），全部经纯 bool 键持久化通过严格存档校验。
+   - `RentalSearch` 为三处看房点补齐可见在场实体人物（中介、公寓管家、房东）。
+   - `SocialLife` 扩展全员 10 人档案、新增分阶段动态闲聊台词池，并将 `people_listen` 与 `people_boundary` 拆分为真正不同的记忆、回复和关系数值分支。
+   - `FreeChat` 新增无云端 API 密钥时的上下文感知本地角色离线回应，并在模型设置中提供可选的“本机记住 API 密钥”（仅存本地配置文件，严守绝不入游戏存档）。
+
+**观察验证**：
+- 定向与综合测试全部 `failures=0` 且无 `SCRIPT ERROR`：`diagnostic_remediation_test`（新增端到端专项）、`visual_test`、`city_home_save_test`、`city_room_lighting_test`、`city_daylight_test`、`autumn_career_test`（完整 12 周步行通关）、`autumn_search_test`、`free_chat_test`、`free_chat_context_test`、`free_chat_recovery_test`、`npc_feedback_test`、`resume_interview_test`、`environment_assets_test`、`cast_resources_test`、`city_architecture_test`、`company_spaces_test`、`city_nature_test`、`city_frontages_test`。
+- 120 帧独立无头冒烟测试通过（0 ERROR、0 SCRIPT ERROR、0 RID 泄漏）；Metal Forward+ 实机 1280×800 渲染验证 5 张关键画面（街景 HUD、导师办公室、住处无吸顶灯黑影、无重叠交互地图、三列租房对比卡）均已目视复核，实测显存由 3,185 MB 降至 2,900.3 MB；Metal 退出仍存在既有的 7 个 `const preload` 纹理 RID 提示。
+- 新 macOS 构建 `build/baselines/20261203T091354960351Z-b01e32bc-31f0f107` 已生成：`game.pck` 197 MB（原 337 MB）、`.app` 528 MB（原 668 MB）、`.zip` 288 MB（原 372 MB）。
+
+**剩余项**：
+- 如需将 `.app` 进一步由 528 MB 压缩至 ~280 MB，在本机下载安装 Godot `4.7.1.stable` 官方导出模板（`macos.zip`）后再次运行 `tools/package_macos.py` 即可自动生效。
+- 真人自然游玩手感、真实云端模型效果、系统 IME 与 20 分钟前台连续体验仍待玩家实测验收。
