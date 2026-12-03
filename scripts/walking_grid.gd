@@ -30,6 +30,29 @@ func build(game: Node3D) -> void:
 			grid.set_point_solid(Vector2i(x,z),not game.get_world_3d().direct_space_state.intersect_shape(query,1).is_empty())
 	built=true
 
+func update_region(game: Node3D, centers: Array[Vector3], radius_m: float = 3.5) -> void:
+	if not built: build(game); return
+	world=game
+	var shape := BoxShape3D.new()
+	shape.size=Vector3(0.6,1.5,0.6)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape=shape
+	query.collision_mask=3
+	query.exclude=excluded
+	var space := game.get_world_3d().direct_space_state
+	var steps := ceili(radius_m*2.0)
+	var visited := {}
+	for center in centers:
+		var cx := roundi(center.x*2.0)
+		var cz := roundi(center.z*2.0)
+		for x in range(maxi(-70,cx-steps),mini(70,cx+steps)+1):
+			for z in range(maxi(-42,cz-steps),mini(44,cz+steps)+1):
+				var key := Vector2i(x,z)
+				if visited.has(key): continue
+				visited[key]=true
+				query.transform.origin=Vector3(x*0.5,1,z*0.5)
+				grid.set_point_solid(key,not space.intersect_shape(query,1).is_empty())
+
 func cell(pos: Vector3) -> Vector2i:
 	var c := Vector2i(clampi(roundi(pos.x*2),-70,70),clampi(roundi(pos.z*2),-42,44))
 	if not grid.is_point_solid(c): return c

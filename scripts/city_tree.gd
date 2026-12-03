@@ -5,6 +5,9 @@ const ROOT := "res://assets/city_nature/"
 static var meshes: Array[ArrayMesh]=[]
 var lods: Array[MeshInstance3D]=[]
 
+static func clear_cache() -> void:
+	meshes.clear()
+
 static func tree_material(part: String) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	var prefix := "tree_small_02"+("_"+part if part!="trunk" else "")

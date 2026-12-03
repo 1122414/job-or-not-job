@@ -52,14 +52,21 @@ func build_shell() -> void:
 		var panel := Shapes.box(self,Vector3(2.24,2.12,.055),Vector3(4.55+side*1.12,1.92,6.73),Color("b6a383"))
 		curtains.append(panel)
 	furnishings.box(Vector3(4.75,.055,.07),Vector3(4.55,3.0,6.7),"brass")
+	var shade_mat := Shapes.material(Color("f4ead5"))
+	shade_mat.emission_enabled=true
+	shade_mat.emission=Color("ffdfa8")
+	shade_mat.emission_energy_multiplier=1.15
 	for point in [Vector3(2.6,3.13,2.5),Vector3(-3.8,3.1,-3.7)]:
-		furnishings.box(Vector3(.66,.14,.66),point,"linen")
+		var shade := Shapes.box(self,Vector3(.66,.12,.66),point,Color("f4ead5"))
+		shade.material_override=shade_mat
+		shade.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var lamp := OmniLight3D.new()
-		lamp.position=point-Vector3(0,.3,0)
-		lamp.omni_range=8
-		lamp.light_color=Color("ffe0b0")
-		lamp.light_energy=1.25
+		lamp.position=point-Vector3(0,.28,0)
+		lamp.omni_range=9.5
+		lamp.light_color=Color("ffe2b5")
+		lamp.light_energy=1.35
 		lamp.shadow_enabled=true
+		lamp.shadow_bias=0.06
 		add_child(lamp);lamps.append(lamp)
 	furnishings.box(Vector3(.16,.24,.06),Vector3(1.81,1.24,6.83),"paper")
 	furnishings.box(Vector3(.10,.15,.025),Vector3(1.81,1.24,6.785),"sage")

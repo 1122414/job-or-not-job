@@ -59,7 +59,7 @@ func _ready() -> void:
 		var lamp := SpotLight3D.new();lamp.name="Headlight"+str(lamps.size());add_child(lamp)
 		lamp.position=Vector3(x,.78,-2.14);lamp.rotation.x=-.07
 		lamp.light_color=Color("e4edf3");lamp.light_energy=1.9;lamp.spot_range=25;lamp.spot_angle=32
-		lamp.shadow_enabled=true;lamp.visible=false;lamps.append(lamp)
+		lamp.shadow_enabled=not car.traffic;lamp.visible=false;lamps.append(lamp)
 	if car.traffic:
 		driver=HumanVisual.new();driver.name="Driver";driver.outfit="casual";add_child(driver)
 		driver.position=CityCar.SEAT+driver.seated_offset

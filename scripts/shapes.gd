@@ -1,18 +1,33 @@
 class_name Shapes
 extends RefCounted
 
+static var material_cache := {}
+static var box_mesh_cache := {}
+
+static func clear_cache() -> void:
+	material_cache.clear()
+	box_mesh_cache.clear()
+
 static func material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = 0.85
 	return m
 
+static func shared_material(color: Color) -> StandardMaterial3D:
+	var key := color.to_rgba32()
+	if not material_cache.has(key): material_cache[key]=material(color)
+	return material_cache[key]
+
 static func box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
-	var shape := BoxMesh.new()
-	shape.size = size
-	mesh.mesh = shape
-	mesh.material_override = material(color)
+	var key := "%d_%d_%d" % [roundi(size.x*1000.0),roundi(size.y*1000.0),roundi(size.z*1000.0)]
+	if not box_mesh_cache.has(key):
+		var shape := BoxMesh.new()
+		shape.size = size
+		box_mesh_cache[key]=shape
+	mesh.mesh = box_mesh_cache[key]
+	mesh.material_override = shared_material(color)
 	parent.add_child(mesh)
 	mesh.position = pos
 	return mesh

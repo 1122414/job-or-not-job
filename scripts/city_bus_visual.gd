@@ -40,12 +40,12 @@ func _ready() -> void:
 	for z in [-2.2,.5,2.5]:
 		var lamp := OmniLight3D.new();lamp.name="CabinLight"+str(lamps.size());add_child(lamp)
 		lamp.position=Vector3(0,2.58,z);lamp.light_color=Color("fff0d2")
-		lamp.light_energy=.75;lamp.omni_range=3;lamp.shadow_enabled=true;lamps.append(lamp)
+		lamp.light_energy=.75;lamp.omni_range=3;lamp.shadow_enabled=false;lamps.append(lamp)
 	for x in [-.92,.92]:
 		var lamp := SpotLight3D.new();lamp.name="Headlight"+str(lamps.size());add_child(lamp)
 		lamp.position=Vector3(x,.9,-3.52);lamp.rotation.x=-.06
 		lamp.light_color=Color("f0efdf");lamp.light_energy=1.8;lamp.spot_range=22
-		lamp.spot_angle=36;lamp.shadow_enabled=true;lamps.append(lamp)
+		lamp.spot_angle=36;lamp.shadow_enabled=false;lamps.append(lamp)
 	set_night(false);apply_doors();set_motion(0,0)
 
 func set_night(value: bool) -> void:

@@ -1,6 +1,11 @@
 class_name HumanVisual
 extends Node3D
 
+static var library_cache := {}
+
+static func clear_cache() -> void:
+	library_cache.clear()
+
 var outfit := "casual"
 var cast_id := ""
 var use_authored_motion := true
@@ -47,14 +52,18 @@ func _ready() -> void:
 	set_process(not cast_id.is_empty())
 	animation=AnimationPlayer.new()
 	add_child(animation)
-	var library := AnimationLibrary.new()
-	for clip in ["idle","walk","run","strike","strike_left","push","kick","work","sit","fallen","recoil","talk","sit_talk","carry","carry_idle","block","read","write","message","pause","beckon","move_box","phone_reply","box_message","story_read","story_listen","story_present","terminal_work"]: library.add_animation(clip,make_clip(clip))
-	if use_authored_motion:
-		var path := "res://assets/animations/quaternius_upper_body.res" if cast_id.is_empty() else "res://assets/animations/cast/"+cast_id+".res"
-		var authored: AnimationLibrary=load(path)
-		for clip in authored.get_animation_list():
-			library.remove_animation(clip)
-			library.add_animation(clip,authored.get_animation(clip))
+	var lib_key := (cast_id if not cast_id.is_empty() else outfit)+("|a" if use_authored_motion else "|p")
+	var library: AnimationLibrary=library_cache.get(lib_key)
+	if library==null:
+		library=AnimationLibrary.new()
+		for clip in ["idle","walk","run","strike","strike_left","push","kick","work","sit","fallen","recoil","talk","sit_talk","carry","carry_idle","block","read","write","message","pause","beckon","move_box","phone_reply","box_message","story_read","story_listen","story_present","terminal_work"]: library.add_animation(clip,make_clip(clip))
+		if use_authored_motion:
+			var path := "res://assets/animations/quaternius_upper_body.res" if cast_id.is_empty() else "res://assets/animations/cast/"+cast_id+".res"
+			var authored: AnimationLibrary=load(path)
+			for clip in authored.get_animation_list():
+				library.remove_animation(clip)
+				library.add_animation(clip,authored.get_animation(clip))
+		library_cache[lib_key]=library
 	animation.add_animation_library("",library)
 	animation.play("idle")
 	var hip := skeleton.get_bone_global_rest(skeleton.find_bone("upperleg01.L")).origin

@@ -52,6 +52,8 @@ var interview_audio: InterviewAudio
 var soundscape: CitySoundscape
 var shake_enabled := true
 var navigation_dirty := -1.0
+var navigation_dirty_points: Array[Vector3] = []
+var navigation_full_rebuild := true
 var transit: CityTransit
 var driving: CityDriving
 var population: CityPopulation
@@ -654,14 +656,27 @@ func safe_spawn(origin: Vector3) -> Vector3:
 	# Elevated recovery is only used if every normal point is obstructed.
 	return Vector3(0,4,8)
 
+func mark_navigation_dirty(at: Vector3, delay: float = 0.5) -> void:
+	navigation_dirty_points.append(at)
+	navigation_dirty=delay if navigation_dirty<0 else minf(navigation_dirty,delay)
+
 func build_walk_grid() -> void:
 	await get_tree().physics_frame
-	walking.build(self)
+	if navigation_full_rebuild or not walking.built or navigation_dirty_points.is_empty():
+		walking.build(self)
+	else:
+		walking.update_region(self,navigation_dirty_points)
+	navigation_dirty_points.clear()
+	navigation_full_rebuild=false
 
 func _exit_tree() -> void:
 	if is_instance_valid(audio):
 		audio.stop()
 		audio.stream=null
+	Shapes.clear_cache()
+	OfficeDress.clear_cache()
+	CityTree.clear_cache()
+	HumanVisual.clear_cache()
 
 func startup() -> void:
 	await get_tree().physics_frame

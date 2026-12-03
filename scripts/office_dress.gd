@@ -1,54 +1,69 @@
 class_name OfficeDress
 extends RefCounted
 
+static var cylinder_cache := {}
+static var fabric_noise: NoiseTexture2D
+static var fabric_cache := {}
+static var wood_cache := {}
+static var leaf_mesh: SphereMesh
+static var leaf_mat: StandardMaterial3D
+
+static func clear_cache() -> void:
+	cylinder_cache.clear()
+	fabric_cache.clear()
+	wood_cache.clear()
+	fabric_noise=null
+	leaf_mesh=null
+	leaf_mat=null
+
 static func cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
-	var shape := CylinderMesh.new()
-	shape.top_radius=radius
-	shape.bottom_radius=radius
-	shape.height=height
-	shape.radial_segments=16
-	mesh.mesh=shape
-	mesh.material_override=Shapes.material(color)
+	var key := "%d_%d" % [roundi(radius*1000.0),roundi(height*1000.0)]
+	if not cylinder_cache.has(key):
+		var shape := CylinderMesh.new()
+		shape.top_radius=radius
+		shape.bottom_radius=radius
+		shape.height=height
+		shape.radial_segments=16
+		cylinder_cache[key]=shape
+	mesh.mesh=cylinder_cache[key]
+	mesh.material_override=Shapes.shared_material(color)
 	parent.add_child(mesh)
 	mesh.position=pos
 	return mesh
 
 static func fabric(color: Color) -> StandardMaterial3D:
+	var key := color.to_rgba32()
+	if fabric_cache.has(key): return fabric_cache[key]
+	if fabric_noise==null:
+		var noise := FastNoiseLite.new()
+		noise.seed=17
+		noise.frequency=0.28
+		fabric_noise=NoiseTexture2D.new()
+		fabric_noise.width=128
+		fabric_noise.height=128
+		fabric_noise.noise=noise
+		var gradient := Gradient.new()
+		gradient.set_color(0,Color(0.65,0.65,0.65))
+		gradient.set_color(1,Color(1,1,1))
+		fabric_noise.color_ramp=gradient
 	var mat := Shapes.material(color)
-	var noise := FastNoiseLite.new()
-	noise.seed=17
-	noise.frequency=0.28
-	var texture := NoiseTexture2D.new()
-	texture.width=128
-	texture.height=128
-	texture.noise=noise
-	var gradient := Gradient.new()
-	gradient.set_color(0,Color(0.65,0.65,0.65))
-	gradient.set_color(1,Color(1,1,1))
-	texture.color_ramp=gradient
-	mat.albedo_texture=texture
+	mat.albedo_texture=fabric_noise
 	mat.uv1_triplanar=true
 	mat.uv1_scale=Vector3(2,2,2)
+	fabric_cache[key]=mat
 	return mat
 
-static var wood_texture: ImageTexture
-
 static func wood(color: Color) -> StandardMaterial3D:
-	if wood_texture==null:
-		var image := Image.create(256,256,false,Image.FORMAT_RGB8)
-		for y in range(256):
-			for x in range(256):
-				var grain := sin(y*0.32+sin(x*0.025)*2.4)+0.35*sin(y*1.7+x*0.02)
-				var shade := 0.94+grain*0.012
-				image.set_pixel(x,y,Color(shade,shade,shade))
-		image.generate_mipmaps()
-		wood_texture=ImageTexture.create_from_image(image)
-	var mat := Shapes.material(color)
-	mat.albedo_texture=wood_texture
+	var key := color.to_rgba32()
+	if wood_cache.has(key): return wood_cache[key]
+	var base: StandardMaterial3D=load("res://assets/materials/office_wood.tres")
+	var mat: StandardMaterial3D=base.duplicate() if base else Shapes.material(color)
+	mat.albedo_color=color
 	mat.uv1_triplanar=true
 	mat.uv1_scale=Vector3(0.65,0.65,0.65)
-	mat.roughness=0.48
+	mat.roughness=0.52
+	wood_cache[key]=mat
 	return mat
 
 static func chair(parent: Node3D, pos: Vector3) -> void:
@@ -71,14 +86,17 @@ static func chair(parent: Node3D, pos: Vector3) -> void:
 
 static func plant(parent: Node3D, pos: Vector3) -> void:
 	cylinder(parent,0.22,0.4,pos+Vector3.UP*0.2,Color("d2d0c5"))
+	if leaf_mesh==null:
+		leaf_mesh=SphereMesh.new()
+		leaf_mesh.radius=0.13
+		leaf_mesh.height=0.7
+		leaf_mat=Shapes.material(Color("3b5e3d"))
+		leaf_mat.roughness=0.68
 	for i in range(7):
 		var angle := i*2.4
 		var leaf := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius=0.13
-		sphere.height=0.7
-		leaf.mesh=sphere
-		leaf.material_override=Shapes.material(Color("3b5e3d"))
+		leaf.mesh=leaf_mesh
+		leaf.material_override=leaf_mat
 		parent.add_child(leaf)
 		leaf.position=pos+Vector3(sin(angle)*0.13,0.65+i*0.05,cos(angle)*0.13)
 		leaf.rotation=Vector3(cos(angle)*0.45,angle,sin(angle)*0.45)

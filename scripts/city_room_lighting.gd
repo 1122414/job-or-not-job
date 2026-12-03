@@ -40,8 +40,8 @@ func _ready() -> void:
 		reflection.box_projection=true
 		reflection.ambient_mode=ReflectionProbe.AMBIENT_DISABLED
 		reflection.cull_mask=CAPTURE_LAYER
-		reflection.enable_shadows=true
-		reflection.max_distance=40
+		reflection.enable_shadows=false
+		reflection.max_distance=32
 		reflection.blend_distance=.2
 		add_child(reflection);reflections.append(reflection)
 	mark_structure(game.get_node("DistrictGround"))
@@ -90,9 +90,9 @@ func request_refresh(index: int) -> void:
 
 func sync_lights() -> void:
 	if not available or not enabled: return
-	# The game advances half a minute per second. Ten minutes limits recaptures
-	# while retaining continuous direct/indirect light updates between them.
-	var minute: int=game.payroll.minute/10
+	# The game advances half a minute per second. Thirty game minutes (~60s real)
+	# limits costly cubemap recaptures while retaining continuous direct/indirect updates.
+	var minute: int=game.payroll.minute/30
 	if minute!=last_minute:
 		last_minute=minute
 		for index in range(reflections.size()): request_refresh(index)
@@ -101,14 +101,25 @@ func sync_lights() -> void:
 		last_home=home_state
 		pending.erase(3);pending.push_front(3)
 
+func update_proximity() -> void:
+	if not is_instance_valid(game) or not is_instance_valid(game.player): return
+	var pos: Vector3=game.player.global_position
+	for i in range(ROOMS.size()):
+		var room_center: Vector3=ROOMS[i][2]
+		var near: bool=enabled and pos.distance_to(room_center)<38.0
+		if i<indirect.size(): indirect[i].visible=near
+		if i<reflections.size(): reflections[i].visible=near
+
 func _process(delta: float) -> void:
 	if not available or not enabled: return
+	update_proximity()
 	sync_lights()
 	cooldown=maxf(0,cooldown-delta)
 	if cooldown>0 or pending.is_empty(): return
 	var index: int=pending.pop_front()
 	# Reapply UPDATE_ONCE to invalidate the capture: no transform jitter or switch
 	# to UPDATE_ALWAYS (which captures and filters all faces in one frame).
-	reflections[index].update_mode=ReflectionProbe.UPDATE_ONCE
-	refresh_count+=1
-	cooldown=.25
+	if index<reflections.size() and reflections[index].visible:
+		reflections[index].update_mode=ReflectionProbe.UPDATE_ONCE
+		refresh_count+=1
+		cooldown=.35

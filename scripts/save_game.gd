@@ -374,6 +374,7 @@ static func restore(game: Node3D, data: Dictionary) -> bool:
 	game.player.dead=0
 	game.player.bag_open=false
 	game.player.bag_page=0
+	game.navigation_full_rebuild=true
 	game.navigation_dirty=0.1
 	game.player.cooldown=0
 	game.player.cancel_strike()

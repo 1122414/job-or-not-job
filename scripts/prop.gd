@@ -233,7 +233,7 @@ func tip(direction: Vector3, action: int) -> bool:
 	flight_time=3
 	apply_central_impulse((direction*2.0+Vector3.UP)*mass)
 	apply_torque_impulse(Vector3(direction.z,0,-direction.x)*mass*2.5)
-	game.navigation_dirty=0.5
+	game.mark_navigation_dirty(position,0.5)
 	game.queue_save()
 	return true
 
@@ -248,7 +248,7 @@ func strike(direction: Vector3, action: int, strength: float = 1.0, add_impulse:
 		damaged=durability<=0
 		if damaged!=before: apply_damage_state()
 		game.queue_save()
-	if damaged!=before: game.navigation_dirty=0.5
+	if damaged!=before: game.mark_navigation_dirty(position,0.5)
 	if not anchored():
 		hits.clear()
 		thrown=true
