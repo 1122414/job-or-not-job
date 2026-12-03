@@ -1,6 +1,8 @@
 .godot/
 build/
 logs/
+AssetInfo/
+MagicLomix/
 *.tmp
 .DS_Store
 __pycache__/
