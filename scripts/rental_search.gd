@@ -19,12 +19,25 @@ func state() -> Dictionary:
 	return game.story.data.rental
 
 func _ready() -> void:
-	for offer in OFFERS:
+	var hosts := [
+		{"outfit":"office","variation":101,"role":"中介"},
+		{"outfit":"office_female","variation":102,"role":"公寓管家"},
+		{"outfit":"casual","variation":103,"role":"房东"}
+	]
+	for i in range(OFFERS.size()):
+		var offer: Dictionary=OFFERS[i]
 		var point := RentalPoint.new();point.stable_id="rental_"+offer.id;point.title=offer.name;point.position=offer.at
 		add_child(point);points.append(point)
-		Shapes.box(point,Vector3(.85,1.2,.08),Vector3(0,1.2,0),Color("45605b"))
-		var label := Shapes.label(point,"招租 / E\n"+str(offer.advertised)+"元起",Vector3(0,1.3,.06),26)
+		Shapes.box(point,Vector3(.85,1.2,.08),Vector3(-.65,1.2,0),Color("45605b"))
+		var label := Shapes.label(point,"招租 / E\n"+str(offer.advertised)+"元起",Vector3(-.65,1.3,.06),26)
 		label.pixel_size=.003
+		var host := HumanVisual.new()
+		host.outfit=hosts[i].outfit
+		host.variation=hosts[i].variation
+		host.position=Vector3(.55,0,0)
+		point.add_child(host)
+		var tag := Shapes.label(point,hosts[i].role,Vector3(.55,2.08,0),22)
+		tag.pixel_size=.0026
 		point.hide()
 
 func sync() -> void:
@@ -119,7 +132,7 @@ func page(view: GamePageView) -> void:
 	ratio_bar.min_value=0; ratio_bar.max_value=100; ratio_bar.value=51.0
 	ratio_bar.show_percentage=false; ratio_bar.custom_minimum_size.y=10
 	summary.add_child(ratio_bar)
-	view.card_label(summary,"连续受雇30天的实习收入估算 ¥8640；4200—4600 元房租占 49%—53%（未受雇时无收入）。已现场核实：%d / 3"%data.viewed.size(),view.MUTED,14)
+	view.card_label(summary,"连续受雇30天的实习收入估算 ¥8640；4200—4600 元房租占 49%%—53%%（未受雇时无收入）。已现场核实：%d / 3"%data.viewed.size(),view.MUTED,14)
 	# Three-column side-by-side comparison cards
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation",12)

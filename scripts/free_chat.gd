@@ -9,6 +9,7 @@ var game: Node3D
 var endpoint := DEFAULT_ENDPOINT
 var model := DEFAULT_MODEL
 var api_key := ""
+var remember_key := false
 var records := {}
 var actor: Node3D
 var draft := ""
@@ -37,17 +38,19 @@ static func valid_endpoint(url: String) -> bool:
 static func valid_model(value: String) -> bool:
 	return not value.strip_edges().is_empty() and value.length()<=120 and not "\n" in value and not "\r" in value
 
-func configure(url: String,name: String,key: String) -> bool:
+func configure(url: String,name: String,key: String,save_local_key: bool=false) -> bool:
 	url=url.strip_edges();name=name.strip_edges();key=key.strip_edges()
 	if not valid_endpoint(url) or not valid_model(name) or key.length()>512 or "\n" in key or "\r" in key:
 		notice="地址或模型名称无效。云端使用 HTTPS；本地回环地址可使用 HTTP。";return false
 	cancel()
-	endpoint=url;model=name;api_key=key
+	endpoint=url;model=name;api_key=key;remember_key=save_local_key
 	if game.persistence_enabled:
 		var config := ConfigFile.new()
 		config.set_value("service","endpoint",endpoint);config.set_value("service","model",model)
+		config.set_value("service","remember_key",remember_key)
+		config.set_value("service","local_api_key",api_key if remember_key else "")
 		if config.save(SETTINGS_PATH)!=OK: notice="本次配置已应用，但地址和模型未能写入设置。";return true
-	notice="配置已应用。密钥仅保留在本次运行，退出后需重新填写。"
+	notice="配置已应用。" + ("密钥已保存在本机配置文件（绝不写入游戏存档）。" if remember_key and api_key!="" else "密钥仅保留在本次运行，退出后需重新填写。")
 	return true
 
 func load_settings() -> void:
@@ -56,6 +59,11 @@ func load_settings() -> void:
 	var url: Variant=config.get_value("service","endpoint",DEFAULT_ENDPOINT)
 	var name: Variant=config.get_value("service","model",DEFAULT_MODEL)
 	if url is String and name is String and valid_endpoint(url) and valid_model(name): endpoint=url;model=name
+	var saved_remember: Variant=config.get_value("service","remember_key",false)
+	remember_key=bool(saved_remember) if saved_remember is bool else false
+	if remember_key:
+		var saved_key: Variant=config.get_value("service","local_api_key","")
+		if saved_key is String and saved_key.length()<=512: api_key=saved_key
 
 func cancel() -> void:
 	serial+=1;pending=false
@@ -108,10 +116,43 @@ func send(value: String) -> bool:
 	if not TargetStatus.supported(actor) or not actor.available() or game.player.position.distance_to(actor.position)>3.5:
 		notice="对方已离开或无法交谈，请重新靠近。";return false
 	if not valid_endpoint(endpoint) or not valid_model(model): notice="请先配置有效接口和模型。";return false
-	if endpoint.begins_with("https://") and api_key=="": notice="请在 Esc 菜单的模型设置中填写密钥。";return false
+	if endpoint.begins_with("https://") and api_key=="":
+		return _reply_offline(value)
 	hold_input();cancel();pending=true;revision=game.restore_revision;sent_text=value;draft=value
 	repair_attempted=false
 	return start_request()
+
+func _reply_offline(value: String) -> bool:
+	hold_input();cancel();sent_text=value;draft=""
+	var status := TargetStatus.describe(game,actor)
+	var role_id: String=actor.role_id if actor is OfficeNPC else actor.stable_id
+	var speaker_name: String=actor.title.split(" · ")[0]
+	var low := value.to_lower()
+	var reply := ""
+	var attitude := "neutral"
+	if status.fear>0 or status.hp<100:
+		attitude="guarded"
+		reply="刚才的事还没过去，我现在没法放松聊这些。有工作上的正事按现场选项办吧。"
+	elif "抱歉" in value or "对不起" in value or "道歉" in value:
+		attitude="neutral"
+		reply="我听到了。彼此先把边界讲清楚，接下来的事慢慢看。"
+	elif "转正" in value or "hc" in low or "名额" in value or "offer" in low:
+		reply="名额和最终决定还是得看现场流程和书面记录，我没法在聊天里替上面拍板。你可以随时看下方的实际选项。"
+	elif "工资" in value or "薪" in value or "钱" in value or "房租" in value:
+		reply="在这座城市光是房租就占去一大块，每一笔账和合同确实都得算明白。工资明细在 L 页面都能核对。"
+	elif "加班" in value or "下班" in value or "累" in value or "休息" in value:
+		attitude="warm"
+		reply="能准点下班就别硬撑着，走出园区吹吹海风、或者去榕树街书屋坐一会儿都比干耗着强。"
+	elif "实习" in value or "论文" in value or "导师" in value:
+		reply="两头都想顾全确实难。你可以先看看下面的选项，再决定怎么把节奏握在自己手里。"
+	elif role_id in SocialLife.PROFILES:
+		reply=game.social.chat_line_for(actor) if actor is OfficeNPC else SocialLife.PROFILES[role_id][3]
+	else:
+		reply="我听见你的想法了。这里的事情还得一步步来，需要办理的可以直接点下面对应的选项。"
+	reply_text=speaker_name+"："+reply
+	notice="已使用本地角色回应（未配置云端 API 密钥；如需接入大模型，请在 Esc → 自由对话模型设置 填写）。"
+	refresh()
+	return true
 
 func start_request() -> bool:
 	request=HTTPRequest.new();request.timeout=timeout_seconds;request.body_size_limit=65536;request.max_redirects=0;request.use_threads=false

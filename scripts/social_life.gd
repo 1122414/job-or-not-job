@@ -5,10 +5,56 @@ var people := {}
 var outing := {}
 const CORE := ["a_hr","a_friend","a_lead","b_friend"]
 const PROFILES := {
-"a_hr":["林岚","招聘接待与入职引导","说话克制，重视约定和边界。","每天都有人问进展，我也在等别人回我。有时候表上先写了日期，事情却没定。"],
-"a_friend":["小夏","邻座同事与原始资料作者","乐于分享方法，也珍惜自己的下班时间。","以前我总怕拒绝会让别人失望，现在想把自己的晚上留出来。"],
-"a_lead":["周工","技术主管与第一份成果验收人","在意结果，遇到用工难题时有时会回避。","我知道先做出来听着像推话。可会上问我的永远是交付日期，没人问资料到底齐没齐。"],
-"b_friend":["阿乐","帮你安顿设备的同事","热心，不太擅长拒绝别人的请求。","我经常先答应下来，回头才发现自己的事一点没做。"]}
+	"a_hr":["林岚","招聘接待与入职引导","说话克制，重视约定和边界。","每天都有人问进展，我也在等别人回我。有时候表上先写了日期，事情却没定。"],
+	"a_friend":["小夏","邻座同事与原始资料作者","乐于分享方法，也珍惜自己的下班时间。","以前我总怕拒绝会让别人失望，现在想把自己的晚上留出来。"],
+	"a_lead":["周工","技术主管与第一份成果验收人","在意结果，遇到用工难题时有时会回避。","我知道先做出来听着像推话。可会上问我的永远是交付日期，没人问资料到底齐没齐。"],
+	"a_group":["许姐","二组负责人与现场项目对接","雷厉风行，看重现场可用性和书面分工。","换组不是重来，你做过的东西我都认，但名额拍板不在我手里。"],
+	"a_boss":["方总","规程科技用工负责人","习惯从组织预算与名额口径看问题，很少流露个人情绪。","公司每个季度的编制都要过几道审批，我只能按最后落到纸面上的数字签字。"],
+	"b_hr":["沈宁","自己人网络招聘接待","语气温和，擅长在人情与流程之间打圆场。","小公司流程快，但很多约定也容易只停在口头上，你自己心里得有本账。"],
+	"b_friend":["阿乐","帮你安顿设备的同事","热心，不太擅长拒绝别人的请求。","我经常先答应下来，回头才发现自己的事一点没做。"],
+	"b_boss":["陈总","自己人网络负责人","强调“自己人”和默契，不太习惯条条框框的边界。","大家一块把活干漂亮最重要，真到发奖金和定岗的时候自然不会亏待。"],
+	"guard":["老赵","园区安保","话不多，按规矩维持秩序，但也见过太多加班到深夜的年轻人。","天黑了就早点回去，写字楼的灯永远关不完。"],
+	"medic":["陈医生","园区医护","冷静细致，提醒每个人别拿身体硬扛。","绷太紧的时候歇十分钟不丢人，真躺下了才麻烦。"]
+}
+
+const STAGE_LINES := {
+	"a_hr":{
+		"early":"入职前把薪资、周期和评审口径都问清楚，是我最希望候选人做的事。",
+		"intern":"这几周我看你都在工位上挺稳的。记得把每次确认过的日期留个记录，别全靠脑子记。",
+		"after":"流程走到这里我也很遗憾。至少你这两份成果是实打实的，实习证明不会含糊。"
+	},
+	"a_friend":{
+		"early":"刚来那阵我也紧张得不敢问，其实文档里很多坑都是前人踩出来的，随时问我。",
+		"intern":"这周改需求改得我都麻了……下班一起走一段吧，走出园区大门才算喘上气。",
+		"after":"别怀疑自己，你做的演示和投影我都亲眼见过，真不是你能力不行。以后常联系。"
+	},
+	"a_lead":{
+		"early":"把演示样例跑稳、边界讲明白，比堆一堆炫酷概念实在得多。",
+		"intern":"第一份成果的稳定度不错，评审时我会按真实结果给评价，至于上面的名额我也只能尽量报。",
+		"after":"按交付质量你完全达标。这轮没留下来是编制口径的问题，面试新公司时可以直接讲这段项目。"
+	},
+	"a_group":{
+		"early":"二组节奏快，动手前先对清楚范围，省得白费功夫。",
+		"intern":"你接手投影恢复以后现场稳了不少。记住，做完一件事就留一份书面交接。",
+		"after":"你这段实习干得不差。外面行情紧，别把一家的决定当成对自己的全部评价。"
+	},
+	"b_friend":{
+		"early":"刚来别客气，工位插座和文档链接我都给你整理好了。",
+		"intern":"最近我也在学着对不合理的临时加活说「不」，不然永远忙不完。",
+		"after":"要是有空，咱们周末可以一起接点独立小活，手艺在自己身上比什么都踏实。"
+	}
+}
+
+func chat_line_for(npc: OfficeNPC) -> String:
+	var pool: Dictionary=STAGE_LINES.get(npc.role_id,{})
+	if not pool.is_empty():
+		var stage_key := "early"
+		if game.career.facts.has("conversion_failed") or game.story.data.phase in ["departure","late_autumn","ending"]:
+			stage_key="after"
+		elif game.career.employer!="":
+			stage_key="intern"
+		if pool.has(stage_key): return pool[stage_key]
+	return PROFILES.get(npc.role_id,["","","","今天想把事情做好，也想准时回家。"])[3]
 
 func state(npc: OfficeNPC) -> Dictionary:
 	if not people.has(npc.stable_id): people[npc.stable_id]={"met":false,"trust":0,"fear":0,"memories":[],"days":{}}
@@ -157,17 +203,19 @@ func handle(action: String,npc: OfficeNPC) -> bool:
 		return true
 	if action in ["people_listen","people_boundary"]:
 		if outing.get("person")!=npc.stable_id: return true
-		remember(npc,"outing_"+day,"你们"+kind_name(outing.kind)+"，认真听了彼此的安排。",6,6,-3)
+		var is_boundary := action=="people_boundary"
+		var mem_text := "你们"+kind_name(outing.kind)+"，你坦诚说出了自己的边界和近况，彼此更清楚底线。" if is_boundary else "你们"+kind_name(outing.kind)+"，你认真倾听了对方的难处与安排。"
+		remember(npc,"outing_"+day,mem_text,4 if is_boundary else 7,8 if is_boundary else 4,-3 if is_boundary else -4)
 		if game.meals: game.meals.cancel(npc.stable_id)
 		outing.clear()
 		game.close_interaction()
-		game.say("谢谢你愿意听。之后有事也可以来找我。")
+		game.say(npc.title.split(" · ")[0]+"：你能把真实想法和边界说出来挺好的，之后合作咱们也照这个来。" if is_boundary else npc.title.split(" · ")[0]+"：谢谢你愿意静下来听我说完，轻松多了。之后有事也可以来找我。")
 		game.queue_save()
 		return true
 	if action=="people_chat":
 		if not willing(npc): game.close_interaction(); game.say("我现在想保持距离，工作需要的事可以照常谈。"); return true
 		remember(npc,"chat_"+day,"你们聊过近况，没有把拒绝加班当作不合群。",2,2)
-		game.conversation={"text":npc.title.split(" · ")[0]+"："+PROFILES.get(npc.role_id,["","","","今天想把事情做好，也想准时回家。"])[3],"choices":[["谢谢你和我说这些","people_continue"],["回到工作话题","people_work"]]}
+		game.conversation={"text":npc.title.split(" · ")[0]+"："+chat_line_for(npc),"choices":[["谢谢你和我说这些","people_continue"],["回到工作话题","people_work"]]}
 		game.conversation.text+=CityOuting.memory_line(self,npc)
 		if game.city_life and game.city_life.can_share(npc): game.conversation.choices.push_front(["聊起社区书屋的分享会","people_bookshop"])
 		if game.city_life.walk.stage==5 and game.city_life.can_share(npc): game.conversation.choices.push_front(["聊起旧站到海边的走访记录","people_story_walk"])

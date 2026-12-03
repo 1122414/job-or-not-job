@@ -218,7 +218,21 @@ func journal() -> void:
 	paragraph("当前目标",ACCENT)
 	paragraph(game.objective_text())
 	if game.story.active(): paragraph(game.story.chapter_text(),ACCENT)
-	if game.story.arc.active(): paragraph(game.story.arc.summary())
+	if game.story.arc.active():
+		paragraph(game.story.arc.summary())
+		var micro_events := WorkEvents.available(game)
+		if not micro_events.is_empty():
+			var ev: Dictionary=micro_events[0]
+			var ev_card := make_card(null,true)
+			card_label(ev_card,"本周职场插曲（第 %d 周 · 已处理 %d / %d）"%[int(ev.week),WorkEvents.completed_count(game),WorkEvents.EVENTS.size()],ACCENT,15)
+			card_label(ev_card,ev.title,Color.WHITE,18)
+			card_label(ev_card,ev.body,Color("e3edf2"))
+			for choice in ev.choices:
+				var eid: String=ev.id
+				var cid: String=choice.id
+				action_in(ev_card,"work-event-"+eid+"-"+cid,choice.label,func(): WorkEvents.resolve(game,eid,cid); refresh())
+	if game.story.data.phase=="ending":
+		_render_epilogue_section()
 	var response: DepartureResponse=game.story.response
 	if response.status()!="": paragraph(response.status(),ACCENT)
 	var meeting: Dictionary=response.state().meeting
@@ -514,6 +528,7 @@ func autumn_search() -> void:
 		paragraph("你按要求留在学校，又按承诺完成了实习。现在简历上多了一段经历，收件箱里仍没有录用。")
 		paragraph("岗位因AI调整被取消；另一家公司需要更成熟的经验；还有一份投递，追问后仍无回复。")
 		paragraph("这一段故事停在这里：你仍然没有找到工作。可以关掉页面，继续在街区生活；原承诺、成果与投递记录都会保留。",ACCENT)
+		_render_epilogue_section()
 	var job_tabs := HBoxContainer.new()
 	job_tabs.add_theme_constant_override("separation",8)
 	body.add_child(job_tabs)
@@ -556,19 +571,38 @@ func input_field(label: String,value: String,secret: bool=false) -> LineEdit:
 	body.add_child(field)
 	return field
 
+func _render_epilogue_section() -> void:
+	var card := make_card(null,true)
+	card_label(card,"这一轮之后 · 你的下一条路",ACCENT,18)
+	var chosen_summary := WorkEvents.epilogue_text(game)
+	if chosen_summary!="":
+		card_label(card,chosen_summary,Color("eef5f8"))
+		card_label(card,"你可以随时更换想法，也可以直接关闭页面在城区继续生活。",MUTED,13)
+	else:
+		card_label(card,"没有拿到这轮秋招录用，但你留下的交付、关系、储蓄和证据都在。选一个接下来的方向：",MUTED,14)
+	for item in WorkEvents.EPILOGUES:
+		var pid: String=item.id
+		var selected: bool=WorkEvents.chosen_epilogue(game)==pid
+		action_in(card,"epilogue-"+pid,("● " if selected else "")+item.title+" — "+item.subtitle,func(): WorkEvents.choose_epilogue(game,pid); refresh())
+
 func llm_settings_page() -> void:
 	var chat: FreeChat=game.free_chat
-	paragraph("默认 DeepSeek；也支持提供 Chat Completions 接口的云端或本地服务。",ACCENT)
-	paragraph("发送时会把你输入的文字、该人物最近8轮聊天、关系和相关游戏经历发送到下方地址。固定选项不联网。密钥不写入游戏存档或设置文件。",MUTED)
+	paragraph("默认 DeepSeek；也支持提供 Chat Completions 接口的云端或本地服务。未填写云端密钥时，自由输入仍会自动启用本地角色回应。",ACCENT)
+	paragraph("使用云端服务时会把你输入的文字、该人物最近8轮聊天、关系和相关游戏经历发送到下方地址。固定选项不联网。API 密钥绝不写入游戏存档。",MUTED)
 	var url := input_field("完整接口地址（含 /chat/completions）",chat.endpoint)
 	url.name="ChatEndpoint"
 	var model := input_field("模型名称",chat.model)
 	model.name="ChatModel"
-	var key := input_field("API 密钥（仅本次运行；本地服务可留空）","",true)
+	var key := input_field("API 密钥（可选；本地服务或离线回应可留空）",chat.api_key if chat.remember_key else "",true)
 	key.name="ChatKey"
-	key.placeholder_text="填写自己的密钥；留空将清除当前密钥"
+	key.placeholder_text="填写自己的密钥；留空则使用本地角色回应"
+	var remember := CheckButton.new()
+	remember.name="RememberKey"
+	remember.text="在本机记住 API 密钥（仅写入本地配置文件，绝不进入游戏存档）"
+	remember.button_pressed=chat.remember_key
+	body.add_child(remember)
 	action("chat_configure","应用设置",func():
-		chat.configure(url.text,model.text,key.text)
+		chat.configure(url.text,model.text,key.text,remember.button_pressed)
 		refresh())
 	action("chat_deepseek","填入 DeepSeek 默认地址与模型",func(): url.text=FreeChat.DEFAULT_ENDPOINT;model.text=FreeChat.DEFAULT_MODEL)
 	paragraph("本地示例：http://127.0.0.1:8000/v1/chat/completions；模型名请按本地服务填写。",MUTED)
