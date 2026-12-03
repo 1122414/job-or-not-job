@@ -90,7 +90,11 @@ def build(source, recipes, output):
             item = converter.clothing(path,positive_skin=True)
             hidden.update(item[4])
             parts.append((name, path, item))
-        skin = model.material('skin', converter.find(profile['skin']), roughness=0.6,double_sided=False)
+        skin = model.material('skin', converter.find(profile['skin']),
+                              color=profile.get('skin_color', [1,1,1,1]),
+                              roughness=profile.get('skin_roughness', 0.6),
+                              normal=converter.find(profile['skin_normal']) if profile.get('skin_normal') else None,
+                              double_sided=False)
         visible=[(g,f) for g,f in outer if not all(i in hidden for i,u in f)]
         model.mesh('body', converter.base, converter.base_uv, visible, converter.weights, skin, morphs=expressions)
         cavity=model.material('mouth_interior',converter.find(profile['skin']),color=(.32,.22,.22,1),roughness=.8,double_sided=False)
@@ -101,12 +105,14 @@ def build(source, recipes, output):
             alpha = facial or name == profile['hair']
             texture = directory/material['diffuseTexture'] if 'diffuseTexture' in material else None
             color = profile['hair_color'] if name == profile['hair'] or facial else profile['clothing_color'] if name == profile['outfit'] else [1,1,1,1]
-            mat = model.material(name, texture, color=color, alpha=alpha, roughness=0.65 if alpha else 0.8,
+            if name==profile['eyebrows']: color=profile.get('brow_color',color)
+            roughness = profile.get('hair_roughness',0.65) if name==profile['hair'] else profile.get('facial_roughness',0.65) if facial else 0.8
+            mat = model.material(name, texture, color=color, alpha=alpha, roughness=roughness,
                                  normal=directory/material['normalmapTexture'] if material.get('normalmapTexture') else None,
                                  occlusion=directory/material['aomapTexture'] if material.get('aomapTexture') else None,
                                  double_sided=material.get('backfaceCull','False')!='True')
             morphs=attachment_morphs(path,expressions) if facial or name in ['teeth_base','tongue01'] else None
-            if name==profile['eyebrows']:
+            if name==profile['eyebrows'] and profile.get('brow_surface_cards',True):
                 vertices,uvs,faces,weights=subdivide_attachment(vertices,uvs,faces,weights)
                 vertices,morphs=bind_brows(vertices,converter.base,outer,expressions,0.0008/converter.scale)
             if profile.get('skirt_weighting') and name==profile['outfit']:
@@ -124,7 +130,8 @@ def build(source, recipes, output):
         vertices,uvs,faces,_,_,material,directory = converter.clothing(eye_path,positive_skin=True)
         eye_weights = [{converter.index['eye.L' if vertex[0]>0 else 'eye.R']:1.0} for vertex in vertices]
         # The outer eye shell uses texture alpha; opaque export hides the iris.
-        eye_material = model.material('eyes',directory/material['diffuseTexture'],
+        eye_texture = converter.find(profile['eye_texture']) if profile.get('eye_texture') else directory/material['diffuseTexture']
+        eye_material = model.material('eyes',eye_texture,
                                       alpha=material.get('transparent')=='True',roughness=0.18)
         model.mesh('eyes',vertices,uvs,faces,eye_weights,eye_material)
         target = output/(profile['id']+'.glb')

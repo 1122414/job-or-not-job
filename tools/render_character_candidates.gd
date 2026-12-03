@@ -8,6 +8,7 @@ var captures := 0
 var imported := false
 var msaa := 0
 var motion := false
+var neutral_review := false
 func _initialize() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--output="): output=argument.trim_prefix("--output=")
@@ -15,6 +16,7 @@ func _initialize() -> void:
 		if argument=="--extended": extended=true
 		if argument=="--imported": imported=true
 		if argument=="--motion": motion=true
+		if argument=="--neutral-review": neutral_review=true
 		if argument.begins_with("--msaa="): msaa=int(argument.trim_prefix("--msaa="))
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
 	root.set_flag(Window.FLAG_NO_FOCUS,true)
@@ -48,10 +50,14 @@ func run() -> void:
 	world.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	world.environment.ambient_light_color=Color.WHITE
 	world.environment.ambient_light_energy=0.55
+	if neutral_review:
+		world.environment.tonemap_mode=Environment.TONE_MAPPER_ACES
+		world.environment.ambient_light_energy=0.3
 	stage.add_child(world)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees=Vector3(-30,-25,0)
 	key.light_energy=1.2
+	if neutral_review: key.shadow_enabled=true
 	stage.add_child(key)
 	Shapes.box(stage,Vector3(4,0.03,4),Vector3(0,-0.025,0),Color("4c5662"))
 	for person in ["protagonist","lin_lan","a_cheng"]:
@@ -68,6 +74,7 @@ func run() -> void:
 			if document.append_from_file(source.path_join(person+".glb"),state)!=OK: quit(1); return
 			model=document.generate_scene(state)
 		stage.add_child(model)
+		if neutral_review: prepare_review_materials(model)
 		if motion:
 			if not await capture_motion(viewport,camera,model,person): quit(1); return
 			model.queue_free()
@@ -108,6 +115,29 @@ func run() -> void:
 	await process_frame
 	print("OFFSCREEN_CHARACTERS images=",captures," pointer_visible=",Input.mouse_mode==Input.MOUSE_MODE_VISIBLE)
 	quit()
+
+func prepare_review_materials(model: Node) -> void:
+	# GLTFDocument candidates bypass the editor's import script and mip generation.
+	# Use the same filtering/coverage policy when comparing raw candidates.
+	var textures := {}
+	for mesh in model.find_children("*","MeshInstance3D",true,false):
+		for surface in range(mesh.mesh.get_surface_count()):
+			var material: StandardMaterial3D=mesh.mesh.surface_get_material(surface)
+			if material==null: continue
+			material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			if material.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+				material.alpha_antialiasing_mode=BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+				material.alpha_antialiasing_edge=0.3
+			for slot in [BaseMaterial3D.TEXTURE_ALBEDO,BaseMaterial3D.TEXTURE_NORMAL,BaseMaterial3D.TEXTURE_AMBIENT_OCCLUSION]:
+				var texture := material.get_texture(slot)
+				if texture==null: continue
+				var id := texture.get_instance_id()
+				if not textures.has(id):
+					var picture := texture.get_image()
+					if picture.is_compressed(): picture.decompress()
+					if not picture.has_mipmaps(): picture.generate_mipmaps()
+					textures[id]=ImageTexture.create_from_image(picture)
+				material.set_texture(slot,textures[id])
 
 func capture_motion(viewport: SubViewport,camera: Camera3D,human: HumanVisual,person: String) -> bool:
 	human.set_process(false)
