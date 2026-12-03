@@ -42,4 +42,9 @@ static func apply(sun: DirectionalLight3D,environment: Environment,minute: float
 	sky.ground_bottom_color=Color("17202b").lerp(Color("748174"),daylight)
 	environment.background_color=sky.sky_horizon_color
 	environment.fog_light_color=sky.sky_horizon_color
+	var cloud_layer := sun.get_parent().get_node_or_null("SkyCloudLayer") if sun.get_parent() else null
+	if cloud_layer is MeshInstance3D and cloud_layer.material_override is ShaderMaterial:
+		var cloud_tint := Color("243449").lerp(a[5].lerp(Color("ffffff"),0.72),daylight)
+		cloud_tint.a=lerpf(0.14,0.44,daylight)
+		cloud_layer.material_override.set_shader_parameter("cloud_color",cloud_tint)
 	return daylight

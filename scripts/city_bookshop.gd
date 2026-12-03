@@ -75,6 +75,9 @@ func build_room() -> void:
 		var notice := label(["邻居留书 / 自由阅览","周末 · 街区记忆分享","看完请放回原处"][i],Vector3(3.05,2.23-i*.37,6.21),.0015)
 		notice.rotation.y=PI
 		notice.modulate=Color("355e53")
+	var bulb_mat := Shapes.material(Color("fff0d4"))
+	bulb_mat.roughness=0.2
+	bulb_mat.emission_enabled=true; bulb_mat.emission=Color("ffdfa6"); bulb_mat.emission_energy_multiplier=1.45
 	for x in [-3.6,3.6]:
 		for z in [-3.3,3.4]:
 			furnishings.box(Vector3(.035,.63,.035),Vector3(x,3.59,z),"metal")
@@ -82,14 +85,20 @@ func build_room() -> void:
 			var cone := CylinderMesh.new()
 			cone.top_radius=.16; cone.bottom_radius=.37; cone.height=.28
 			shade.mesh=cone; shade.material_override=furnishings.materials.green
+			shade.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(shade); shade.position=Vector3(x,3.14,z)
-			furnishings.box(Vector3(.5,.015,.5),Vector3(x,3.01,z),"paper")
+			var diffuser := Shapes.box(self,Vector3(.42,.025,.42),Vector3(x,3.0,z),Color("fff0d4"))
+			diffuser.material_override=bulb_mat
+			diffuser.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var light := OmniLight3D.new()
 			light.position=Vector3(x,2.85,z)
-			light.omni_range=5.5
-			light.light_color=Color("ffe8c9")
-			light.light_energy=.65
+			light.omni_range=6.2
+			light.light_color=Color("ffe4be")
+			light.light_energy=.78
 			add_child(light); lamps.append(light)
+	var center_rug := Shapes.box(self,Vector3(5.6,.012,4.4),Vector3(0,.02,-1.2),Color("8c7d65"))
+	center_rug.material_override=OfficeDress.fabric(Color("8c7d65"))
+	center_rug.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Frame the existing projection instead of adding another text-heavy UI.
 	for x in [-2.7,2.7]: furnishings.box(Vector3(.11,2.7,.13),Vector3(x,2.05,-6.25),"timber")
 	for y in [.7,3.4]: furnishings.box(Vector3(5.5,.11,.13),Vector3(0,y,-6.25),"timber")

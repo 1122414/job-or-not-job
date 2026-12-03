@@ -170,23 +170,74 @@ func build_lighting() -> void:
 	environment=env.environment
 	env.environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	sky.sky_material=ProceduralSkyMaterial.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_curve=0.14
+	sky_mat.ground_curve=0.06
+	sky_mat.sun_angle_max=18.0
+	sky_mat.sun_curve=0.12
+	sky.sky_material=sky_mat
 	env.environment.sky=sky
 	env.environment.fog_enabled=true
-	env.environment.fog_density=.0012
-	env.environment.fog_sky_affect=.18
+	env.environment.fog_density=.0011
+	env.environment.fog_sky_affect=.22
 	env.environment.background_color = Color("8fb4c5")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.environment.ambient_light_color = Color("c6c9cc")
 	env.environment.ambient_light_energy = 0.48
 	env.environment.tonemap_mode=Environment.TONE_MAPPER_ACES
-	env.environment.tonemap_white=6.0
-	env.environment.tonemap_exposure=1.0
+	env.environment.tonemap_white=5.5
+	env.environment.tonemap_exposure=1.02
 	env.environment.ssao_enabled=true
 	env.environment.ssao_radius=.65
 	env.environment.ssao_intensity=1.15
 	env.environment.ssao_power=1.2
+	env.environment.glow_enabled=true
+	env.environment.glow_intensity=0.38
+	env.environment.glow_strength=0.82
+	env.environment.glow_bloom=0.08
+	env.environment.glow_hdr_threshold=1.06
+	env.environment.glow_blend_mode=Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.environment.adjustment_enabled=true
+	env.environment.adjustment_contrast=1.04
+	env.environment.adjustment_saturation=1.06
 	add_child(env)
+	var cloud_layer := MeshInstance3D.new()
+	cloud_layer.name="SkyCloudLayer"
+	var cloud_plane := PlaneMesh.new()
+	cloud_plane.size=Vector2(900,900)
+	cloud_layer.mesh=cloud_plane
+	cloud_layer.position=Vector3(0,88,30)
+	cloud_layer.rotation.x=PI
+	cloud_layer.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cloud_shader := Shader.new()
+	cloud_shader.code="""shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
+uniform vec4 cloud_color : source_color = vec4(0.96, 0.97, 1.0, 0.42);
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+float noise(vec2 p){
+	vec2 i = floor(p); vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p){
+	float v = 0.0; float a = 0.52;
+	for(int i = 0; i < 4; i++){ v += a * noise(p); p = p * 2.03 + vec2(13.7, 7.3); a *= 0.5; }
+	return v;
+}
+void fragment(){
+	vec2 uv = (UV - vec2(0.5)) * 2.0;
+	float edge = smoothstep(1.0, 0.28, length(uv));
+	vec2 drift = vec2(TIME * 0.008, TIME * 0.003);
+	float c = fbm(UV * 6.5 + drift);
+	float density = smoothstep(0.46, 0.78, c) * edge;
+	ALBEDO = cloud_color.rgb;
+	ALPHA = density * cloud_color.a;
+}
+"""
+	var cloud_mat := ShaderMaterial.new()
+	cloud_mat.shader=cloud_shader
+	cloud_layer.material_override=cloud_mat
+	add_child(cloud_layer)
 
 func add_prop(id: String, kind: String, pos: Vector3) -> void:
 	var prop := OfficeProp.new()

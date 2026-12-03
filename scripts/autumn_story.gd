@@ -33,24 +33,98 @@ func build() -> void:
 	room.name="GraduatePrologue"
 	game.add_child(room)
 	room.position=Vector3(0,40,0)
-	Shapes.solid(room,Vector3(12,.2,14),Vector3(0,-.1,2),Color("a6a19a"))
+	var floor_mesh := Shapes.solid(room,Vector3(12,.2,14),Vector3(0,-.1,2),Color("a6a19a"))
+	for child in floor_mesh.get_children():
+		if child is MeshInstance3D: child.material_override=preload("res://assets/materials/office_wood.tres")
+	var wall_mat: StandardMaterial3D=preload("res://assets/materials/painted_wall.tres").duplicate()
+	wall_mat.albedo_color=Color("e4dfd2")
+	var trim_mat := Shapes.material(Color("5d4a3a"))
+	trim_mat.roughness=0.72
+	var metal_mat := Shapes.material(Color("454c52"))
+	metal_mat.roughness=0.42; metal_mat.metallic=0.35
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.albedo_color=Color(0.78,0.88,0.92,0.34)
+	glass_mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.roughness=0.08; glass_mat.metallic=0.12
 	for wall in [[Vector3(12,3.5,.2),Vector3(0,1.75,-5)],[Vector3(.2,3.5,14),Vector3(-6,1.75,2)],[Vector3(.2,3.5,14),Vector3(6,1.75,2)],[Vector3(12,3.5,.2),Vector3(0,1.75,9)]]:
-		Shapes.solid(room,wall[0],wall[1],Color("d3d0c3"))
-	Shapes.solid(room,Vector3(12,.15,14),Vector3(0,3.5,2),Color("d9d6cb"))
+		var body := Shapes.solid(room,wall[0],wall[1],Color("d3d0c3"))
+		for child in body.get_children():
+			if child is MeshInstance3D: child.material_override=wall_mat
+	var ceiling := Shapes.solid(room,Vector3(12,.15,14),Vector3(0,3.5,2),Color("ebe7dc"))
+	for child in ceiling.get_children():
+		if child is MeshInstance3D: child.material_override=wall_mat
+	# Baseboards & ceiling crown trim
+	for bx in [-5.88,5.88]: Shapes.box(room,Vector3(.04,.12,13.8),Vector3(bx,.06,2),Color("5d4a3a")).material_override=trim_mat
+	for bz in [-4.88,8.88]: Shapes.box(room,Vector3(11.8,.12,.04),Vector3(0,.06,bz),Color("5d4a3a")).material_override=trim_mat
+	# East wall sunlit window with blinds & sill
+	var window_glow := Shapes.material(Color("fff3d6"))
+	window_glow.roughness=0.2
+	window_glow.emission_enabled=true; window_glow.emission=Color("ffe5b4"); window_glow.emission_energy_multiplier=1.35
+	Shapes.box(room,Vector3(.05,1.8,3.6),Vector3(5.88,1.9,-1.2),Color("fff3d6")).material_override=window_glow
+	for slat in range(9):
+		Shapes.box(room,Vector3(.07,.04,3.6),Vector3(5.84,1.1+slat*.2,-1.2),Color("dcd5c7"))
+	Shapes.box(room,Vector3(.24,.07,3.8),Vector3(5.78,0.98,-1.2),Color("5d4a3a")).material_override=trim_mat
 	# Doorway divides the office and corridor; walking remains under player control.
-	for x in [-3.65,3.65]: Shapes.solid(room,Vector3(4.7,3.5,.15),Vector3(x,1.75,5),Color("a6b7b3"))
-	Shapes.solid(room,Vector3(2.5,.12,1),Vector3(0,.8,-1),Color("9a795d"))
-	for x in [-1.05,1.05]: Shapes.solid(room,Vector3(.12,.8,.8),Vector3(x,.4,-1),Color("52585b"))
-	Shapes.box(room,Vector3(.7,.035,.45),Vector3(.5,.88,-.8),Color("f0ead9"))
-	Shapes.box(room,Vector3(.8,.5,.06),Vector3(-.6,1.1,-1.15),Color("34454a"))
+	for x in [-3.65,3.65]:
+		var divider := Shapes.solid(room,Vector3(4.7,3.5,.15),Vector3(x,1.75,5),Color("9fb0ac"))
+		for child in divider.get_children():
+			if child is MeshInstance3D: child.material_override=wall_mat
+		Shapes.box(room,Vector3(3.4,1.4,.19),Vector3(x,1.95,5),Color("b9d0d6")).material_override=glass_mat
+		Shapes.box(room,Vector3(3.52,.07,.22),Vector3(x,1.22,5),Color("5d4a3a")).material_override=trim_mat
+		Shapes.box(room,Vector3(3.52,.07,.22),Vector3(x,2.68,5),Color("5d4a3a")).material_override=trim_mat
+	for dx in [-1.28,1.28]: Shapes.box(room,Vector3(.1,2.5,.24),Vector3(dx,1.25,5),Color("5d4a3a")).material_override=trim_mat
+	Shapes.box(room,Vector3(2.68,.1,.24),Vector3(0,2.52,5),Color("5d4a3a")).material_override=trim_mat
+	# Mentor desk with rich timber, glowing monitor, papers, lamp & mug
+	var desk_top := Shapes.solid(room,Vector3(2.5,.12,1),Vector3(0,.8,-1),Color("7b5a3e"))
+	for child in desk_top.get_children():
+		if child is MeshInstance3D: child.material_override=trim_mat
+	for x in [-1.05,1.05]:
+		var leg := Shapes.solid(room,Vector3(.12,.8,.8),Vector3(x,.4,-1),Color("454c52"))
+		for child in leg.get_children():
+			if child is MeshInstance3D: child.material_override=metal_mat
+	Shapes.box(room,Vector3(.7,.035,.45),Vector3(.5,.88,-.8),Color("f4efe1"))
+	Shapes.box(room,Vector3(.38,.025,.28),Vector3(.15,.87,-.72),Color("d9e3e8"))
+	Shapes.box(room,Vector3(.08,.11,.08),Vector3(.95,.91,-.85),Color("d4c4a8"))
+	Shapes.box(room,Vector3(.8,.5,.06),Vector3(-.6,1.12,-1.15),Color("2b3539")).material_override=metal_mat
+	var mon_screen := Shapes.material(Color("7fb0c7"))
+	mon_screen.roughness=0.25
+	mon_screen.emission_enabled=true; mon_screen.emission=Color("8bc0d8"); mon_screen.emission_energy_multiplier=0.75
+	Shapes.box(room,Vector3(.72,.42,.015),Vector3(-.6,1.12,-1.11),Color("7fb0c7")).material_override=mon_screen
+	Shapes.box(room,Vector3(.1,.22,.08),Vector3(-.6,.92,-1.15),Color("454c52")).material_override=metal_mat
+	# Warm desk lamp on mentor desk
+	Shapes.box(room,Vector3(.16,.03,.16),Vector3(.95,.87,-1.25),Color("3e4449")).material_override=metal_mat
+	Shapes.box(room,Vector3(.03,.42,.03),Vector3(.95,1.08,-1.25),Color("3e4449")).material_override=metal_mat
+	var lamp_glow := Shapes.material(Color("ffe4b5"))
+	lamp_glow.roughness=0.2
+	lamp_glow.emission_enabled=true; lamp_glow.emission=Color("ffda99"); lamp_glow.emission_energy_multiplier=1.45
+	Shapes.box(room,Vector3(.22,.12,.16),Vector3(.88,1.28,-1.2),Color("ffe4b5")).material_override=lamp_glow
+	# Bookshelves filled with varied academic volumes
+	var book_colors := [Color("4b6b78"),Color("8c4d42"),Color("566e54"),Color("b59655"),Color("6f6278")]
 	for i in range(3):
-		Shapes.solid(room,Vector3(1.3,.8,.5),Vector3(-4.8,.4+i*.8,-3),Color("8e7a62"))
-		Shapes.box(room,Vector3(1.1,.5,.35),Vector3(-4.8,.65+i*.8,-2.9),Color("617c86"))
-	var sign := Shapes.label(room,"研究生导师办公室",Vector3(0,2.8,-4.85),34)
+		var shelf := Shapes.solid(room,Vector3(1.5,.8,.52),Vector3(-4.9,.4+i*.8,-3),Color("7b5a3e"))
+		for child in shelf.get_children():
+			if child is MeshInstance3D: child.material_override=trim_mat
+		for b in range(7):
+			var bh := 0.34+float((b*3+i)%4)*0.05
+			Shapes.box(room,Vector3(.14,bh,.36),Vector3(-5.42+b*.17,.22+i*.8+bh*0.5,-2.9),book_colors[(b+i*2)%5])
+	# Subtle academic framed plaque & rug
+	var rug := Shapes.box(room,Vector3(3.8,.015,2.8),Vector3(0,.01,.2),Color("857a6c"))
+	rug.material_override=OfficeDress.fabric(Color("857a6c"))
+	rug.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Shapes.box(room,Vector3(2.8,.48,.05),Vector3(0,2.8,-4.88),Color("5d4a3a")).material_override=trim_mat
+	Shapes.box(room,Vector3(2.64,.36,.03),Vector3(0,2.8,-4.85),Color("f3ede0"))
+	var sign := Shapes.label(room,"研究生导师办公室",Vector3(0,2.8,-4.82),32)
 	sign.billboard=BaseMaterial3D.BILLBOARD_DISABLED
+	sign.modulate=Color("2f3b3c")
 	var light := OmniLight3D.new()
-	light.position=Vector3(0,2.8,0); light.omni_range=12; light.light_energy=2.0
+	light.position=Vector3(0.4,2.85,-0.2); light.omni_range=11.5; light.light_energy=1.75; light.light_color=Color("ffe8c7")
 	room.add_child(light)
+	var window_fill := OmniLight3D.new()
+	window_fill.position=Vector3(4.6,2.1,-1.2); window_fill.omni_range=8.5; window_fill.light_energy=1.05; window_fill.light_color=Color("fff1d8")
+	room.add_child(window_fill)
+	var hall_light := OmniLight3D.new()
+	hall_light.position=Vector3(0,2.95,7.0); hall_light.omni_range=8.5; hall_light.light_energy=1.15; hall_light.light_color=Color("dce9f2")
+	room.add_child(hall_light)
 	add_point("story_mentor","导师 · 讨论暑期实习",Vector3(0,40,-2.2),true)
 	add_point("story_exit","走廊 · 离校与秋招",Vector3(0,40,7.2))
 	sync_scene()

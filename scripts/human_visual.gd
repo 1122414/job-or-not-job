@@ -34,14 +34,28 @@ func _ready() -> void:
 	model.name="Model"
 	model.rotation.y=PI
 	add_child(model)
-	var tint: Color={"boss":Color("c9c0b6"),"hr":Color("d6c8b5"),"lead":Color("b3cbd6"),"friend":Color("c0d1c0"),"group":Color("c5b6ca"),"guard":Color("8293ad"),"medic":Color("72b7ba")}.get(personality,Color.WHITE)
+	var resident_palette := [
+		Color("d8ceb8"),Color("9eb4c4"),Color("b8c4ae"),Color("d1b19f"),
+		Color("b5b2c9"),Color("c7bf9e"),Color("8ea8a6"),Color("c8a6a4"),
+		Color("a3b5c7"),Color("d2c6b4"),Color("9cb09b"),Color("bfa9b8")
+	]
+	var default_tint: Color=resident_palette[absi(variation)%resident_palette.size()] if personality.is_empty() and variation!=0 else Color.WHITE
+	var tint: Color={"boss":Color("c9c0b6"),"hr":Color("d6c8b5"),"lead":Color("b3cbd6"),"friend":Color("c0d1c0"),"group":Color("c5b6ca"),"guard":Color("8293ad"),"medic":Color("72b7ba")}.get(personality,default_tint)
 	for mesh in model.find_children("*","MeshInstance3D",true,false):
-		if cast_id.is_empty() and "suit" in str(mesh.name):
+		var mname := str(mesh.name).to_lower()
+		var tint_cloth := cast_id.is_empty() and ("suit" in mname or "shirt" in mname or "jacket" in mname or "sweater" in mname or "coat" in mname or "top" in mname or "dress" in mname or "skirt" in mname or "jeans" in mname or "pant" in mname or "tshirt" in mname)
+		var is_skin := "body" in mname or "skin" in mname or "face" in mname or "head" in mname
+		if tint_cloth or is_skin:
 			for surface in range(mesh.mesh.get_surface_count()):
 				var source: Material=mesh.mesh.surface_get_material(surface)
 				if source is StandardMaterial3D:
 					var material: StandardMaterial3D=source.duplicate()
-					material.albedo_color=tint
+					if tint_cloth:
+						material.albedo_color=material.albedo_color*tint
+						material.roughness=maxf(material.roughness,0.72)
+					if is_skin:
+						material.roughness=maxf(material.roughness,0.58)
+						material.metallic_specular=minf(material.metallic_specular,0.32)
 					mesh.set_surface_override_material(surface,material)
 	for node in model.find_children("*","Skeleton3D",true,false): skeleton=node
 	for mesh in model.find_children("*","MeshInstance3D",true,false):
@@ -201,10 +215,15 @@ func make_clip(clip: String) -> Animation:
 				if bone.begins_with("lowerarm"): euler.x=-1.1
 				if bone=="spine02": euler.x=-0.08
 			elif clip=="fallen":
-				if bone.begins_with("upperarm"): euler=Vector3(-0.25,0,-1.05 if bone.ends_with("L") else 1.05)
-				if bone.begins_with("lowerarm"): euler.x=0.25
-				if bone=="lowerleg01.R": euler.x=0.28
-				if bone=="head": euler.z=0.12
+				if bone=="spine02": euler=Vector3(0.06,0.10,-0.12)
+				if bone=="head": euler=Vector3(0.12,0.18,0.16)
+				if bone=="upperarm01.L": euler=Vector3(-0.32,0.16,-1.14)
+				if bone=="upperarm01.R": euler=Vector3(-0.18,-0.22,0.88)
+				if bone=="lowerarm01.L": euler.x=0.38
+				if bone=="lowerarm01.R": euler.x=0.58
+				if bone=="lowerleg01.R": euler.x=0.34
+				if bone=="lowerleg01.L": euler.x=0.14
+				if bone.begins_with("foot"): euler.x=0.18
 			elif clip in ["push","kick"]:
 				var drive := sin(phase*PI)
 				if clip=="push":

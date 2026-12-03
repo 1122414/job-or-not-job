@@ -50,6 +50,7 @@ func build_shell() -> void:
 	furnishings.box(Vector3(13.6,.08,.12),Vector3(0,3.25,0),"timber")
 	for side in [-1,1]:
 		var panel := Shapes.box(self,Vector3(2.24,2.12,.055),Vector3(4.55+side*1.12,1.92,6.73),Color("b6a383"))
+		panel.material_override=OfficeDress.fabric(Color("b6a383"))
 		curtains.append(panel)
 	furnishings.box(Vector3(4.75,.055,.07),Vector3(4.55,3.0,6.7),"brass")
 	var shade_mat := Shapes.material(Color("f4ead5"))
@@ -77,17 +78,26 @@ func build_living() -> void:
 	sofa.position=Vector3(3.6,0,3.9)
 	add_child(sofa)
 	# Keep the cushion below the seated skin and the plinth behind the calves.
+	var sofa_fabric := OfficeDress.fabric(Color("5c7770"))
+	var cushion_fabric := OfficeDress.fabric(Color("7c9287"))
 	for part in [[Vector3(0,.20,.09),Vector3(2.95,.24,1.04)],[Vector3(0,.82,.52),Vector3(2.95,.8,.23)],[Vector3(-1.45,.54,0),Vector3(.18,.75,1.3)],[Vector3(1.45,.54,0),Vector3(.18,.75,1.3)]]:
-		Shapes.box(sofa,part[1],part[0],Color("5c7770"))
+		Shapes.box(sofa,part[1],part[0],Color("5c7770")).material_override=sofa_fabric
 		Shapes.collider(sofa,part[1],part[0])
-	for x in [-.7,.7]: Shapes.box(sofa,Vector3(1.34,.115,.88),Vector3(x,.3425,.03),Color("7c9287"))
+	for x in [-.7,.7]: Shapes.box(sofa,Vector3(1.34,.115,.88),Vector3(x,.3425,.03),Color("7c9287")).material_override=cushion_fabric
+	for pillow in [[Vector3(-1.08,.56,.30),Vector3(.38,.34,.14),Color("d9bc82"),0.18],[Vector3(1.06,.56,.30),Vector3(.36,.32,.14),Color("c78668"),-0.22]]:
+		var p := Shapes.box(sofa,pillow[1],pillow[0],pillow[2])
+		p.material_override=OfficeDress.fabric(pillow[2])
+		p.rotation=Vector3(-0.18,pillow[3],0)
 	for x in [-1.2,1.2]:
 		for z in [-.42,.42]: Shapes.box(sofa,Vector3(.08,.15,.08),Vector3(x,.075,z),Color("615044"))
 	furnishings.solid(Vector3(2.15,.1,1.1),Vector3(3.6,.44,1.05),"timber")
 	for x in [2.72,4.48]:
 		for z in [.66,1.44]: furnishings.solid(Vector3(.06,.4,.06),Vector3(x,.2,z),"metal")
 	for i in range(3): furnishings.box(Vector3(.36,.045,.27),Vector3(3.1,.515+i*.045,1.1),"blue" if i%2==0 else "paper")
+	furnishings.box(Vector3(.09,.10,.09),Vector3(4.02,.54,.98),"ceramic")
+	furnishings.box(Vector3(.18,.015,.18),Vector3(4.02,.498,.98),"timber")
 	var rug := Shapes.box(self,Vector3(4.3,.012,3.8),Vector3(3.6,.03,2.1),Color("a99a82"))
+	rug.material_override=OfficeDress.fabric(Color("a99a82"))
 	rug.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	furnishings.solid(Vector3(2.2,.7,.48),Vector3(6.42,.35,3.7),"timber",PI/2)
 	for i in range(6): furnishings.box(Vector3(.055,.22+i%3*.045,.2),Vector3(6.34,.84,3.3+i*.10),"blue" if i%2==0 else "linen",PI/2)
@@ -110,6 +120,13 @@ func build_bedroom() -> void:
 	for x in [-4.6,-3.5]: furnishings.box(Vector3(.82,.16,.46),Vector3(x,.60,-5.68),"linen")
 	furnishings.solid(Vector3(.7,.52,.64),Vector3(-2.36,.26,-5.4),"timber")
 	furnishings.box(Vector3(.28,.03,.22),Vector3(-2.36,.54,-5.4),"paper")
+	furnishings.box(Vector3(.12,.04,.12),Vector3(-2.42,.54,-5.56),"brass")
+	furnishings.box(Vector3(.03,.16,.03),Vector3(-2.42,.63,-5.56),"brass")
+	var bedside_shade := Shapes.box(self,Vector3(.22,.16,.22),Vector3(-2.42,.74,-5.56),Color("f6e6c4"))
+	var bedside_mat := Shapes.material(Color("f6e6c4"))
+	bedside_mat.emission_enabled=true; bedside_mat.emission=Color("ffd79a"); bedside_mat.emission_energy_multiplier=1.25
+	bedside_shade.material_override=bedside_mat
+	bedside_shade.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	furnishings.solid(Vector3(1.1,2.6,2.3),Vector3(-6.23,1.3,-1.25),"timber")
 	for z in [-1.85,-.65]:
 		furnishings.box(Vector3(.025,2.44,1.08),Vector3(-5.66,1.3,z),"linen")
