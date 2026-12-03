@@ -10,8 +10,8 @@ func _ready() -> void:
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 
 func point(world: Vector3) -> Vector2:
-	var scale_factor := minf((size.x-72)/216.0,(size.y-52)/156.0)
-	return Vector2(size.x*0.5,size.y*0.48)+Vector2(world.x,world.z-54)*scale_factor
+	var scale_factor := minf((size.x-96)/216.0,(size.y-88)/156.0)
+	return Vector2(size.x*0.5,size.y*0.55)+Vector2(world.x,world.z-54)*scale_factor
 
 func _hotspots() -> Array:
 	var list := [
@@ -68,13 +68,13 @@ func _draw() -> void:
 		var p1 := point(area[0]+Vector3(area[1].x*0.5,0,area[1].y*0.5))
 		draw_rect(Rect2(p0,p1-p0),area[2])
 		draw_rect(Rect2(p0,p1-p0),Color(0.45,0.62,0.66,0.22),false,1.0)
-		draw_string(FONT,p0+Vector2(6,16),area[3],HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("90adb3"))
+		draw_string(FONT,Vector2(p0.x+5,p1.y-5),area[3],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("7b9ba3"))
 	# Office towers A & B
-	for tower in [[Vector3(-14,0,-4),Color("4c7894"),"规程科技 A"],[Vector3(14,0,-4),Color("94735a"),"自己人网络 B"]]:
+	for tower in [[Vector3(-18,0,-4),Color("4c7894"),"规程科技 A",Vector2(-74,-12)],[Vector3(18,0,-4),Color("94735a"),"自己人网络 B",Vector2(18,-12)]]:
 		var tp := point(tower[0])
-		draw_rect(Rect2(tp-Vector2(18,10),Vector2(36,20)),tower[1])
-		draw_rect(Rect2(tp-Vector2(18,10),Vector2(36,20)),Color("d8e6ec"),false,1.2)
-		draw_string(FONT,tp+Vector2(-28,-14),tower[2],HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("e8eff2"))
+		draw_rect(Rect2(tp-Vector2(16,9),Vector2(32,18)),tower[1])
+		draw_rect(Rect2(tp-Vector2(16,9),Vector2(32,18)),Color("d8e6ec"),false,1.2)
+		draw_string(FONT,tp+tower[3],tower[2],HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("e8eff2"))
 	# 101 Loop road
 	var line := PackedVector2Array()
 	for p in game.transit.curve.get_baked_points(): line.append(point(p))
