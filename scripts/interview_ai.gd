@@ -26,24 +26,24 @@ func _ready() -> void:
 func build_ui() -> void:
 	panel=PanelContainer.new();panel.name="ResumeInterview";panel.process_mode=Node.PROCESS_MODE_ALWAYS
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	panel.anchor_left=.18;panel.anchor_right=.92;panel.offset_top=-360;panel.offset_bottom=-36
+	panel.anchor_left=.16;panel.anchor_right=.88;panel.offset_top=-272;panel.offset_bottom=-22
 	panel.theme=game.panels.view.theme.duplicate()
 	panel.theme.default_font=preload("res://assets/fonts/NotoSansCJKsc-Regular.otf")
-	var style := StyleBoxFlat.new();style.bg_color=Color(.025,.035,.045,.90);style.set_corner_radius_all(6);style.set_content_margin_all(16)
+	var style := StyleBoxFlat.new();style.bg_color=Color(.04,.065,.088,.93);style.border_color=Color(.32,.46,.54,.65);style.set_border_width_all(1);style.set_corner_radius_all(10);style.set_content_margin_all(16)
 	panel.add_theme_stylebox_override("panel",style)
 	game.hud.get_parent().add_child(panel)
-	var box := VBoxContainer.new();panel.add_child(box)
-	speech=RichTextLabel.new();speech.bbcode_enabled=false;speech.custom_minimum_size.y=190;speech.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	var box := VBoxContainer.new();box.add_theme_constant_override("separation",8);panel.add_child(box)
+	speech=RichTextLabel.new();speech.bbcode_enabled=false;speech.custom_minimum_size.y=118;speech.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	box.add_child(speech)
 	input=LineEdit.new();input.name="InterviewAnswer";input.max_length=500;input.placeholder_text="用自己的话回答（最多500字）"
 	input.focus_entered.connect(hold_input);input.text_submitted.connect(func(_value): submit())
 	box.add_child(input)
-	var row := HFlowContainer.new();box.add_child(row)
+	var row := HFlowContainer.new();row.add_theme_constant_override("h_separation",10);row.add_theme_constant_override("v_separation",8);box.add_child(row)
 	send=Button.new();send.text="提交本题回答";send.pressed.connect(submit);row.add_child(send)
 	retry=Button.new();retry.text="重试评估";retry.pressed.connect(judge);row.add_child(retry)
 	finish=Button.new();finish.text="记录结果，结束面试";finish.pressed.connect(complete);row.add_child(finish)
 	var leave := Button.new();leave.text="稍后继续";leave.pressed.connect(func(): game.interviews.handle("interview_leave"));row.add_child(leave)
-	var hint := Label.new();hint.text="Enter 提交 · Esc 结束输入 · 已提交回答会保留";hint.add_theme_font_size_override("font_size",14);box.add_child(hint)
+	var hint := Label.new();hint.text="Enter 提交 · Esc 结束输入 · 已提交回答会保留";hint.add_theme_font_size_override("font_size",13);hint.add_theme_color_override("font_color",Color("a8bcc6"));box.add_child(hint)
 	panel.hide()
 	file_dialog=FileDialog.new();file_dialog.access=FileDialog.ACCESS_FILESYSTEM;file_dialog.file_mode=FileDialog.FILE_MODE_OPEN_FILE
 	file_dialog.filters=PackedStringArray(["*.txt,*.md,*.docx ; 简历文本 / Word"])

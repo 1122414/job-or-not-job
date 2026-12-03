@@ -2,7 +2,7 @@ class_name StreetHUD
 extends Control
 
 var game: Node3D
-var font: Font = ThemeDB.fallback_font
+var font: Font = preload("res://assets/fonts/NotoSansCJKsc-Regular.otf")
 var toast := ""
 var toast_time := 0.0
 var chat_row: HBoxContainer
@@ -12,12 +12,17 @@ var chat_cancel: Button
 var chat_reply: RichTextLabel
 var chat_choices: Array[Button]=[]
 var chat_context := {}
+var _panel_style: StyleBoxFlat
+var _dialogue_style: StyleBoxFlat
+var _pill_style: StyleBoxFlat
+var _accent_pill_style: StyleBoxFlat
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_init_styles()
 	chat_row=HBoxContainer.new();chat_row.add_theme_constant_override("separation",8)
-	chat_row.add_theme_font_override("font",preload("res://assets/fonts/NotoSansCJKsc-Regular.otf"))
+	chat_row.add_theme_font_override("font",font)
 	chat_row.add_theme_font_size_override("font_size",17)
 	add_child(chat_row)
 	chat_input=LineEdit.new();chat_input.name="FreeChatInput"
@@ -33,10 +38,32 @@ func _ready() -> void:
 	chat_cancel.pressed.connect(func(): game.free_chat.cancel();game.free_chat.notice="已取消本次回复。";sync_chat())
 	chat_row.add_child(chat_cancel)
 	chat_reply=RichTextLabel.new();chat_reply.bbcode_enabled=false
-	chat_reply.add_theme_font_override("normal_font",preload("res://assets/fonts/NotoSansCJKsc-Regular.otf"))
+	chat_reply.add_theme_font_override("normal_font",font)
 	chat_reply.add_theme_font_size_override("normal_font_size",18)
 	add_child(chat_reply)
 	chat_row.hide();chat_reply.hide()
+
+func _init_styles() -> void:
+	_panel_style=StyleBoxFlat.new()
+	_panel_style.bg_color=Color(0.055,0.085,0.11,0.90)
+	_panel_style.border_color=Color(0.28,0.40,0.47,0.58)
+	_panel_style.set_border_width_all(1)
+	_panel_style.set_corner_radius_all(8)
+	_dialogue_style=StyleBoxFlat.new()
+	_dialogue_style.bg_color=Color(0.035,0.055,0.075,0.84)
+	_dialogue_style.border_color=Color(0.65,0.70,0.72,0.28)
+	_dialogue_style.set_border_width_all(1)
+	_dialogue_style.set_corner_radius_all(8)
+	_pill_style=StyleBoxFlat.new()
+	_pill_style.bg_color=Color(0.04,0.065,0.085,0.76)
+	_pill_style.border_color=Color(0.32,0.43,0.50,0.40)
+	_pill_style.set_border_width_all(1)
+	_pill_style.set_corner_radius_all(6)
+	_accent_pill_style=StyleBoxFlat.new()
+	_accent_pill_style.bg_color=Color(0.08,0.11,0.14,0.88)
+	_accent_pill_style.border_color=Color(0.89,0.75,0.44,0.65)
+	_accent_pill_style.set_border_width_all(1)
+	_accent_pill_style.set_corner_radius_all(6)
 
 func send_chat() -> void:
 	game.free_chat.send(chat_input.text)
@@ -90,79 +117,135 @@ func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	var scene_dialogue: bool=game.conversation.get("scene",false)
-	var center := Vector2(112,h-135)
-	draw_circle(center,83,Color(0.02,0.03,0.04,0.85))
-	draw_circle(center,77,Color("586469"))
-	# A north-up overview uses the connected district coordinates, including transit.
+	var center := Vector2(112,h-138)
+	draw_circle(center,84,Color(0.04,0.065,0.085,0.92))
+	draw_circle(center,78,Color("263943"))
+	# Coastal sea strip on the northern edge of the circular minimap
 	var map_scale := 0.5
 	var map_origin := Vector2(0,54)
+	var sea_y := center.y+(114-map_origin.y)*map_scale
+	if sea_y<center.y+76:
+		var sea_pts := PackedVector2Array()
+		for i in range(25):
+			var ang := lerpf(0.28,PI-0.28,float(i)/24.0)
+			var pt := center+Vector2(cos(ang),sin(ang))*76
+			if pt.y>=sea_y: sea_pts.append(pt)
+		if sea_pts.size()>=3: draw_colored_polygon(sea_pts,Color("1e4f68"))
+	# District blocks & central park greens
+	for block in [[Vector2(-46,42),Vector2(28,24),Color("354850")],[Vector2(46,42),Vector2(28,24),Color("354850")],[Vector2(0,58),Vector2(38,22),Color("33554b")],[Vector2(38,56),Vector2(18,14),Color("365b4c")]]:
+		var bp: Vector2=center+(block[0]-map_origin)*map_scale
+		var bs: Vector2=block[1]*map_scale
+		draw_rect(Rect2(bp-bs*0.5,bs),block[2])
 	var route := PackedVector2Array()
 	for point in game.transit.curve.get_baked_points(): route.append(center+(Vector2(point.x,point.z)-map_origin)*map_scale)
-	draw_polyline(route,Color("a8acaa"),5,true)
+	draw_polyline(route,Color("8ea7a8"),4.5,true)
 	for x in [-14,14]:
 		var point := center+(Vector2(x,-4)-map_origin)*map_scale
-		draw_rect(Rect2(point-Vector2(5,4),Vector2(10,8)),Color("a6927c"))
+		draw_rect(Rect2(point-Vector2(5.5,4.5),Vector2(11,9)),Color("5f89a3") if x<0 else Color("a8866c"))
+	var book_pt := center+(Vector2(CityPopulation.POINTS.bookshop_entry.x,CityPopulation.POINTS.bookshop_entry.z)-map_origin)*map_scale
+	draw_rect(Rect2(book_pt-Vector2(3.5,3.5),Vector2(7,7)),Color("e6d7a8"))
 	for stop in CityLayout.STOPS:
-		draw_circle(center+(Vector2(stop.point.x,stop.point.z)-map_origin)*map_scale,3,Color("e4be70"))
-	draw_circle(center+(Vector2(game.transit.bus.position.x,game.transit.bus.position.z)-map_origin)*map_scale,3,Color("e09267"))
+		draw_circle(center+(Vector2(stop.point.x,stop.point.z)-map_origin)*map_scale,3.2,Color("e8c474"))
+	draw_circle(center+(Vector2(game.transit.bus.position.x,game.transit.bus.position.z)-map_origin)*map_scale,3.6,Color("eb8e5b"))
 	var destination: Node3D=game.navigation_target()
 	if destination:
 		var point := center+(Vector2(destination.position.x,destination.position.z)-map_origin)*map_scale
-		draw_arc(point,6,0,TAU,24,Color("e4be70"),1.5)
+		draw_arc(point,6.5,0,TAU,24,Color("f5d27a"),1.8)
 	CityMapView.draw_home(self,center+(Vector2(game.home.entrance.position.x,game.home.entrance.position.z)-map_origin)*map_scale,"家")
 	var marker := center+(Vector2(p.position.x,p.position.z)-map_origin)*map_scale
-	marker=center+(marker-center).limit_length(71)
+	marker=center+(marker-center).limit_length(70)
+	# Subtle player view cone
+	var cone := PackedVector2Array([marker])
+	for step in range(9):
+		var a := -p.yaw-PI*0.5+lerpf(-0.48,0.48,float(step)/8.0)
+		cone.append(marker+Vector2(cos(a),sin(a))*22)
+	draw_colored_polygon(cone,Color(0.39,0.84,0.94,0.20))
 	var points := PackedVector2Array()
 	for point in [Vector2(0,-8),Vector2(-5,6),Vector2(0,3),Vector2(5,6)]: points.append(marker+point.rotated(-p.yaw))
 	draw_colored_polygon(points,Color("63d6ef"))
-	text_at(center+Vector2(-6,-61),"N",12)
-	draw_rect(Rect2(35,h-47,154,10),Color("182720"))
-	draw_rect(Rect2(35,h-47,154*float(p.hp)/100,10),Color("62bd62") if p.protection<=0 else Color("63d6ef"))
-	text_at(Vector2(35,h-20),game.location_name(),16)
+	draw_arc(center,79,0,TAU,48,Color(0.42,0.56,0.64,0.65),1.6)
+	text_at(center+Vector2(-5,-62),"N",12,Color("f0e6d3"))
+	draw_style_box(pill_style(),Rect2(28,h-54,168,42))
+	draw_rect(Rect2(36,h-47,152,8),Color("19272b"))
+	draw_rect(Rect2(36,h-47,152*float(p.hp)/100,8),Color("5ec47c") if p.protection<=0 else Color("63d6ef"))
+	text_at(Vector2(36,h-21),game.location_name(),14,Color("eef3f5"))
 	if game.alert_level()>0:
-		text_at(Vector2(w-205,44),"★".repeat(game.alert_level())+"☆".repeat(5-game.alert_level()),27,Color("e3bc69"))
-	text_at(Vector2(w-160,73),game.clock_text(),15,Color("d2d8db"))
-	if game.save_problem!="": text_at(Vector2(w-275,100),"进度未保存 · F5 重试 / Esc 菜单",14,Color("e4be70"))
+		draw_style_box(accent_pill_style(),Rect2(w-218,16,196,38))
+		text_at(Vector2(w-206,43),"★".repeat(game.alert_level())+"☆".repeat(5-game.alert_level()),24,Color("e8c46f"))
+	var clock_str: String=game.clock_text()
+	var clock_w := font.get_string_size(clock_str,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+24
+	var clock_y := 60.0 if game.alert_level()>0 else 18.0
+	draw_style_box(pill_style(),Rect2(w-clock_w-22,clock_y,clock_w,30))
+	text_at(Vector2(w-clock_w-10,clock_y+21),clock_str,15,Color("e4edf2"))
+	if game.save_problem!="":
+		draw_style_box(accent_pill_style(),Rect2(w-286,clock_y+36,264,28))
+		text_at(Vector2(w-274,clock_y+55),"进度未保存 · F5 重试 / Esc 菜单",13,Color("f0c975"))
 	if game.panels.page=="" and not scene_dialogue:
 		var goal: String=game.objective_text()
-		var lines := wrap_lines(goal,480,17)
+		var lines := wrap_lines(goal,480,16)
 		var goal_width := 0.0
-		for i in range(mini(2,lines.size())): goal_width=maxf(goal_width,font.get_string_size(lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,17).x)
-		if goal_width>0: draw_style_box(panel_style(),Rect2(20,15,goal_width+24,lines.size()*24+12 if lines.size()<2 else 60))
-		for i in range(mini(2,lines.size())): text_at(Vector2(32,38+i*24),lines[i],17,Color("f0e6d3"))
-		text_at(Vector2(32,92),"J  安排    M  城区与出行    P  人物    TAB  背包",13,Color("c7cdd0"))
+		for i in range(mini(2,lines.size())): goal_width=maxf(goal_width,font.get_string_size(lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,16).x)
+		var goal_h: float=float(lines.size()*23+14) if lines.size()<2 else 60.0
+		if goal_width>0:
+			draw_style_box(panel_style(),Rect2(20,16,goal_width+28,goal_h))
+			draw_rect(Rect2(20,22,3.5,goal_h-12),Color("e6c785"))
+		for i in range(mini(2,lines.size())): text_at(Vector2(34,39+i*23),lines[i],16,Color("f4ecdc"))
+		var shortcut_text := "J 安排   M 城区   P 人物   TAB 背包"
+		var shortcut_w := font.get_string_size(shortcut_text,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+22
+		var shortcut_y: float=16.0+goal_h+8.0
+		draw_style_box(pill_style(),Rect2(20,shortcut_y,shortcut_w,26))
+		text_at(Vector2(31,shortcut_y+18),shortcut_text,13,Color("d5e0e6"))
 		if game==get_tree().current_scene and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
-			text_at(Vector2(32,118),"点击画面控制视角 · Esc 释放鼠标",15,Color("e4be70"))
+			var tip_text := "点击画面控制视角 · Esc 释放鼠标"
+			var tip_w := font.get_string_size(tip_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+24
+			draw_style_box(accent_pill_style(),Rect2(20,shortcut_y+32,tip_w,28))
+			text_at(Vector2(32,shortcut_y+51),tip_text,14,Color("f2d282"))
 		if destination:
-			text_at(Vector2(35,h-64),"目的地  %dm" % int(p.position.distance_to(destination.position)),14,Color("e4be70"))
-	if not scene_dialogue: text_at(Vector2(w-92,h-25),"H  帮助",14,Color("c7cdd0"))
+			var dist_text := "目的地  %dm" % int(p.position.distance_to(destination.position))
+			var dist_w := font.get_string_size(dist_text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+20
+			draw_style_box(accent_pill_style(),Rect2(28,h-84,dist_w,26))
+			text_at(Vector2(38,h-66),dist_text,14,Color("f5d386"))
+	if not scene_dialogue:
+		draw_style_box(pill_style(),Rect2(w-98,h-44,76,28))
+		text_at(Vector2(w-86,h-25),"H  帮助",13,Color("d8e3e8"))
 	var subtitle_top := h-92.0
 	if game.city_life and game.panels.page=="" and game.conversation.is_empty():
 		var caption: String=game.city_life.caption()
 		if caption=="" and game.commons: caption=game.commons.caption()
 		if caption!="":
 			var width := minf(780,w-340)
-			var subtitle_lines := wrap_lines(caption,width-40,19)
-			var height := 34+subtitle_lines.size()*27
+			var subtitle_lines := wrap_lines(caption,width-40,18)
+			var height := 32+subtitle_lines.size()*26
 			var at := Vector2((w-width)/2,h-height-85)
 			subtitle_top=at.y
 			draw_style_box(dialogue_style(),Rect2(at,Vector2(width,height)))
-			for i in range(subtitle_lines.size()): text_at(at+Vector2(20,27+i*27),subtitle_lines[i],19)
+			for i in range(subtitle_lines.size()): text_at(at+Vector2(20,26+i*26),subtitle_lines[i],18)
 	if game.transit.riding and game.panels.page=="":
-		text_at(Vector2(w*0.35,h-52),"101 · "+("已离线停靠 · E 下车 / 接管" if game.transit.bus.taken else "已到站 · E 下车" if game.transit.current_stop>=0 else "E 请求下车 · 下一站 "+CityLayout.STOPS[game.transit.next_stop].title),18,Color("e4be70"))
+		var bus_text: String="101 · "+("已离线停靠 · E 下车 / 接管" if game.transit.bus.taken else "已到站 · E 下车" if game.transit.current_stop>=0 else "E 请求下车 · 下一站 "+str(CityLayout.STOPS[game.transit.next_stop].title))
+		var bw := font.get_string_size(bus_text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+32
+		draw_style_box(accent_pill_style(),Rect2((w-bw)/2,h-76,bw,36))
+		text_at(Vector2((w-bw)/2+16,h-52),bus_text,16,Color("f5d386"))
 	if game.driving.in_vehicle() and game.panels.page=="":
-		text_at(Vector2(w*0.35,h-52),"%02d km/h   W/S 油门与倒车 · A/D 转向 · 空格手刹 · E 下车" % roundi(absf(game.driving.active.speed)*3.6),16,Color("e4be70"))
+		var drive_text := "%02d km/h   W/S 油门与倒车 · A/D 转向 · 空格手刹 · E 下车" % roundi(absf(game.driving.active.speed)*3.6)
+		var dw := font.get_string_size(drive_text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+32
+		draw_style_box(accent_pill_style(),Rect2((w-dw)/2,h-76,dw,36))
+		text_at(Vector2((w-dw)/2+16,h-52),drive_text,15,Color("f5d386"))
 	var person: Node3D=game.speaker if is_instance_valid(game.speaker) else game.focus_target
 	if game.panels.page=="" and TargetStatus.supported(person) and person.visible:
 		var status := TargetStatus.describe(game,person)
-		var at := Vector2(w-354,132)
-		draw_style_box(panel_style(),Rect2(at,Vector2(326,136)))
-		text_at(at+Vector2(14,25),status.name+" · "+status.state.left(12),16)
-		draw_rect(Rect2(at+Vector2(14,39),Vector2(298,9)),Color("372e32"))
-		draw_rect(Rect2(at+Vector2(14,39),Vector2(298*status.hp/100.0,9)),Color("e78963"))
-		text_at(at+Vector2(14,71),"生命 %d / 100"%status.hp,14)
-		text_at(at+Vector2(14,97),"好感 %+d  信任 %+d  恐惧 %d"%[status.affinity,status.trust,status.fear],15)
-		text_at(at+Vector2(14,121),status.reason.left(20),13,Color("e4be70"))
+		var show_combat: bool=status.hp<100 or status.fear>0 or game.alert_level()>0
+		var card_h := 124.0 if show_combat else 92.0
+		var at := Vector2(w-340,clock_y+40)
+		draw_style_box(panel_style(),Rect2(at,Vector2(318,card_h)))
+		text_at(at+Vector2(14,25),status.name+" · "+status.state.left(12),15,Color("f5efe2"))
+		var y_off := 44.0
+		if show_combat:
+			draw_rect(Rect2(at+Vector2(14,38),Vector2(290,8)),Color("33292d"))
+			draw_rect(Rect2(at+Vector2(14,38),Vector2(290*status.hp/100.0,8)),Color("e4835e") if status.hp<60 else Color("68c083"))
+			text_at(at+Vector2(14,64),"状态 %d / 100"%status.hp,13,Color("d8dfe3"))
+			y_off=82.0
+		text_at(at+Vector2(14,y_off+8),"好感 %+d   信任 %+d   戒备 %d"%[status.affinity,status.trust,status.fear],14,Color("c7d8e0"))
+		text_at(at+Vector2(14,y_off+30),status.reason.left(22),13,Color("e6c785"))
 	var target: Node3D = null if game.in_vehicle() else game.focus_target
 	if target and game.panels.page=="" and game.conversation.is_empty():
 		var verb := "交谈" if target is OfficeNPC or target is CityResident or target is AutumnStoryPoint and target.person else "使用"
@@ -243,20 +326,20 @@ func _draw() -> void:
 		text_at(Vector2(270,95),"DEBUG stage=%d employer=%s facts=%d fps=%d" % [game.career.stage,game.career.employer,game.career.facts.size(),Engine.get_frames_per_second()],16)
 
 func panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color=Color(0.045,0.055,0.065,0.91)
-	style.border_color=Color(0.3,0.36,0.4,0.55)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(6)
-	return style
+	if _panel_style==null: _init_styles()
+	return _panel_style
 
 func dialogue_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color=Color(0.025,0.035,0.045,0.78)
-	style.border_color=Color(0.55,0.60,0.62,0.22)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(6)
-	return style
+	if _dialogue_style==null: _init_styles()
+	return _dialogue_style
+
+func pill_style() -> StyleBoxFlat:
+	if _pill_style==null: _init_styles()
+	return _pill_style
+
+func accent_pill_style() -> StyleBoxFlat:
+	if _accent_pill_style==null: _init_styles()
+	return _accent_pill_style
 
 func wrap_lines(value: String,width: float,font_size: int) -> PackedStringArray:
 	var lines := PackedStringArray()

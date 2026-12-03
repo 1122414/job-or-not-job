@@ -25,22 +25,33 @@ func _ready() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	theme=Theme.new()
-	theme.default_font_size=18
-	for state in ["normal","hover","pressed","focus"]:
+	theme.default_font=preload("res://assets/fonts/NotoSansCJKsc-Regular.otf")
+	theme.default_font_size=17
+	for state in ["normal","hover","pressed","focus","disabled"]:
 		var style := StyleBoxFlat.new()
-		style.bg_color=Color("26353d") if state=="normal" else Color("3b4e56")
-		style.set_content_margin_all(12)
-		style.set_corner_radius_all(4)
+		style.bg_color=Color("1d2d36") if state=="normal" else Color("2c434f") if state=="hover" else Color("17242c") if state=="disabled" else Color("34515f")
+		style.border_color=Color("354f5c") if state=="normal" else ACCENT if state in ["hover","focus"] else Color("23343d") if state=="disabled" else Color("8bb4c2")
+		style.set_border_width_all(1 if state!="focus" else 2)
+		style.set_content_margin_all(11)
+		style.set_corner_radius_all(6)
 		if state=="focus":
-			style.bg_color=Color.TRANSPARENT
-			style.border_color=ACCENT
-			style.set_border_width_all(2)
+			style.bg_color=Color(0.18,0.28,0.34,0.85)
 		theme.set_stylebox(state,"Button",style)
+	var input_style := StyleBoxFlat.new()
+	input_style.bg_color=Color("142129")
+	input_style.border_color=Color("354f5d")
+	input_style.set_border_width_all(1)
+	input_style.set_corner_radius_all(6)
+	input_style.set_content_margin_all(10)
+	theme.set_stylebox("normal","LineEdit",input_style)
+	theme.set_stylebox("normal","TextEdit",input_style)
 	sheet=PanelContainer.new()
 	var panel := StyleBoxFlat.new()
-	panel.bg_color=Color("101b22")
+	panel.bg_color=Color("0e1820")
+	panel.border_color=Color("2e4754")
+	panel.set_border_width_all(1)
 	panel.set_content_margin_all(24)
-	panel.set_corner_radius_all(8)
+	panel.set_corner_radius_all(10)
 	sheet.add_theme_stylebox_override("panel",panel)
 	add_child(sheet)
 	var layout := VBoxContainer.new()
@@ -117,9 +128,50 @@ func action(id: String, value: String, callback: Callable, disabled: bool=false)
 func key_action(id: String, value: String, key: int, disabled: bool=false) -> void:
 	action(id,value,func(): game.panels.activate_key(key),disabled)
 
+func make_card(parent: Control=null,accent_border: bool=false) -> VBoxContainer:
+	var card := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color=Color("15232c")
+	box.border_color=ACCENT if accent_border else Color("2b414d")
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(8)
+	box.set_content_margin_all(14)
+	card.add_theme_stylebox_override("panel",box)
+	card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	(parent if parent else body).add_child(card)
+	var inner := VBoxContainer.new()
+	inner.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	inner.add_theme_constant_override("separation",8)
+	card.add_child(inner)
+	return inner
+
+func card_label(container: Control,value: String,color: Color=Color.WHITE,font_px: int=0) -> Label:
+	var label := Label.new()
+	label.text=value
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	label.add_theme_color_override("font_color",color)
+	if font_px>0: label.add_theme_font_size_override("font_size",roundi(font_px*font_scale))
+	container.add_child(label)
+	return label
+
+func action_in(container: Control,id: String,value: String,callback: Callable,disabled: bool=false) -> Button:
+	var button := Button.new()
+	button.text=value
+	button.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	button.custom_minimum_size.y=42*font_scale
+	button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	button.disabled=disabled
+	button.set_meta("action_id",id)
+	button.pressed.connect(callback)
+	container.add_child(button)
+	buttons[id]=button
+	return button
+
 func refresh() -> void:
 	var page: String=game.panels.page
-	theme.default_font=preload("res://assets/fonts/NotoSansCJKsc-Regular.otf") if page in ["search","llm_settings","rental","interview_setup"] else null
+	theme.default_font=preload("res://assets/fonts/NotoSansCJKsc-Regular.otf")
 	visible=TITLES.has(page)
 	if not visible: displayed_page=""; return
 	var same_page := displayed_page==page
@@ -238,19 +290,28 @@ func bag() -> void:
 func messages() -> void:
 	if game.story.search.available(): action("open-search","查看秋招后段岗位与投递记录",func(): game.panels.open_child("search"))
 	var flow: RecruitmentFlow=game.recruitment
-	key_action("firm-a",("● " if flow.selected=="a" else "")+"规程科技",KEY_LEFT)
-	key_action("firm-b",("● " if flow.selected=="b" else "")+"自己人网络",KEY_RIGHT)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation",10)
+	body.add_child(tabs)
+	action_in(tabs,"firm-a",("● " if flow.selected=="a" else "")+"规程科技  [←]",func(): game.panels.activate_key(KEY_LEFT))
+	action_in(tabs,"firm-b",("● " if flow.selected=="b" else "")+"自己人网络  [→]",func(): game.panels.activate_key(KEY_RIGHT))
+	var phase: String=flow.applications[flow.selected].phase
+	var status_text: String={"idle":"尚未完成面试","waiting":"等待反馈","offered":"等待回复","deferred":"已暂缓，可继续考虑","declined":"已拒绝，可重新联系","accepted":"待现场报到","reported":"已报到","rejected":"岗位取消 / 未录用"}.get(phase,phase)
+	var status_color := Color("7ad19a") if phase in ["offered","accepted","reported"] else Color("e88a6d") if phase=="rejected" else ACCENT
+	var msg_card := make_card(null,phase in ["offered","accepted"])
+	card_label(msg_card,"当前投递状态："+status_text,status_color,16)
 	var selected: Array=flow.messages.filter(func(item): return item.firm==flow.selected)
 	flow.message_page=clampi(flow.message_page,0,maxi(0,selected.size()-1))
-	if selected.is_empty(): paragraph("暂无消息。面试结束后，约定时间会在这里收到反馈。",MUTED)
+	if selected.is_empty(): card_label(msg_card,"暂无消息。面试结束后，约定时间会在这里收到反馈。",MUTED)
 	else:
 		var item: Dictionary=selected[selected.size()-1-flow.message_page]
-		paragraph(item.sender+" · "+flow.stamp(int(item.minute)),ACCENT)
-		paragraph(item.body)
-	key_action("older","较早消息 · PgUp",KEY_PAGEUP,flow.message_page>=selected.size()-1)
-	key_action("newer","较新消息 · PgDn",KEY_PAGEDOWN,flow.message_page==0)
-	var phase: String=flow.applications[flow.selected].phase
-	paragraph("当前状态："+{"idle":"尚未完成面试","waiting":"等待反馈","offered":"等待回复","deferred":"已暂缓，可继续考虑","declined":"已拒绝，可重新联系","accepted":"待现场报到","reported":"已报到","rejected":"岗位取消 / 未录用"}.get(phase,phase),ACCENT)
+		card_label(msg_card,item.sender+" · "+flow.stamp(int(item.minute))+"  （%d / %d）"%[selected.size()-flow.message_page,selected.size()],ACCENT,15)
+		card_label(msg_card,item.body,Color("edf3f6"))
+	var pager := HBoxContainer.new()
+	pager.add_theme_constant_override("separation",10)
+	body.add_child(pager)
+	action_in(pager,"older","较早消息 · PgUp",func(): game.panels.activate_key(KEY_PAGEUP),flow.message_page>=selected.size()-1)
+	action_in(pager,"newer","较新消息 · PgDn",func(): game.panels.activate_key(KEY_PAGEDOWN),flow.message_page==0)
 	if phase in ["offered","deferred","declined"]:
 		for i in range(3): key_action("reply-"+str(i),["1  接受并预约报到","2  暂缓决定","3  拒绝邀请"][i],KEY_1+i)
 	if phase=="accepted":
@@ -453,31 +514,37 @@ func autumn_search() -> void:
 		paragraph("你按要求留在学校，又按承诺完成了实习。现在简历上多了一段经历，收件箱里仍没有录用。")
 		paragraph("岗位因AI调整被取消；另一家公司需要更成熟的经验；还有一份投递，追问后仍无回复。")
 		paragraph("这一段故事停在这里：你仍然没有找到工作。可以关掉页面，继续在街区生活；原承诺、成果与投递记录都会保留。",ACCENT)
+	var job_tabs := HBoxContainer.new()
+	job_tabs.add_theme_constant_override("separation",8)
+	body.add_child(job_tabs)
 	for i in range(AutumnSearch.JOBS.size()):
 		var index: int=i
-		var job: Dictionary=AutumnSearch.JOBS[i]
-		action("search-job-"+str(i),("● " if search.selected==i else "")+job.company+" · "+job.title,func(): search.select(index); refresh())
+		var job_item: Dictionary=AutumnSearch.JOBS[i]
+		var st: Dictionary=search.state(job_item.id)
+		var tag: String="未投" if st.is_empty() else str(AutumnSearch.STATUS.get(st.status,st.status)).left(4)
+		action_in(job_tabs,"search-job-"+str(i),("● " if search.selected==i else "")+job_item.company+" ["+tag+"]",func(): search.select(index); refresh())
 	var job: Dictionary=AutumnSearch.JOBS[search.selected]
-	paragraph("原始岗位信息",ACCENT)
-	paragraph(job.listing)
+	var detail_card := make_card(null,true)
+	card_label(detail_card,job.company+" · "+job.title,ACCENT,19)
+	card_label(detail_card,job.listing,Color("e3edf2"))
 	var item: Dictionary=search.state(job.id)
 	if item.is_empty():
-		action("search-submit","提交简历与实习成果",func(): search.submit(); refresh())
+		action_in(detail_card,"search-submit","提交简历与实习成果",func(): search.submit(); refresh())
 	else:
-		paragraph("投递于 "+game.recruitment.stamp(int(item.submitted))+" · "+AutumnSearch.STATUS[item.status],ACCENT)
-		paragraph(item.body)
-		if item.due>0: paragraph("公交站可以等待下一次进度检查，也可以先去做别的。",MUTED)
+		card_label(detail_card,"投递于 "+game.recruitment.stamp(int(item.submitted))+" · "+AutumnSearch.STATUS[item.status],ACCENT,15)
+		card_label(detail_card,item.body,Color("f0f5f7"))
+		if item.due>0: card_label(detail_card,"公交站可以等待下一次进度检查，也可以先去做别的。",MUTED,14)
 		if item.status=="invited":
 			var beat: Array=AutumnSearch.INTERVIEW[int(item.step)]
-			paragraph("线上沟通 · 随时关闭，回答进度保留",MUTED)
-			paragraph(beat[0] if item.reply<0 else beat[2][int(item.reply)])
+			card_label(detail_card,"线上沟通 · 随时关闭，回答进度保留",MUTED,14)
+			card_label(detail_card,beat[0] if item.reply<0 else beat[2][int(item.reply)],Color.WHITE)
 			if item.reply>=0:
-				action("search-next","继续沟通",func(): search.continue_interview(); refresh())
+				action_in(detail_card,"search-next","继续沟通",func(): search.continue_interview(); refresh())
 			else:
 				for i in range(3):
 					var answer_index: int=i
-					action("search-answer-"+str(i),beat[1][i],func(): search.answer(answer_index); refresh())
-		if item.status=="silent": action("search-followup","追问岗位是否仍在招聘",func(): search.follow_up(); refresh())
+					action_in(detail_card,"search-answer-"+str(i),beat[1][i],func(): search.answer(answer_index); refresh())
+		if item.status=="silent": action_in(detail_card,"search-followup","追问岗位是否仍在招聘",func(): search.follow_up(); refresh())
 	if search.ready_to_end() and game.story.data.phase!="ending": action("search-finish","整理本轮求职结果",func(): search.finish(); refresh())
 
 

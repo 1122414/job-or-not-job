@@ -99,21 +99,55 @@ func tick() -> void:
 
 func page(view: GamePageView) -> void:
 	var data := state()
-	view.paragraph("秋招第一件事：先有个能睡觉的地方。每次到场核实花45分钟；广告价格不等于签约价。",view.ACCENT)
-	view.paragraph("余额 %.2f 元 · 押金 %.2f 元 · 累计已付租金 %.2f 元 · 欠租 %.2f 元"%[game.payroll.balance/100.0,data.deposit/100.0,data.paid/100.0,data.arrears/100.0])
-	view.paragraph("连续受雇30天的实习收入估算为8640元；4200—4600元房租占49%—53%。未受雇时没有这笔收入。",view.MUTED)
+	var summary := view.make_card(null,true)
+	view.card_label(summary,"秋招第一件事：先有个能睡觉的地方。每次到场核实花45分钟；广告价格不等于签约价。",view.ACCENT,16)
+	var stats := HBoxContainer.new()
+	stats.add_theme_constant_override("separation",16)
+	summary.add_child(stats)
+	for metric in [
+		["可用余额","¥%.0f"%(game.payroll.balance/100.0),Color("7ad19a") if game.payroll.balance>=920000 else Color("e88a6d")],
+		["冻结押金","¥%.0f"%(data.deposit/100.0),view.ACCENT],
+		["累计已付","¥%.0f"%(data.paid/100.0),Color("dce8ee")],
+		["当前欠租","¥%.0f"%(data.arrears/100.0),Color("e88a6d") if data.arrears>0 else view.MUTED]
+	]:
+		var cell := VBoxContainer.new()
+		cell.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		stats.add_child(cell)
+		view.card_label(cell,metric[0],view.MUTED,13)
+		view.card_label(cell,metric[1],metric[2],20)
+	var ratio_bar := ProgressBar.new()
+	ratio_bar.min_value=0; ratio_bar.max_value=100; ratio_bar.value=51.0
+	ratio_bar.show_percentage=false; ratio_bar.custom_minimum_size.y=10
+	summary.add_child(ratio_bar)
+	view.card_label(summary,"连续受雇30天的实习收入估算 ¥8640；4200—4600 元房租占 49%—53%（未受雇时无收入）。已现场核实：%d / 3"%data.viewed.size(),view.MUTED,14)
+	# Three-column side-by-side comparison cards
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation",12)
+	columns.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	view.body.add_child(columns)
 	for offer in OFFERS:
 		var seen: bool=offer.id in data.viewed
-		view.paragraph(offer.name+" · 广告%d元起 · 步行通勤约%d分钟"%[offer.advertised,offer.walk],view.ACCENT)
+		var card := view.make_card(columns,seen and offer.available)
+		view.card_label(card,offer.name,view.ACCENT,16)
+		var price_line := "广告 ¥%d起 · 步行%d分"%[offer.advertised,offer.walk]
+		view.card_label(card,price_line,view.MUTED,13)
 		if seen:
-			view.paragraph("现场月租%d元 · 押%d付%d · 首付款%d元\n"%[offer.rent,offer.deposit,offer.prepay,offer.rent*(offer.deposit+offer.prepay)]+offer.detail)
-		else: view.paragraph("尚未现场核实。",view.MUTED)
-		view.action("rental-"+offer.id,"前往现场"+(" · 再核对一次" if seen else " · 核实条件"),func(): guide(offer.id))
+			var real_line := "现场 ¥%d/月 · 押%d付%d · 首付 ¥%d"%[offer.rent,offer.deposit,offer.prepay,offer.rent*(offer.deposit+offer.prepay)]
+			var status_tag := "可签约现房" if offer.available else "不可直接签约"
+			view.card_label(card,real_line,Color("7ad19a") if offer.available else Color("e89772"),14)
+			view.card_label(card,"["+status_tag+"] "+offer.detail,Color("e3edf2"),13)
+		else:
+			view.card_label(card,"尚未现场核实。\n广告价与真实条件可能存在差异。",view.MUTED,14)
+		view.action_in(card,"rental-"+offer.id,"再核对一次" if seen else "前往现场核实",func(): guide(offer.id))
 	if required():
-		view.action("lease-standard","签东里101 · 押三付一 · 首付16800 / 月租4200",func(): sign_lease(false);view.refresh(),data.viewed.size()<3)
-		view.action("lease-flexible","签东里101 · 押一付一 · 首付9200 / 月租4600",func(): sign_lease(true);view.refresh(),data.viewed.size()<3)
-	elif data.lease!="": view.paragraph("已签约 · 下次付租："+game.recruitment.stamp(data.next_due)+"。工资到账时会先补欠租；未付部分记为欠租，暂不收回住处。",view.ACCENT)
-	view.paragraph(notice,view.ACCENT)
+		var sign_row := HBoxContainer.new()
+		sign_row.add_theme_constant_override("separation",12)
+		view.body.add_child(sign_row)
+		view.action_in(sign_row,"lease-standard","签东里101 · 押三付一 · 首付16800 / 月租4200",func(): sign_lease(false);view.refresh(),data.viewed.size()<3)
+		view.action_in(sign_row,"lease-flexible","签东里101 · 押一付一 · 首付9200 / 月租4600",func(): sign_lease(true);view.refresh(),data.viewed.size()<3)
+	elif data.lease!="":
+		view.paragraph("已签约 · 下次付租："+game.recruitment.stamp(data.next_due)+"。工资到账时会先补欠租；未付部分记为欠租，暂不收回住处。",view.ACCENT)
+	if notice!="": view.paragraph(notice,view.ACCENT)
 
 static func valid(data: Variant) -> bool:
 	if not data is Dictionary or not data.get("enabled") is bool or not data.get("started") is bool or not data.get("viewed") is Array: return false

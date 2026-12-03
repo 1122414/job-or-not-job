@@ -13,8 +13,22 @@ func focus_first() -> void:
 func _ready() -> void:
 	get_viewport().size_changed.connect(arrange)
 	mouse_filter=Control.MOUSE_FILTER_STOP
+	theme=Theme.new()
+	theme.default_font=preload("res://assets/fonts/NotoSansCJKsc-Regular.otf")
+	theme.default_font_size=16
+	for state in ["normal","hover","pressed","focus"]:
+		var btn := StyleBoxFlat.new()
+		btn.bg_color=Color("1c2c35") if state=="normal" else Color("2b414d")
+		btn.border_color=Color("e6c785") if state in ["hover","focus"] else Color("344c58")
+		btn.set_border_width_all(1 if state!="focus" else 2)
+		btn.set_content_margin_all(10)
+		btn.set_corner_radius_all(6)
+		theme.set_stylebox(state,"Button",btn)
 	var style := StyleBoxFlat.new()
-	style.bg_color=Color(0.025,0.035,0.05,0.97)
+	style.bg_color=Color(0.045,0.07,0.095,0.96)
+	style.border_color=Color("354f5d")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(10)
 	style.content_margin_left=24
 	style.content_margin_right=24
 	style.content_margin_top=22
