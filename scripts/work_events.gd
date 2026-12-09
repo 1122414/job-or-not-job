@@ -13,7 +13,7 @@ const EVENTS := [
 		"body":"离下班只剩一刻钟，产品在群里 @ 你：「顺手把导出 Excel 的样式改一下，周一晨会要用，应该很快吧？」你手头这周的代码刚刚自测完。",
 		"choices":[
 			{"id":"log","label":"按流程回复：已登记到需求单，下周一上午优先排期","result":"你把范围和排期写在了公开群里，没被私聊口头绑架。周工看到后点了个赞。","record":"职场插曲：周五临下班遇临时加需求，按变更流程公开留痕排期。","role":"a_lead","affinity":1,"trust":3,"cents":0},
-			{"id":"overtime","label":"先留下来做完，不想刚来就显得不配合","result":"你加班到九点才离开写字楼。对方回了个「辛苦啦」，但下周又多发来两个临时改动。","record":"职场插曲：周五主动加班消化临时需求，感受到边界被试探的代价。","role":"a_friend","affinity":2,"trust":0,"cents":0},
+			{"id":"overtime","label":"先留下来做完，不想刚来就显得不配合","result":"你额外工作了三小时十五分才离开写字楼。对方回了个「辛苦啦」，但下周又多发来两个临时改动。","record":"职场插曲：周五主动加班消化临时需求，感受到边界被试探的代价。","role":"a_friend","affinity":2,"trust":0,"cents":0},
 			{"id":"boundary","label":"礼貌说明今晚有私事，请走正式排期确认优先级","result":"群里沉默了十分钟，对方把需求转给了排期表。你准点赶上了 101 公交。","record":"职场插曲：明确了下班时间边界，未因临时的口头加塞打乱生活。","role":"a_hr","affinity":0,"trust":2,"cents":0}
 		]
 	},
@@ -98,7 +98,7 @@ const EPILOGUES := [
 ]
 
 static func internship_days(game: Node3D) -> int:
-	if not game.story.arc.active() or not game.career.facts.has("a_join"): return -1
+	if not game.story.arc.working() or not game.career.facts.has("a_join"): return -1
 	return maxi(0,(game.payroll.minute-int(game.story.data.started_at))/Payroll.DAY)
 
 static func available(game: Node3D) -> Array:
@@ -117,16 +117,22 @@ static func completed_count(game: Node3D) -> int:
 	return count
 
 static func resolve(game: Node3D,event_id: String,choice_id: String) -> String:
+	var days := internship_days(game)
 	for ev in EVENTS:
-		if ev.id!=event_id: continue
+		if ev.id!=event_id or days<int(ev.week-1)*7: continue
 		if game.career.facts.has(event_id): return "这件事你已经处理过了。"
 		for choice in ev.choices:
 			if choice.id!=choice_id: continue
+			if int(choice.cents)<0 and game.payroll.balance < -int(choice.cents):
+				var notice := "余额不足，无法垫付 ¥%.2f。可以选择其他安排。"%(-int(choice.cents)/100.0)
+				game.say(notice)
+				return notice
 			game.career.facts[event_id]=true
-			game.career.facts[event_id+"_"+choice_id]=true
 			game.career.record(event_id+"_"+choice_id,choice.record)
 			if int(choice.cents)!=0:
-				game.payroll.balance=maxi(0,game.payroll.balance+int(choice.cents))
+				game.payroll.balance+=int(choice.cents)
+			if event_id=="work_ev_friday_scope" and choice_id=="overtime":
+				game.advance_time(195)
 			var npc: OfficeNPC=game.npc_for_role(choice.role)
 			if npc:
 				game.social.remember(npc,event_id,choice.record,int(choice.affinity),int(choice.trust))
@@ -134,6 +140,14 @@ static func resolve(game: Node3D,event_id: String,choice_id: String) -> String:
 			game.queue_save()
 			return choice.result
 	return ""
+
+# Old saves may contain the accepted choice but lack its journal entry.
+static func restore_records(career: Career) -> void:
+	for ev in EVENTS:
+		if not career.facts.has(ev.id): continue
+		for choice in ev.choices:
+			if career.facts.has(ev.id+"_"+choice.id) and not career.records.has(choice.record):
+				career.records.append(choice.record)
 
 static func chosen_epilogue(game: Node3D) -> String:
 	for item in EPILOGUES:

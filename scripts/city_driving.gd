@@ -181,8 +181,10 @@ func leave() -> bool:
 		query.collision_mask=3
 		if not get_world_3d().direct_space_state.intersect_ray(query).is_empty(): continue
 		active.speed=0
+		var left_bus := active.bus_mode
 		detach()
 		game.player.position=point
+		if left_bus: game.say("101 暂离运营路线。乘客下车后，可到任一站牌交回空车。")
 		game.queue_save()
 		return true
 	game.say("两侧车门都被挡住了，请换个停车位置。")

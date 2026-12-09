@@ -230,7 +230,9 @@ func journal() -> void:
 			for choice in ev.choices:
 				var eid: String=ev.id
 				var cid: String=choice.id
-				action_in(ev_card,"work-event-"+eid+"-"+cid,choice.label,func(): WorkEvents.resolve(game,eid,cid); refresh())
+				var insufficient: bool=int(choice.cents)<0 and game.payroll.balance < -int(choice.cents)
+				var label: String=choice.label+("（余额不足）" if insufficient else "（耗时 3 小时 15 分）" if cid=="overtime" else "")
+				action_in(ev_card,"work-event-"+eid+"-"+cid,label,func(): WorkEvents.resolve(game,eid,cid); refresh(),insufficient)
 	if game.story.data.phase=="ending":
 		_render_epilogue_section()
 	var response: DepartureResponse=game.story.response
@@ -490,7 +492,9 @@ func city_page() -> void:
 func transit_page() -> void:
 	var t: CityTransit=game.transit
 	if t.bus.taken or t.bus.crashed:
-		paragraph("101 已离开运营路线 · 停稳后可上下车或接管驾驶。",ACCENT)
+		paragraph("101 暂离运营路线 · 停稳后可上下车。司机离座、乘客全部下车后，可在站台交回空车。",ACCENT)
+		if t.at_platform(t.selected_stop):
+			action("bus-return","将空车交回本站运营路线",func(): t.return_to_service(t.selected_stop); refresh(),not t.can_return_bus())
 		if t.riding: action("bus-leave","就地下车",func(): t.leave())
 		else: action("bus-board","乘坐公交",func(): t.board_vehicle(),game.player.position.distance_to(t.bus.position)>4.5)
 	elif t.riding:

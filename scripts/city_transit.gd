@@ -13,7 +13,10 @@ var speed := 0.0
 var dwell := DWELL
 var current_stop := 0
 var next_stop := 1
-var riding := false
+var riding := false:
+	set(value):
+		riding=value
+		if visual: visual.set_occupied(value)
 var requested := false
 var blocked := false
 var selected_stop := 0
@@ -57,6 +60,7 @@ func vehicle_transform(offset: float) -> Transform3D:
 
 func sync_vehicle() -> void:
 	if bus.taken or bus.crashed:
+		sign.text="101  暂离运营路线"
 		sync_passenger()
 		if game.passengers: game.passengers.sync_all()
 		return
@@ -216,6 +220,40 @@ func request_stop() -> void:
 	game.panels.show_page("")
 	game.say("已请求下车 · 到站后会等你主动下车")
 	game.queue_save()
+
+func can_return_bus() -> bool:
+	if not (bus.taken or bus.crashed) or game.driving.in_vehicle() or riding or bus.boarding: return false
+	if absf(bus.speed)>.01 or bus.impact_velocity.length()>.01 or absf(bus.impact_spin)>.01: return false
+	return not game.population.residents.any(func(person): return game.passengers.aboard(person))
+
+func return_to_service(index: int) -> bool:
+	if index<0 or index>=stop_offsets.size() or not at_platform(index) or not can_return_bus(): return false
+	var target := vehicle_transform(stop_offsets[index])
+	var collider: CollisionShape3D=bus.get_child(0)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape=collider.shape
+	query.transform=target*collider.transform
+	query.collision_mask=bus.collision_mask
+	query.exclude=[bus.get_rid()]
+	if not get_world_3d().direct_space_state.intersect_shape(query,1).is_empty():
+		game.say("本站车道被占用，请稍后再交车，或到另一处站台交车。")
+		return false
+	bus.set_taken(false)
+	bus.restore_impact({})
+	bus.speed=0
+	bus.steering=0
+	bus.blocked=false
+	distance=stop_offsets[index]
+	current_stop=index
+	next_stop=(index+1)%stop_offsets.size()
+	speed=0
+	dwell=DWELL
+	blocked=false
+	visual.snap_doors(true)
+	sync_vehicle()
+	game.queue_save()
+	game.say("101 已恢复运营，可以在本站上车。")
+	return true
 
 func wait_for_bus(index: int) -> bool:
 	if bus.taken or bus.crashed:

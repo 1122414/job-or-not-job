@@ -24,3 +24,9 @@
 2026-09-30 CH1-A复验：旧casual/office/office_female实际仍有212/245/230负值，新cast为0。`tools/repair_character_skin.py`只修非法WEIGHTS行，并保留原始float字节与源/派生SHA；`tests/test_character_skin_repair.py`可重建原件、限制差异、验证幂等及坏数值拒绝。34项Python、104脚本Godot、实际包源摘要与导入网格检查通过。修后女性裙摆仍拉宽，实证再次说明合法权重不能关闭衣装观感。详见`docs/2026-09-30_CH1旧角色蒙皮修复验收.md`。机制重复验证，具体修复只覆盖这三份GLB。
 
 包检查边界：导出GLB会remap为导入场景，实际包`FileAccess.file_exists`为false而`ResourceLoader.exists`为true；不能拿空原文件hash判资源损坏。以包manifest源摘要、PCK摘要和实际导入蒙皮联合核验。此反例验证一次。候选的原始GLTFDocument加载也绕过编辑器mipmap/材质过滤规则，外观比较必须统一这些条件，不可把预览差异全归因于建模。
+
+## 2026-12-09　CH-05　区分衣服上的白点、皮肤与袜筒
+
+触发条件是默认待机时蓝衬衫胸前及旧休闲裤脚出现孤立白块。按网格输出纯色 ID，再只隐藏怀疑的内层，两处后面都能看到完整衣物。关键人物 protagonist 的胸点属于 body，旧 casual 的裤点属于 shoes01 上袜筒，共用 UV 的鞋面和鞋底仍需保留。两处分别由特定穿搭的运行时 UV 遮罩解决，原始 GLB 和形变顺序保持。实现见 `scripts/human_visual.gd` 和 `assets/materials/character_coverage.gdshader`。
+
+Metal Forward+ 固定相机，原始 idle 0.35 秒逐层取样一次。两块取样区中的内层像素分别为 28→0 和 181→0。分别用 idle、walk、run、sit、work、talk 的单相位检查三个角度，共 36 组，同一视口在遮罩启用后没有新增背景孔洞。该结论仅适用于这两种穿搭与所取相位。同样的白点若出现在另一套衣服、手持物或换装场景，应重新查网格归属和 UV，不能沿用这两个矩形。

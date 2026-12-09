@@ -11,6 +11,8 @@ var front_axles: Array[Node3D]=[]
 var driver: HumanVisual
 var steering_wheel: MeshInstance3D
 var lamps: Array[Light3D]=[]
+var occupied := false
+var night := false
 
 func part(id: String,parent: Node3D=self) -> MeshInstance3D:
 	var instance := MeshInstance3D.new();instance.name=id.to_pascal_case()
@@ -48,8 +50,16 @@ func _ready() -> void:
 		lamp.spot_angle=36;lamp.shadow_enabled=false;lamps.append(lamp)
 	set_night(false);apply_doors();set_motion(0,0)
 
+func set_occupied(value: bool) -> void:
+	if occupied==value: return
+	occupied=value
+	for lamp in lamps: lamp.shadow_enabled=night and occupied
+
 func set_night(value: bool) -> void:
-	for lamp in lamps:lamp.visible=value
+	night=value
+	for lamp in lamps:
+		lamp.visible=night
+		lamp.shadow_enabled=night and occupied
 
 func apply_doors() -> void:
 	# First unplug outwards, then slide along the exterior without swinging

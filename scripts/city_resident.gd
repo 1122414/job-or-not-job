@@ -69,6 +69,7 @@ func _ready() -> void:
 	add_child(body)
 	visual=HumanVisual.new()
 	visual.outfit=CityPopulation.PROFILES[index][2]
+	visual.resident_index=index
 	visual.variation=index
 	visual.personality=["friend","lead","group","hr"][index%4]
 	add_child(visual)

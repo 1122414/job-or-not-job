@@ -49,7 +49,7 @@ func accepted_lunch(actor: OfficeNPC) -> bool:
 	var outing: Dictionary=game.social.outing
 	return outing.get("person")==actor.stable_id and outing.get("kind")=="lunch" and outing.get("stage") in ["walking","sharing"] and safe(actor)
 
-func add_order(id: String,item: String) -> bool:
+func add_order(id: String,item: String,takeaway: bool=false) -> bool:
 	var window := window_at(game.payroll.minute)
 	var actor := person(id)
 	if window<0 or not MENU.has(item) or orders.has(id) or orders.size()>=5 or actor==null or not safe(actor): return false
@@ -65,6 +65,7 @@ func add_order(id: String,item: String) -> bool:
 		game.payroll.balance-=cents
 	elif served.get(id,-1)==window: return false
 	orders[id]={"item":item,"stage":"queued","slot":slot,"cents":cents,"window":window,"cooked":0.0,"eaten":0.0}
+	if id=="player" and takeaway: orders[id].takeaway=true
 	queue.append(id)
 	if id!="player": served[id]=window
 	game.queue_save()
@@ -139,6 +140,10 @@ func take(id: String) -> bool:
 	if actor==null or not safe(actor) or not orders.has(id) or orders[id].stage!="ready" or actor.position.distance_to(PICKUP)>1.1: return false
 	if actor==game.player and (actor.held!=null or actor.seated or game.in_vehicle()): return false
 	orders[id].stage="carrying";queue.erase(id)
+	if id=="player" and orders[id].get("takeaway",false):
+		cancel(id)
+		game.say("打包快吃，收好餐盒，可以赶回去忙了。")
+		return true
 	if actor is OfficeNPC: actor.route_clock=0
 	game.queue_save()
 	return true
@@ -172,7 +177,7 @@ func _physics_process(delta: float) -> void:
 				order.eaten=minf(EAT_SECONDS,order.eaten+delta)
 				if order.eaten>=EAT_SECONDS:
 					cancel(id)
-					if id=="player": game.say("吃完了。收好餐具，接下来按自己的安排走。")
+					if id=="player": finish_table_meal()
 			elif id=="player": order.stage="carrying";game.queue_save()
 	if staffed():
 		for id in queue:
@@ -188,10 +193,18 @@ func _physics_process(delta: float) -> void:
 			break
 	scene.sync()
 
+func finish_table_meal() -> void:
+	var message := "慢慢吃完这碗面，你记住了摊主唐可点单时提起的消息：社区书屋晚上八点闭馆，想去翻老照片得早点。"
+	for actor in game.npcs:
+		if accepted_lunch(actor) and actor.position.distance_to(game.player.position)<2.5:
+			message=actor.title.split(" · ")[0]+"吃饭时提起：同事转来的文档先看页脚日期，文件名里的“最终版”不一定算数。"
+			break
+	game.say(message)
+
 func near_point(point: CityMealPoint) -> bool:
 	return game.player.dead<=0 and not game.in_vehicle() and game.player.position.distance_to(point.position)<3 and game.can_see(game.player,point)
 
-func open_point(point: CityMealPoint) -> void:
+func open_point(point: CityMealPoint,packing: bool=false) -> void:
 	if not near_point(point): return
 	game.close_interaction();game.speaker=point
 	var choices: Array=[]
@@ -211,19 +224,28 @@ func open_point(point: CityMealPoint) -> void:
 		choices.append(["取消并退款" if order.stage in ["queued","ready"] else "放弃这份餐食","meal_cancel"])
 	elif staffed():
 		text+="\n可用余额 ¥%.2f"%(game.payroll.balance/100.0)
-		for item in MENU: choices.append([MENU[item].name+" · ¥%.2f"%(MENU[item].cents/100.0),"meal_buy_"+item])
+		for item in MENU:
+			var dish := "%s · ¥%.2f"%[MENU[item].name,MENU[item].cents/100.0]
+			if packing: choices.append([dish+" · 打包快吃","meal_pack_"+item])
+			else: choices.append([dish+" · 同桌慢吃聊几句","meal_buy_"+item])
+		choices.append(["返回堂食菜单","meal_table_menu"] if packing else ["打包快吃 · 取餐即用完，查看菜单","meal_pack_menu"])
 	else: text+="\n现在尚未开始服务，等唐可到摊位后再点餐。" if window_at(game.payroll.minute)>=0 else "\n现在已经收摊，营业时间再来。"
 	choices.append(["先按自己的安排走","meal_leave"])
 	game.conversation={"text":text,"choices":choices}
 
 func answer(point: CityMealPoint,action: String) -> void:
 	if not near_point(point): game.close_interaction();return
-	if action.begins_with("meal_buy_") and point.stable_id=="meal_counter":
-		var item := action.trim_prefix("meal_buy_")
-		if add_order("player",item): game.say("已点餐，可以等待，也可以先去别处；取餐前可取消退款。")
+	if action in ["meal_pack_menu","meal_table_menu"] and point.stable_id=="meal_counter":
+		open_point(point,action=="meal_pack_menu")
+		return
+	if (action.begins_with("meal_buy_") or action.begins_with("meal_pack_")) and point.stable_id=="meal_counter":
+		var takeaway := action.begins_with("meal_pack_")
+		var item := action.trim_prefix("meal_pack_" if takeaway else "meal_buy_")
+		if add_order("player",item,takeaway): game.say("已点餐，可以等待，也可以先去别处；取餐前可取消退款。")
 		else: game.say("余额不足、已有订单或摊位暂时不能接单。可以不消费，照常聊天。")
 	elif action=="meal_take" and point.stable_id=="meal_counter":
-		if take("player"): game.say("拿好餐食，旁边小桌可以慢慢吃。")
+		if take("player"):
+			if orders.has("player"): game.say("拿好餐食，旁边小桌可以慢慢吃。")
 		else: game.say("请空出双手，走近取餐台；餐食备好后再取。")
 	elif action=="meal_eat" and point.stable_id=="meal_table" and orders.get("player",{}).get("stage") in ["carrying","eating"]:
 		if can_eat(game.player,orders.player): orders.player.stage="eating";game.queue_save();game.say("慢慢吃。移动或拿东西会暂停，之后可以继续。")
@@ -257,6 +279,7 @@ func valid(data: Variant,whole: Dictionary) -> bool:
 		var order: Variant=data.orders[id]
 		if not order is Dictionary or not MENU.has(order.get("item","")) or not order.get("stage") in ["queued","ready","carrying","eating"]: return false
 		if not number(order.get("slot"),0,4,true) or not number(order.get("window"),0,max_window,true) or not number(order.get("cooked"),0,COOK_SECONDS) or not number(order.get("eaten"),0,EAT_SECONDS): return false
+		if not order.get("takeaway",false) is bool or order.get("takeaway",false) and (id!="player" or order.stage not in ["queued","ready"]): return false
 		if not number(order.get("cents"),0,1200,true): return false
 		if order.eaten>=EAT_SECONDS or int(order.window/2)!=int(whole.payroll.minute/Payroll.DAY): return false
 		var start := int(order.window/2)*Payroll.DAY+(690 if int(order.window)%2==0 else 1020)

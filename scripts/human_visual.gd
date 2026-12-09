@@ -2,9 +2,11 @@ class_name HumanVisual
 extends Node3D
 
 static var library_cache := {}
+static var material_cache := {}
 
 static func clear_cache() -> void:
 	library_cache.clear()
+	material_cache.clear()
 
 var outfit := "casual"
 var cast_id := ""
@@ -15,6 +17,7 @@ var scene_action := ""
 var attack_style := "strike"
 var personality := ""
 var variation := 0
+var resident_index := -1
 var skeleton: Skeleton3D
 var animation: AnimationPlayer
 var current := ""
@@ -34,29 +37,7 @@ func _ready() -> void:
 	model.name="Model"
 	model.rotation.y=PI
 	add_child(model)
-	var resident_palette := [
-		Color("d8ceb8"),Color("9eb4c4"),Color("b8c4ae"),Color("d1b19f"),
-		Color("b5b2c9"),Color("c7bf9e"),Color("8ea8a6"),Color("c8a6a4"),
-		Color("a3b5c7"),Color("d2c6b4"),Color("9cb09b"),Color("bfa9b8")
-	]
-	var default_tint: Color=resident_palette[absi(variation)%resident_palette.size()] if personality.is_empty() and variation!=0 else Color.WHITE
-	var tint: Color={"boss":Color("c9c0b6"),"hr":Color("d6c8b5"),"lead":Color("b3cbd6"),"friend":Color("c0d1c0"),"group":Color("c5b6ca"),"guard":Color("8293ad"),"medic":Color("72b7ba")}.get(personality,default_tint)
-	for mesh in model.find_children("*","MeshInstance3D",true,false):
-		var mname := str(mesh.name).to_lower()
-		var tint_cloth := cast_id.is_empty() and ("suit" in mname or "shirt" in mname or "jacket" in mname or "sweater" in mname or "coat" in mname or "top" in mname or "dress" in mname or "skirt" in mname or "jeans" in mname or "pant" in mname or "tshirt" in mname)
-		var is_skin := "body" in mname or "skin" in mname or "face" in mname or "head" in mname
-		if tint_cloth or is_skin:
-			for surface in range(mesh.mesh.get_surface_count()):
-				var source: Material=mesh.mesh.surface_get_material(surface)
-				if source is StandardMaterial3D:
-					var material: StandardMaterial3D=source.duplicate()
-					if tint_cloth:
-						material.albedo_color=material.albedo_color*tint
-						material.roughness=maxf(material.roughness,0.72)
-					if is_skin:
-						material.roughness=maxf(material.roughness,0.58)
-						material.metallic_specular=minf(material.metallic_specular,0.32)
-					mesh.set_surface_override_material(surface,material)
+	apply_character_materials(model)
 	for node in model.find_children("*","Skeleton3D",true,false): skeleton=node
 	for mesh in model.find_children("*","MeshInstance3D",true,false):
 		if mesh.get_blend_shape_count()>0: face_meshes.append(mesh)
@@ -76,7 +57,8 @@ func _ready() -> void:
 			var authored: AnimationLibrary=load(path)
 			for clip in authored.get_animation_list():
 				library.remove_animation(clip)
-				library.add_animation(clip,authored.get_animation(clip))
+				var baked := authored.get_animation(clip)
+				library.add_animation(clip,relaxed_idle(baked) if clip=="idle" else baked)
 		library_cache[lib_key]=library
 	animation.add_animation_library("",library)
 	animation.play("idle")
@@ -91,6 +73,97 @@ func _ready() -> void:
 		grip=Node3D.new()
 		attachment.add_child(grip)
 		grip.transform=contacts.palms.R
+
+const RESIDENT_PALETTE := [
+	Color("d8ceb8"), Color("9eb4c4"), Color("b8c4ae"), Color("d1b19f"),
+	Color("b5b2c9"), Color("c7bf9e"), Color("8ea8a6"), Color("c8a6a4"),
+	Color("a3b5c7"), Color("d2c6b4"), Color("9cb09b"), Color("bfa9b8")
+]
+const ROLE_TINT := {"boss":Color("c9c0b6"),"hr":Color("d6c8b5"),"lead":Color("b3cbd6"),"friend":Color("c0d1c0"),"group":Color("c5b6ca"),"guard":Color("8293ad"),"medic":Color("72b7ba")}
+const SKIN_TINT := Color("e6dcd3")
+const COVERAGE_SHADER := preload("res://assets/materials/character_coverage.gdshader")
+const STRIPE_SHADER := preload("res://assets/materials/character_striped_fabric.gdshader")
+
+func apply_character_materials(model: Node3D) -> void:
+	var tint: Color=Color.WHITE if not cast_id.is_empty() else ROLE_TINT.get(personality,Color.WHITE)
+	if resident_index>=0: tint=RESIDENT_PALETTE[resident_index%RESIDENT_PALETTE.size()]
+	var sss := RenderingServer.get_current_rendering_method()=="forward_plus"
+	for mesh in model.find_children("*","MeshInstance3D",true,false):
+		var part := str(mesh.name).to_lower()
+		for surface in range(mesh.mesh.get_surface_count()):
+			var source := mesh.mesh.surface_get_material(surface) as StandardMaterial3D
+			if not source: continue
+			var key := [source,cast_id,outfit,tint]
+			if material_cache.has(key):
+				mesh.set_surface_override_material(surface,material_cache[key])
+				continue
+			var material: Material
+			if part=="body" and cast_id=="protagonist":
+				# Covered upper chest only. Keep the exposed V of the shirt.
+				material=covered_material(source,Vector4(.297,.169,.326,.191),SKIN_TINT,.72,.23,.055 if sss else 0.0)
+			elif part=="shoes01" and cast_id.is_empty() and outfit=="casual":
+				# Both upper sock cuffs share this UV island. Keep ankles and shoes.
+				material=covered_material(source,Vector4(.89,0,1,.265),Color.WHITE,.87,.32,0.0)
+			elif part=="female_elegantsuit01":
+				var cloth := ShaderMaterial.new()
+				cloth.shader=STRIPE_SHADER
+				cloth.set_shader_parameter("diffuse_map",source.albedo_texture)
+				cloth.set_shader_parameter("fabric_tint",source.albedo_color*tint)
+				if source.normal_texture: cloth.set_shader_parameter("normal_map",source.normal_texture)
+				if source.ao_texture: cloth.set_shader_parameter("ao_map",source.ao_texture)
+				cloth.set_shader_parameter("normal_strength",.35 if source.normal_enabled else 0.0)
+				material=cloth
+			elif part=="body" or part=="eyes" or part.begins_with("eyebrow") or part.contains("suit"):
+				var adjusted := source.duplicate() as StandardMaterial3D
+				if part=="body":
+					adjusted.albedo_color*=SKIN_TINT
+					adjusted.roughness=.72
+					adjusted.metallic_specular=.23
+					adjusted.subsurf_scatter_enabled=sss
+					adjusted.subsurf_scatter_strength=.055
+				elif part=="eyes":
+					adjusted.roughness=.31
+					adjusted.metallic_specular=.34
+				elif part.begins_with("eyebrow"):
+					adjusted.albedo_color=Color("675347")
+					adjusted.alpha_scissor_threshold=.23
+					adjusted.alpha_antialiasing_edge=.13
+				else:
+					adjusted.albedo_color*=tint
+					adjusted.roughness=maxf(.82,adjusted.roughness)
+					adjusted.normal_scale*=.45
+				material=adjusted
+			if material:
+				material_cache[key]=material
+				mesh.set_surface_override_material(surface,material)
+
+func covered_material(source: StandardMaterial3D,uv_bounds: Vector4,tint: Color,roughness: float,specular: float,sss: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader=COVERAGE_SHADER
+	material.set_shader_parameter("covered_uv",uv_bounds)
+	material.set_shader_parameter("diffuse_map",source.albedo_texture)
+	material.set_shader_parameter("tint",source.albedo_color*tint)
+	material.set_shader_parameter("roughness",roughness)
+	material.set_shader_parameter("specular",specular)
+	material.set_shader_parameter("subsurface",sss)
+	return material
+
+# Adjust a private copy once per library. The baked assets and support tracks stay intact.
+func relaxed_idle(source: Animation) -> Animation:
+	var idle := source.duplicate() as Animation
+	for track in range(idle.get_track_count()):
+		if idle.track_get_type(track)!=Animation.TYPE_ROTATION_3D: continue
+		var bone := str(idle.track_get_path(track).get_concatenated_subnames())
+		var side := -1.0 if bone.ends_with(".L") else 1.0
+		if not (bone.begins_with("finger") or bone.begins_with("clavicle.") or bone.begins_with("upperarm01.")): continue
+		for key in range(idle.track_get_key_count(track)):
+			var rotation: Quaternion=idle.track_get_key_value(track,key)
+			if bone.begins_with("finger"):
+				rotation=rotation.slerp(Quaternion.IDENTITY,.32 if bone.begins_with("finger1") else .48)
+			else:
+				rotation=Quaternion(Vector3.BACK,side*(.023 if bone.begins_with("clavicle.") else .038))*rotation
+			idle.track_set_key_value(track,key,rotation.normalized())
+	return idle
 
 func face_position() -> Vector3:
 	return skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("head")).origin+Vector3(0,0.08,0))

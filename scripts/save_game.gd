@@ -275,6 +275,7 @@ static func restore(game: Node3D, data: Dictionary) -> bool:
 		for field in pair[1]:
 			if pair[0].get(field) is Array: pair[0].get(field).assign(pair[2][field])
 			else: pair[0].set(field,pair[2][field])
+	WorkEvents.restore_records(game.career)
 	if data.version<5:
 		for firm in ["a","b"]:
 			if game.career.facts.has("fatal_"+firm):
