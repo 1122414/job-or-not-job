@@ -44,8 +44,8 @@ func start(target: int) -> void:
 	active=true;elapsed=0;display_minute=from_minute
 	game.hud.visible=false;visible=true
 	var home: bool=game.home.inside(game.player.position)
-	camera.position=Vector3(64,8,51) if home else Vector3(-6,9,31)
-	camera.look_at(Vector3(56,3,31) if home else Vector3(-16,3,6))
+	camera.position=game.home.room.position+Vector3(8,8,19) if home else Vector3(-6,9,31)
+	camera.look_at(game.home.room.position+Vector3(0,3,-1) if home else Vector3(-16,3,6))
 	camera.make_current()
 	title.text="把时间留给自己" if home else "休息片刻"
 	game.get_tree().paused=true

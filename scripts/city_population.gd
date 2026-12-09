@@ -219,10 +219,16 @@ func talk(person: CityResident) -> void:
 	game.conversation.text=text
 	game.commons.options(person)
 	var walk_options: Dictionary=game.city_life.walk.options(person)
-	if not walk_options.is_empty() and (person.hits==0 or person.apologized): game.conversation=walk_options
+	if not walk_options.is_empty() and (person.hits==0 or person.apologized):
+		game.conversation=walk_options
+		if game.city_life.walk.paused: game.commons.goal_options(person)
+		elif game.commons.meeting_window(person.stable_id):
+			game.conversation.text+="\n"+game.commons.goal_status(person.stable_id)+"要赴约，可以先暂停一起走访。"
+	else: game.commons.goal_options(person)
 	game.queue_save()
 
 func answer(person: CityResident,action: String) -> void:
+	if action.begins_with("neighbor_"): game.commons.goal_answer(person,action); return
 	if action.begins_with("commons_"): game.commons.answer(person,action); return
 	if action.begins_with("response_"): game.response.answer(person,action); return
 	if action.begins_with("walk_"): game.city_life.walk.answer(person,action); return

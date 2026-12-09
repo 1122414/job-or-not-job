@@ -214,6 +214,9 @@ func restore_focus(page: String,id: String,old_scroll: int) -> void:
 
 func journal() -> void:
 	if game.rental.state().started: action("rental-open","找房对比 / 租金与押金记录",func(): game.panels.open_child("rental"))
+	if not game.city_life.shift.data.is_empty(): paragraph(game.city_life.shift.status(),ACCENT)
+	for id in game.commons.goals: paragraph(game.commons.goal_status(id),ACCENT)
+	if game.rental.state().has("queued_at"): paragraph(game.rental.talent_status(),ACCENT)
 	action("city-map","城区与出行 · M",func(): game.panels.open_child("city"))
 	paragraph("当前目标",ACCENT)
 	paragraph(game.objective_text())
@@ -241,7 +244,7 @@ func journal() -> void:
 			var ev_card := make_card(null,true)
 			card_label(ev_card,"本周职场插曲（第 %d 周 · 已处理 %d / %d）"%[int(ev.week),WorkEvents.completed_count(game),WorkEvents.EVENTS.size()],ACCENT,15)
 			card_label(ev_card,ev.title,Color.WHITE,18)
-			card_label(ev_card,ev.body,Color("e3edf2"))
+			card_label(ev_card,ev.body.replace("东里 101",game.home.room.address),Color("e3edf2"))
 			for choice in ev.choices:
 				var eid: String=ev.id
 				var cid: String=choice.id
@@ -459,7 +462,7 @@ func city_page() -> void:
 	paragraph("当前位置："+game.location_name())
 	paragraph(game.city_life.status_text())
 	paragraph(game.response.status_text(),MUTED)
-	action("city-home","回家 · 东里 101 · %dm" % game.player.position.distance_to(game.home.entrance.position),func():
+	action("city-home","回家 · %s · %dm" % [game.home.room.address,game.player.position.distance_to(game.home.entrance.position)],func():
 		game.story.response.clear_guide()
 		game.rental.clear_guide()
 		game.home.guiding=true

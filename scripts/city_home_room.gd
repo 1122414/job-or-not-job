@@ -1,6 +1,7 @@
 class_name CityHomeRoom
 extends Node3D
 
+var address := "东里 101"
 var furnishings: CityStreetscape
 var sofa: StaticBody3D
 var lamps: Array[OmniLight3D]=[]
@@ -9,7 +10,6 @@ var postcard: Sprite3D
 var memory: Label3D
 
 func _ready() -> void:
-	name="HomeRoom"
 	furnishings=CityStreetscape.new()
 	add_child(furnishings)
 	for item in [["plaster","d9d1bd"],["sage","688077"],["linen","bcaa8d"],["paper","eee4cd"],["ceramic","ddd7ca"],["blue","536d79"],["brass","a68958"]]:
@@ -43,7 +43,7 @@ func build_shell() -> void:
 	furnishings.solid(Vector3(2.8,.65,.26),Vector3(0,3.075,7),"sage")
 	for x in [-1.41,1.41]: furnishings.box(Vector3(.09,2.75,.38),Vector3(x,1.375,7),"timber")
 	furnishings.box(Vector3(3.3,.12,1.0),Vector3(0,3.45,7.35),"metal")
-	label("东里 101 · 我的住处",Vector3(0,3.08,7.16),.005,0)
+	label(address,Vector3(0,3.08,7.16),.005,0)
 	# A bedroom screen separates rest from the living area without locking it.
 	furnishings.solid(Vector3(.18,2.65,7),Vector3(-.7,1.325,-3.35),"sage")
 	furnishings.solid(Vector3(3.2,2.65,.18),Vector3(-5.3,1.325,.2),"plaster")

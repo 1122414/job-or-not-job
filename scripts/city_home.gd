@@ -2,6 +2,7 @@ class_name CityHome
 extends Node3D
 
 const CENTER := Vector3(56,0,32)
+const TALENT_CENTER := Vector3(38,0,-10)
 const SEAT := CENTER+Vector3(3.6,0,3.75)
 const POINTS := {
 	"home_sofa":["沙发 · 坐下歇歇",Vector3(3.6,0,3.75)],
@@ -37,8 +38,21 @@ func _ready() -> void:
 		add_child(point);points.append(point)
 	sync_scene()
 
+func select_address(talent: bool) -> void:
+	var next: CityHomeRoom=game.get_node("ConnectedDistrict/TalentRoom" if talent else "ConnectedDistrict/HomeRoom")
+	if room==next: return
+	seat_owned=false
+	room=next
+	entrance.position=room.position+Vector3(0,0,8.5)
+	entrance.title=room.address+" · 我的住处"
+	for point in points: point.position=room.position+POINTS[point.stable_id][1]
+	sync_scene()
+
+func seat_position() -> Vector3:
+	return room.position+(SEAT-CENTER)
+
 func inside(point: Vector3) -> bool:
-	var p := point-CENTER
+	var p := point-room.position
 	return absf(p.x)<6.84 and absf(p.z)<6.84 and p.y>-.3 and p.y<2.8
 
 func point_for(id: String) -> CityHomePoint:
@@ -47,7 +61,7 @@ func point_for(id: String) -> CityHomePoint:
 	return null
 
 func sitting() -> bool:
-	return seat_owned and game.player.seated and game.player.seat_body==room.sofa and game.player.position.distance_to(SEAT)<.12
+	return seat_owned and game.player.seated and game.player.seat_body==room.sofa and game.player.position.distance_to(seat_position())<.12
 
 func _physics_process(delta: float) -> void:
 	memory_clock+=delta
@@ -106,18 +120,18 @@ func use_sofa() -> void:
 	if sitting(): game.player.stand_up();return
 	if not game.player.stand_up(): return
 	var local: Vector3=room.sofa.to_local(game.player.position)
-	if local.z>-.45 or game.player.position.distance_to(SEAT)>2.4:
+	if local.z>-.45 or game.player.position.distance_to(seat_position())>2.4:
 		game.say("从沙发前面靠近，就可以坐下。");return
 	var shape := CapsuleShape3D.new()
 	shape.radius=.28;shape.height=1.75
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape=shape;query.collision_mask=3;query.margin=.005
 	query.exclude=[game.player.get_rid(),room.sofa.get_rid()]
-	query.transform.origin=SEAT+Vector3.UP*.9
+	query.transform.origin=seat_position()+Vector3.UP*.9
 	if not game.get_world_3d().direct_space_state.intersect_shape(query,1).is_empty():
 		game.say("沙发上放着东西，先挪开再坐吧。");return
 	game.close_interaction()
-	game.player.sit_at(SEAT,room.sofa,0)
+	game.player.sit_at(seat_position(),room.sofa,0)
 	seat_owned=true;visited=true;game.queue_save()
 	game.say("回到自己的住处 · 可以自由看四周，移动即可起身。")
 
@@ -157,7 +171,9 @@ func valid(data: Variant,world: Dictionary) -> bool:
 	if data.last_rest>=0 and not data.visited: return false
 	if data.seated:
 		if not data.visited or world.player.hp<=0 or world.city_transit.riding or world.city_driving.active!="" or world.city_commons.player_slot!="": return false
-		if SaveGame.unvector(world.player.position).distance_to(SEAT)>.12: return false
+		var talent: bool=world.version>=26 and world.get("autumn_story",{}).get("rental",{}).get("lease","")=="talent"
+		var expected := SEAT+(TALENT_CENTER-CENTER if talent else Vector3.ZERO)
+		if SaveGame.unvector(world.player.position).distance_to(expected)>.12: return false
 	return true
 
 func restore(data: Dictionary) -> void:

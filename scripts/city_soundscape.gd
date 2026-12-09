@@ -110,7 +110,7 @@ func room_at(point: Vector3) -> String:
 func indoor_weight(point: Vector3) -> float:
 	var room := room_at(point)
 	if room=="home":
-		var local := point-CityHome.CENTER
+		var local: Vector3=point-game.home.room.position
 		return smoothstep(6.84,4.5,local.z) if absf(local.x)<1.4 else 1.0
 	if room in ["a","b"]:
 		var local := OfficeRooms.space(game,room).to_local(point)

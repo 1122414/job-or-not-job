@@ -302,6 +302,7 @@ func advance_time(minutes: float, skipped: bool=true) -> void:
 	story.response.tick()
 	friend_handover.tick(0)
 	social.time_changed(before,seconds if skipped else 0.0)
+	if city_life: city_life.shift.time_changed(payroll.minute)
 	if meals: meals.time_changed()
 	recruitment.tick()
 	rental.tick()
@@ -318,7 +319,7 @@ func rest_time(action: String) -> int:
 
 func location_name() -> String:
 	if story.campus(): return "秋招前 · 研究生导师办公室"
-	if home and home.inside(player.position): return "东里 101 · 我的住处"
+	if home and home.inside(player.position): return home.entrance.title
 	if player.position.z>2 or absf(player.position.x)>29:
 		var region := CityLayout.region_at(player.position)
 		for entry in CityLayout.REGIONS:
@@ -338,7 +339,7 @@ func money_text() -> String:
 func objective_text() -> String:
 	if story.campus(): return story.objective().title
 	if rental.required(): return "秋招前 · 先找房：到场核实三处房源，J 打开租房对比"
-	if home and home.guiding: return "回家 · 东里 101（M 更改目的地）"
+	if home and home.guiding: return "回家 · "+home.room.address+"（M 更改目的地）"
 	if CityOuting.target(social)!=null and city_life.guide=="" and not city_life.walk.guiding and driving.guide_car=="" and transit.waypoint=="": return CityOuting.status(social)
 	if city_life and city_life.walk.guiding: return city_life.walk.status_text()
 	if city_life and city_life.guide!="": return city_life.status_text()
@@ -609,7 +610,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.is_action_pressed("free_chat"):
 			free_chat.open(speaker if is_instance_valid(speaker) else focus_target)
-		if event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_4: choose(event.physical_keycode-KEY_1)
+		if event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_9: choose(event.physical_keycode-KEY_1)
 		if event.physical_keycode==KEY_F3 and OS.is_debug_build(): debug_open=not debug_open
 		if event.is_action_pressed("save"): save_game(true)
 		if event.is_action_pressed("load"): load_game()

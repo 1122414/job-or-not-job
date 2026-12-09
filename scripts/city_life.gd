@@ -29,6 +29,8 @@ var guide := ""
 var joined := false
 var walk: CityStoryWalk
 var performance: CitySharePerformance
+var shift := preload("res://scripts/bookshop_shift.gd").new()
+var posted_shift_day := -2
 var reading_page := -1
 var reading_from := -1
 var reading_turn := 0.0
@@ -81,6 +83,7 @@ func venue_goal(person: CityResident) -> String:
 
 func redirect(person: CityResident) -> void:
 	if walk and walk.redirect(person): return
+	if game.commons and game.commons.redirect_meeting(person): return
 	if not person.available() or person.fear>0 or person.crossing!="" or game.speaker==person: return
 	var target := venue_goal(person)
 	if not is_open() and (person.destination in INDOOR or person.destination in PAPER or person.destination in ["bookshop_entry","bookshop_room"]): target="bookshop"
@@ -136,6 +139,10 @@ func _physics_process(delta: float) -> void:
 
 func sync_scene() -> void:
 	if not room: return
+	var shift_day := int(shift.data.get("day",-1))
+	if shift_day!=posted_shift_day:
+		posted_shift_day=shift_day
+		point_for("notice").poster.text=("街区记忆\n周六帮工 · 第%d天\n09:00 开店\nE 查看公告"%(shift_day+1)) if shift_day>=0 else "街区记忆\n今日分享\n\nE 查看活动"
 	room.announcement.text="09:00—20:00\n"+("欢迎自由阅览" if is_open() else "已闭馆 · 出口保持畅通")
 	for lamp in room.lamps: lamp.light_energy=.65 if is_open() else .12
 	room.album.visible=true
@@ -172,7 +179,10 @@ func status_text() -> String:
 	return "街区记忆分享 · "+METHODS[method]+"："+performance.narrator().title.split(" · ")[0]+"正在分享第%d段记录，可随时离开。"%(mini(2,int(elapsed/6))+1)
 
 func open_point(point: CityActivityPoint) -> void:
-	if point.stable_id=="walk" or point.stable_id=="notice" and result!="": walk.open_board(point); return
+	if point.stable_id=="walk" or point.stable_id=="notice" and result!="":
+		walk.open_board(point)
+		shift.offer(game,point)
+		return
 	game.close_interaction()
 	game.speaker=point
 	var choices: Array=[]
@@ -188,8 +198,10 @@ func open_point(point: CityActivityPoint) -> void:
 	if point.stable_id=="paper" and is_open(): choices.append(["翻看街区手绘图册","city_read"])
 	choices.append(["先去做别的","city_leave"])
 	game.conversation={"text":text,"choices":choices}
+	shift.offer(game,point)
 
 func answer(point: CityActivityPoint,action: String) -> void:
+	if action.begins_with("shift_"): shift.handle(game,point,action); return
 	if action.begins_with("walk_"): walk.answer(point,action); return
 	if action=="city_leave": game.close_interaction(); return
 	if not is_open(): open_point(point); return
@@ -237,7 +249,7 @@ func share(npc: OfficeNPC) -> void:
 	game.conversation={"text":npc.title.split(" · ")[0]+("：原来不用一直等设备修好，也能把人聚到一起。下班以后有这样的地方挺好。" if first else "：上次书屋的事我记得。下次有新图画再和我说。"),"choices":[["回头再聊","people_continue"],["回到工作话题","people_work"]]}
 
 func snapshot() -> Dictionary:
-	return {"schema":1,"method":method,"checked":checked,"prepared":prepared,"elapsed":elapsed,"result":result,"participants":participants.duplicate(),"guide":guide,"joined":joined}
+	return {"schema":1,"shift":shift.data.duplicate(),"method":method,"checked":checked,"prepared":prepared,"elapsed":elapsed,"result":result,"participants":participants.duplicate(),"guide":guide,"joined":joined}
 
 func valid(data: Variant) -> bool:
 	if not data is Dictionary or data.get("schema")!=1: return false
@@ -259,6 +271,8 @@ func valid(data: Variant) -> bool:
 	return (data.result=="" and data.elapsed<18) or (data.result==data.method and data.result!="" and data.elapsed==18 and data.prepared)
 
 func restore(data: Dictionary) -> void:
+	shift.data=data.get("shift",{}).duplicate()
+	if game.career.facts.get("epilogue_bookshop",false): shift.enroll(game.payroll.minute)
 	reading_page=-1
 	reading_from=-1; reading_turn=0
 	method=data.get("method",""); checked=data.get("checked",false); prepared=data.get("prepared",false)

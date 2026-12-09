@@ -10,6 +10,90 @@ var memories: Dictionary={}
 var player_slot := ""
 var clock := 0.0
 
+const NEIGHBOR_GOALS := {
+	"resident_liang_bo":{"name":"梁伯","goal":"给旧货运站的照片补上拍摄地点","invite":"明早带上老照片，帮我认认书屋门口的方向？","place":"榕树街社区书屋正门","node":"bookshop_entry","start":540,"end":690,"hours":"09:00—11:30","gift":"旧站照片的背注","reward":"我们把站台位置写回照片背面。梁伯送来一张复印件：沿西侧人行道去市场，步行就能省下一程车费。"},
+	"resident_chen_yu":{"name":"陈雨","goal":"把第一次面试的项目讲解练顺","invite":"明天下午带上两版自我介绍，来花园帮我听一遍好吗？","place":"东里社区花园展示架旁","node":"garden_west","start":840,"end":1020,"hours":"14:00—17:00","gift":"陈雨的面试提词卡","reward":"陈雨终于把经历说顺了，把提词卡抄给你：先说交付给谁，再说自己解决的一个问题，最后用一个结果收尾。"}
+}
+# intro is the first conversation day; due is the first agreed meeting day.
+var goals := {}
+
+func goal_status(id: String) -> String:
+	if not goals.has(id): return ""
+	var entry: Dictionary=goals[id]
+	var topic: Dictionary=NEIGHBOR_GOALS[id]
+	if entry.has("done"): return "%s · 已留念：%s。"%[topic.name,topic.gift]
+	if not entry.has("due"): return "%s想%s。再聊一次，约好见面时间。"%[topic.name,topic.goal]
+	var today: int=game.payroll.minute/Payroll.DAY
+	var next := maxi(entry.due,today+int(game.payroll.minute%Payroll.DAY>=int(topic.end)))
+	return "%s · 第%d天 %s，%s。错过可在次日同一时段再来。"%[topic.name,next+1,topic.hours,topic.place]
+
+func meeting_window(id: String) -> bool:
+	var entry: Dictionary=goals.get(id,{})
+	if not entry.has("due") or entry.has("done"): return false
+	var topic: Dictionary=NEIGHBOR_GOALS[id]
+	var now: int=game.payroll.minute
+	return now/Payroll.DAY>=int(entry.due) and now%Payroll.DAY>=int(topic.start) and now%Payroll.DAY<int(topic.end)
+
+func redirect_meeting(person: CityResident) -> bool:
+	var id := person.stable_id
+	if not meeting_window(id) or not person.available() or person.fear>0 or person.crossing!="" or game.speaker==person: return false
+	var node: String=NEIGHBOR_GOALS[id].node
+	if person.destination!=node: person.plan(node)
+	person.phase=game.population.time_phase()
+	if person.state=="activity": person.activity_left=2.0
+	return true
+
+func at_meeting(person: CityResident) -> bool:
+	return meeting_window(person.stable_id) and person.position.distance_to(CityPopulation.POINTS[NEIGHBOR_GOALS[person.stable_id].node])<1.5 and person.position.distance_to(game.player.position)<3 and game.can_see(game.player,person)
+
+func goal_options(person: CityResident) -> void:
+	var id := person.stable_id
+	if not NEIGHBOR_GOALS.has(id) or person.hits>0 and not person.apologized: return
+	var entry: Dictionary=goals.get(id,{})
+	var topic: Dictionary=NEIGHBOR_GOALS[id]
+	if not entry.is_empty(): game.conversation.text+="\n"+goal_status(id)
+	if entry.is_empty(): game.conversation.choices.append(["问问最近在忙什么","neighbor_intro"])
+	elif not entry.has("due"): game.conversation.choices.append(["约好时间和地点","neighbor_invite"])
+	elif at_meeting(person): game.conversation.choices.append(["一起认旧照片" if id=="resident_liang_bo" else "听陈雨试讲","neighbor_meet"])
+
+func goal_answer(person: CityResident,action: String) -> void:
+	var id := person.stable_id
+	if not NEIGHBOR_GOALS.has(id) or game.speaker!=person or not person.available() or person.fear>0 or person.hits>0 and not person.apologized: return
+	var topic: Dictionary=NEIGHBOR_GOALS[id]
+	var today: int=game.payroll.minute/Payroll.DAY
+	var entry: Dictionary=goals.get(id,{})
+	var line := ""
+	var choices := []
+	if action=="neighbor_intro" and entry.is_empty():
+		goals[id]={"intro":today}
+		line="最近我想"+topic.goal+"。"+topic.invite
+		choices.append(["好，约个时间","neighbor_invite"])
+	elif action=="neighbor_invite" and entry.has("intro") and not entry.has("due"):
+		entry.due=today+1
+		line=goal_status(id)
+	elif action=="neighbor_meet" and at_meeting(person):
+		entry.done=today
+		line=topic.reward
+		game.career.record("neighbor_keepsake_"+id,topic.gift+" · "+line)
+	else: return
+	choices.append(["回头见","resident_bye"])
+	game.conversation={"text":topic.name+"："+line,"choices":choices}
+	game.queue_save()
+
+func valid_goals(value: Variant,world: Dictionary) -> bool:
+	if not value is Dictionary: return false
+	var today: int=int(world.payroll.minute)/Payroll.DAY
+	for id in NEIGHBOR_GOALS:
+		if world.career.facts.has("neighbor_keepsake_"+id) and not value.has(id): return false
+	for id in value:
+		if not NEIGHBOR_GOALS.has(id) or not world.city_population.people.get(id,{}).get("met",false): return false
+		var entry: Variant=value[id]
+		if not entry is Dictionary or not CityPopulation.number(entry.get("intro"),0,today,true): return false
+		if entry.has("due") and not CityPopulation.number(entry.due,entry.intro+1,today+1,true): return false
+		if entry.has("done") and (not entry.has("due") or not CityPopulation.number(entry.done,entry.due,today,true)): return false
+		if entry.has("done")!=world.career.facts.get("neighbor_keepsake_"+id,false): return false
+	return true
+
 func _ready() -> void:
 	for bench in game.get_node("ConnectedDistrict/Streetscape").get_children():
 		if bench is CityBench: benches[bench.stable_id]=bench
@@ -178,10 +262,11 @@ func answer(person: CityResident,action: String) -> void:
 	game.queue_save()
 
 func snapshot() -> Dictionary:
-	return {"schema":1,"visits":visits.duplicate(true),"memories":memories.duplicate(true),"player_slot":player_slot}
+	return {"schema":1,"goals":goals.duplicate(true),"visits":visits.duplicate(true),"memories":memories.duplicate(true),"player_slot":player_slot}
 
 func valid(data: Variant,world: Dictionary) -> bool:
 	if not data is Dictionary or data.get("schema")!=1 or not data.get("visits") is Dictionary or not data.get("memories") is Dictionary or not data.get("player_slot") is String: return false
+	if not valid_goals(data.get("goals",{}),world): return false
 	var slots := {}
 	for id in data.visits:
 		if not id in world.city_population.people: return false
@@ -209,6 +294,7 @@ func restore(data: Dictionary) -> void:
 		if person.seat_body: person.remove_collision_exception_with(person.seat_body)
 		person.seat_body=null
 	visits=data.get("visits",{}).duplicate(true)
+	goals=data.get("goals",{}).duplicate(true)
 	memories=data.get("memories",{}).duplicate(true)
 	player_slot=data.get("player_slot","")
 	for person in game.population.residents:

@@ -161,6 +161,7 @@ static func choose_epilogue(game: Node3D,path_id: String) -> String:
 		for other in EPILOGUES:
 			game.career.facts.erase("epilogue_"+other.id)
 		game.career.facts["epilogue_"+path_id]=true
+		if path_id=="bookshop": game.city_life.shift.enroll(game.payroll.minute)
 		var extra := ""
 		if path_id=="portfolio" and (game.career.facts.has("renewal_written") or not game.story.response.state().written.is_empty()):
 			extra="\n你提前留存的书面承诺与结论，让这份复盘比大多数人的简历更有说服力。"

@@ -3,6 +3,7 @@ extends StaticBody3D
 
 var stable_id := ""
 var title := ""
+var poster: Label3D
 
 func _ready() -> void:
 	collision_layer=1
@@ -16,6 +17,7 @@ func _ready() -> void:
 	# The HUD supplies the selected action. Distant billboards should not fill
 	# the room or show backward through the new transparent storefront.
 	if stable_id=="notice":
+		poster=label
 		label.visibility_range_end=0
 		Shapes.box(self,Vector3(.78,.85,.09),Vector3(0,1.25,0),Color("355e53"))
 		Shapes.box(self,Vector3(.65,.71,.02),Vector3(0,1.25,.06),Color("e7ddc2"))

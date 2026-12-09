@@ -136,6 +136,7 @@ func add_point(id: String,title: String,at: Vector3,person: bool=false) -> void:
 	points.append(point)
 
 func start_new() -> void:
+	game.home.select_address(false)
 	data=blank("current")
 	data.rental=RentalSearch.blank(true)
 	data.placement=InternshipArc.blank(true)
@@ -221,6 +222,7 @@ func handle(action: String) -> bool:
 	return true
 
 func restore(saved: Dictionary) -> void:
+	game.rental.notice=""
 	data=blank()
 	data.merge(saved.duplicate(true),true)
 	sync_scene()

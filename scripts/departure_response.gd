@@ -225,7 +225,7 @@ func opportunities() -> Array:
 		var npc: OfficeNPC=game.npc_for_role(id)
 		if npc and game.social.state(npc).met and game.social.willing(npc):
 			items.append({"id":"person:"+npc.stable_id,"text":"找"+npc.title.split(" · ")[0]+"聊聊 · 先当面看看对方是否有空"});break
-	items.append({"id":"bookshop" if game.city_life.is_open() else "home","text":"去社区书屋看看 · 正在开放" if game.city_life.is_open() else "回东里住处歇一会儿 · 书屋已闭馆"})
+	items.append({"id":"bookshop" if game.city_life.is_open() else "home","text":"去社区书屋看看 · 正在开放" if game.city_life.is_open() else "回"+game.home.room.address+"歇一会儿 · 书屋已闭馆"})
 	items.append({"id":"waterfront","text":"去海风步道走走 · 步行或乘101环线"})
 	return items
 

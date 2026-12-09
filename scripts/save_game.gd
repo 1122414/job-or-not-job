@@ -167,6 +167,7 @@ static func valid(data: Variant, game: Node3D) -> bool:
 			for answer in session.answers:
 				if not answer is String: return false
 	if data.version>=15 and not game.city_life.valid(data.get("city_life")): return false
+	if data.version>=15 and not game.city_life.shift.valid(data.city_life.get("shift",{}),int(p.minute),c.facts): return false
 	if data.version>=17 and not game.city_life.walk.valid(data.get("city_walk"),data.city_life,p.minute): return false
 	if data.version>=12 and not game.transit.valid(data.get("city_transit")): return false
 	if data.version>=14 and not game.population.valid(data.get("city_population"),int(data.version),data.get("city_transit",{})): return false
@@ -183,7 +184,6 @@ static func valid(data: Variant, game: Node3D) -> bool:
 		if manual.is_empty()!=bus.is_empty(): return false
 		if not manual.is_empty() and (manual.position!=bus.position or manual.yaw!=bus.yaw): return false
 	if data.version>=18 and not game.commons.valid(data.get("city_commons"),data): return false
-	if data.version>=22 and not game.home.valid(data.get("city_home"),data): return false
 	if data.version>=23:
 		for id in data.city_population.passengers.trips:
 			if data.city_commons.visits.has(id) or data.city_response.cases.get(id,{}).get("phase","") in ["queued","approaching","assessing","transporting","received"]: return false
@@ -194,11 +194,15 @@ static func valid(data: Variant, game: Node3D) -> bool:
 	if data.version>=25 and not game.meals.valid(data.get("city_meals"),data): return false
 	if data.version>=26:
 		if not AutumnStory.valid(data.get("autumn_story")): return false
+		var lease: Dictionary=data.autumn_story.get("rental",{})
+		if (lease.get("lease","")=="talent")!=c.facts.get("rental_talent_move",false): return false
+		if lease.get("queued_at",0)>p.minute or lease.get("moved_at",0)>p.minute: return false
 		if data.autumn_story.mode=="current":
 			if not c.facts.get("autumn_story",false): return false
 			if data.autumn_story.phase in ["departure","late_autumn","ending"]:
 				if not c.facts.get("conversion_failed",false) or c.employer!="" or c.stage!=6 or c.facts.has("regular"): return false
 			if data.autumn_story.phase in ["late_autumn","ending"] and not c.facts.get("internship_certificate",false): return false
+	if data.version>=22 and not game.home.valid(data.get("city_home"),data): return false
 	if data.version>=26 and (data.version>=29 or data.autumn_story.has("placement")):
 		if not InternshipArc.valid(data.autumn_story.get("placement"),data.autumn_story,c,int(p.minute),data.recruitment.promises): return false
 	if data.version>=26 and (data.version>=30 or data.autumn_story.has("response")):
@@ -390,6 +394,7 @@ static func restore(game: Node3D, data: Dictionary) -> bool:
 	game.city_life.walk.restore(data.get("city_walk",{}) if data.version>=17 else {})
 	game.response.restore(data.get("city_response",{}) if data.version>=16 else {})
 	game.commons.restore(data.get("city_commons",{}) if data.version>=18 else {})
+	game.home.select_address(data.get("autumn_story",{}).get("rental",{}).get("lease","")=="talent" if data.version>=26 else false)
 	game.home.restore(data.get("city_home",{}) if data.version>=22 else {})
 	game.passengers.restore(data.get("city_population",{}).get("passengers",{}) if data.version>=23 else {})
 	game.meals.restore(data.get("city_meals",{}) if data.version>=25 else {})

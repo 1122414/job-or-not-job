@@ -84,6 +84,11 @@ static func build(game: Node3D) -> void:
 				var room := CityHomeRoom.new()
 				room.name="HomeRoom";room.position=CityHome.CENTER
 				district.add_child(room)
+	# A separate lot beside the offices preserves the existing ten street frontages.
+	streets.facade(CityHome.TALENT_CENTER,Vector3(14,9,14),false,true)
+	var talent := CityHomeRoom.new()
+	talent.name="TalentRoom";talent.address="园区人才公寓";talent.position=CityHome.TALENT_CENTER
+	district.add_child(talent)
 	var sea := MeshInstance3D.new()
 	sea.name="CoastalWater"
 	var plane := PlaneMesh.new()

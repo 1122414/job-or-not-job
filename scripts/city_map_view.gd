@@ -15,7 +15,7 @@ func point(world: Vector3) -> Vector2:
 
 func _hotspots() -> Array:
 	var list := [
-		{"id":"home","label":"我的家 · 东里 101","pos":point(game.home.entrance.position)},
+		{"id":"home","label":"我的家 · "+game.home.room.address,"pos":point(game.home.entrance.position)},
 		{"id":"bookshop","label":"社区书屋","pos":point(CityPopulation.POINTS.bookshop_entry)}
 	]
 	for stop in CityLayout.STOPS:
