@@ -7,6 +7,19 @@ const A_DOCS := [
 ["正式产品说明 · v1.2 / 已确认","演示范围：查询已脱敏的订单样例，显示编号、状态和汇总。\n当前版本不包含自动退款。负责人：周工。\n验收：现场可重复运行，来源与版本明确，不把待确认功能当作已交付能力。"],
 ["未确认草稿 · v2 / 销售转发","设想：自动退款、实时客户数据。\n状态：产品与客户尚未确认，不能作为对外承诺。\n文件名虽然带‘最终’，页脚仍写着讨论稿。请对照正式说明。"],
 ["离线运行说明 · 小夏","离线样例保存在本机，不连接生产环境，不读取实时客户资料。\n运行生产环境才需要权限。离线版可取消多余审批，但先向原作者小夏核实适用范围。\n预览只验证作品；交付请到演示台展示。"]]
+const PRACTICE_LIMITS := {"read":7,"doc":3,"source":2,"mode":1}
+const CASES := {
+	"1":{"name":"加急变更 · 签回单晚于说明","docs":[
+		["南区试点说明 v1.2 · 周一归档","南区试点按订单总额验收。页脚：本说明截止周一，后续客户签回的变更单优先。"],
+		["客户签回单 C-17 · 周三 16:10","本次验收改看扣除退款后的净额。客户代表和周工已签字，限本批脱敏订单，不授权接入生产。"],
+		["小夏转发的确认邮件 · 周四 09:15","我核过客户签回的 C-17。样例总额 120 元、已退 20 元，这次要演示净额 100 元。说明页要到下周才换版。"]],
+		"sources":["旧版正式说明 v1.2","客户签回单 C-17"],"modes":["脱敏订单样例","生产订单"],"output":"验收通过 · C-17：120 - 20 = 100 元。只展示本批样例净额。"},
+	"2":{"name":"生产冻结 · 离线核对","docs":[
+		["正式说明 v3.1 · 已发布","改按结算日统计完成单，验收字段为 settled_count。旧字段 live_total 已停更，不可用作完成数。"],
+		["生产冻结通知 · 数据组","附件是冻结前的旧口径报表，按实时总量统计。日切重算尚未结束，即使有权限，生产接口也只返回昨日缓存。直到解冻一律不对外报数。"],
+		["离线校验集 F-08 · 对账表","校验集带签名。settled_count 应为 18；兼容模板仍把 live_total=27 一起导出。请只保留新字段再验收。"]],
+		"sources":["正式说明 v3.1","冻结通知所附旧报表"],"modes":["离线校验集 F-08","生产接口"],"output":"验收通过 · F-08：settled_count = 18。未输出冻结字段 live_total。"}
+}
 const B_DOCS := [
 ["请求记录 · 赵总转发","赵总：今晚尽快把交接发一下，都是自己人。\n请求人：客户陈工；接收人：陈工与次日值班同事。\n阿乐：我把资料留这儿了，你看过以后再决定能不能接。"],
 ["交接清单 · 已核对","交付内容：设备清单、已处理事项、未关闭问题及负责人。\n完整包含上述四项；旧包缺少未关闭问题，接手人会以为全部完成。\n发送前请检查版本，不能只看压缩包名称。"],
@@ -18,6 +31,70 @@ func state(firm: String) -> Dictionary:
 	var result: Dictionary=game.recruitment.work[key]
 	result.read=result.read.map(func(value): return int(value))
 	return result
+func active_case() -> String:
+	return state("a").get("practice",{}).get("active","0")
+
+func select_case(id: String) -> void:
+	if game.career.employer!="a" or not game.career.facts.has("data") or (id!="0" and not CASES.has(id)): return
+	var s := state("a")
+	if id==active_case(): return
+	if not s.has("practice"): s.practice={"active":"0","cases":{}}
+	s.practice.active=id
+	if id!="0" and not s.practice.cases.has(id):
+		s.practice.cases[id]={"read":0,"doc":0,"source":0,"mode":0,"omit":false,"checked":false}
+	if id=="0": feedback=s.get("note","先读材料，再选择依据和运行方式。")
+	game.queue_save()
+
+func practice_state() -> Dictionary:
+	return state("a").practice.cases[active_case()]
+
+static func practice_error(id: String,p: Dictionary) -> String:
+	if p.source==0: return "先选择本次验收依据。"
+	if (int(p.read) & (1 << (int(p.source)-1)))==0: return "请先阅读所选资料，核对日期和适用范围。"
+	if id=="1":
+		if p.source==1: return "旧说明漏算已退款的 20 元。周三签回的变更单晚于周一说明。"
+		if (int(p.read) & 4)==0: return "尚未核对回执。打开小夏转发的确认邮件，核实签回单适用的样例范围。"
+		if p.mode!=0: return "客户只签了本批脱敏样例，未授权演示生产订单。"
+	else:
+		if p.source!=1: return "旧版兼容口径仍按实时总量统计，与 v3.1 的结算日完成数不同。"
+		if p.mode!=0: return "生产日切正在冻结，有权限也只会读到昨日缓存。"
+		if (int(p.read) & 4)==0: return "尚未核对 F-08 离线校验集的预期行。"
+		if not p.omit: return "校验不通过：兼容模板还在输出失效字段 live_total（27），请仅保留 settled_count（18）。"
+	return ""
+
+func practice_key(id: String,index: int) -> void:
+	var p := practice_state()
+	if index in [1,2,3]:
+		p.doc=index
+		var previous := practice_error(id,p) if p.checked else ""
+		p.read=int(p.read) | (1 << (index-1))
+		if p.checked and previous!=practice_error(id,p): p.checked=false
+	elif index==4:
+		p.source=2 if p.source==1 else 1
+		p.checked=false
+	elif index==5:
+		p.mode=1-int(p.mode)
+		p.checked=false
+	elif index==6: p.checked=true
+	elif index==7 and id=="2":
+		p.omit=not p.omit
+		p.checked=false
+	else: return
+	game.queue_save()
+
+static func valid_practice(data: Variant) -> bool:
+	if not data is Dictionary or not data.get("active") in ["0","1","2"] or not data.get("cases") is Dictionary: return false
+	if data.active!="0" and not data.cases.has(data.active): return false
+	for id in data.cases:
+		var p: Variant=data.cases[id]
+		if not CASES.has(id) or not p is Dictionary or not p.get("checked") is bool or not p.get("omit") is bool: return false
+		for field in PRACTICE_LIMITS:
+			var n: Variant=p.get(field)
+			if not (n is int or n is float) or not is_finite(n) or n!=int(n) or n<0 or n>PRACTICE_LIMITS[field]: return false
+		if p.doc==0 and p.read!=0 or p.doc>0 and (int(p.read) & (1 << (int(p.doc)-1)))==0: return false
+		if id=="1" and p.omit: return false
+	return true
+
 func open(station: WorkStation) -> void:
 	var firm: String=game.career.employer
 	if firm=="" or (station.stable_id!=game.office.assigned_desk() and not (firm=="b" and station.stable_id=="handover")): return
@@ -35,6 +112,9 @@ func open(station: WorkStation) -> void:
 func key(index: int) -> void:
 	var firm: String=game.career.employer
 	if not firm in ["a","b"]: return
+	if firm=="a" and active_case()!="0":
+		practice_key(active_case(),index)
+		return
 	var s := state(firm)
 	if firm=="b" and index>3 and not game.handover.data.is_empty():
 		feedback=game.handover.status();return
@@ -136,6 +216,7 @@ static func valid(work: Dictionary) -> bool:
 			if seen.has(int(index)): return false
 			seen[int(index)]=true
 		if firm=="a":
+			if s.has("practice") and not valid_practice(s.practice): return false
 			if not s.get("source") in ["","official","draft"] or not s.get("mode") in ["offline","production"] or not s.get("delivered") is bool or not s.get("approval") in ["none","permission","confirmed"]: return false
 		else:
 			if not s.get("package") in ["","complete","old"] or not s.get("deadline") in ["","tonight","tomorrow"] or not s.get("sent") is bool or not s.get("proposal") is bool: return false

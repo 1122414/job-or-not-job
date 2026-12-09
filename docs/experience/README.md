@@ -92,3 +92,5 @@
 2026-10-10六项全量回归追加：复用[车辆恢复](patterns/vehicle-passenger-restoration.md)定位连续读档过期接触的永久停驶，原四路救助与真实质量冲量通过；复用[内容入口资格](patterns/content-entry-eligibility.md)修正朋友支线测试漏走新租房步骤，保留真实步行与事件门槛。两项反例及修正验证一次。
 
 2026-12-09 CH-05 复用[附件贴合](patterns/character-attachment-fitting.md)，分层实测主角胸口为身体穿衬衫、旧休闲裤脚为袜筒穿裤脚。两种穿搭运行时遮罩经 36 组固定姿态与视角像素对照验证一次。
+
+2026-12-09 OW-02 复用[内容入口与叙事资格](patterns/content-entry-eligibility.md)，记录已交付首份成果但日历仍为入职首日的实机反例。三次评审的双重资格与两种跳法经专项验证，第4周另经 Metal 页面复核。

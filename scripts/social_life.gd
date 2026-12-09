@@ -46,6 +46,10 @@ const STAGE_LINES := {
 }
 
 func chat_line_for(npc: OfficeNPC) -> String:
+	var follow_up := ""
+	for week in InternshipArc.DAYS:
+		if npc.stable_id==InternshipArc.DAYS[week].role and game.career.facts.has(InternshipArc.day_key(week,"contact")):
+			follow_up="\n"+InternshipArc.DAYS[week].reply
 	var pool: Dictionary=STAGE_LINES.get(npc.role_id,{})
 	if not pool.is_empty():
 		var stage_key := "early"
@@ -53,7 +57,7 @@ func chat_line_for(npc: OfficeNPC) -> String:
 			stage_key="after"
 		elif game.career.employer!="":
 			stage_key="intern"
-		if pool.has(stage_key): return pool[stage_key]
+		if pool.has(stage_key): return pool[stage_key]+follow_up
 	return PROFILES.get(npc.role_id,["","","","今天想把事情做好，也想准时回家。"])[3]
 
 func state(npc: OfficeNPC) -> Dictionary:

@@ -315,7 +315,7 @@ func show_verdict(target: Node3D) -> void:
 	var replaying: bool=data.phase!="internship"
 	if data.phase=="internship": data.phase="departure"
 	game.speaker=target
-	game.conversation={"text":"方总：演示交付和现场恢复都合格。但是最终没有正式HC，这次不能转正。实习今天结束。\n你拿出接收通知：有HC，交付达标后转正。", "choices":[["当时为什么明确说有名额","story_verdict_why"],["所以失败的不是我的考核","story_verdict_result"],["保留通知和成果，去领取实习证明","story_pause"]]}
+	game.conversation={"text":"方总：演示交付和现场恢复都合格。但是最终没有正式HC，这次不能转正。实习今天结束。\n你拿出接收通知：有HC，交付达标后转正。"+arc.evidence_reply(), "choices":[["当时为什么明确说有名额","story_verdict_why"],["所以失败的不是我的考核","story_verdict_result"],["保留通知和成果，去领取实习证明","story_pause"]]}
 	if replaying:
 		var when: String=game.recruitment.stamp(int(arc.state().ended_at)) if arc.state().ended_at>0 else "此前答辩"
 		game.conversation.text="回看结论 · "+when+"\n"+game.conversation.text.replace("实习今天结束。","实习已在当次答辩后结束。")

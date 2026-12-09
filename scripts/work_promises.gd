@@ -58,7 +58,7 @@ func handle(action: String,npc: Node3D) -> bool:
 		if npc.role_id!="a_boss" or game.career.employer!="a": return true
 		if game.story.arc.active() and not game.story.arc.ready(12):
 			game.close_interaction();game.say("两份成果已保留。第12周确认最终结果；公交站可跳过普通日。");return true
-		game.conversation={"text":"方总：第一份是演示交付，第二份是现场恢复。把两份实际记录摆出来，我们今天确认结果。","choices":[["展示两份已归档成果，要求明确结论","defend_confirm"],["稍后再来","promise_pause"]]}
+		game.conversation={"text":"方总：第一份是演示交付，第二份是现场恢复。把两份实际记录摆出来，我们今天确认结果。"+game.story.arc.evidence_reply(),"choices":[["展示两份已归档成果，要求明确结论","defend_confirm"],["稍后再来","promise_pause"]]}
 		game.conversation.text=OfficeDialogue.voice(npc,game.conversation.text)
 		return true
 	if action in ["transfer_confirm","defend_confirm"]:

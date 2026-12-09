@@ -220,6 +220,21 @@ func journal() -> void:
 	if game.story.active(): paragraph(game.story.chapter_text(),ACCENT)
 	if game.story.arc.active():
 		paragraph(game.story.arc.summary())
+		var arc: InternshipArc=game.story.arc
+		var week := arc.pending_week()
+		if week>0:
+			var card := make_card(null,true)
+			card_label(card,"第%d周代表日 · %s" % [week,arc.day_status(week)],ACCENT,16)
+			if arc.chosen(week)=="":
+				card_label(card,InternshipArc.DAYS[week].title+"。任选一项占用 12 小时，工资照常计算。",Color.WHITE)
+				var early: bool=game.payroll.minute<arc.day_opens_at(week)
+				if early:
+					var when: String=game.recruitment.stamp(arc.day_opens_at(week))
+					action_in(card,"day-wait","保留选择，只快进到第%d周首日 · %s（工资照常）" % [week,when],func(): arc.wait_for_day(week); refresh())
+				for option in ["evidence","cash","contact"]:
+					var choice: String=option
+					var missing := not early and choice=="contact" and not arc.day_contact(week)
+					action_in(card,"day-"+choice,arc.day_label(week,choice)+("（本人暂不能赴约）" if missing else ""),func(): arc.choose_day(week,choice); refresh(),early or missing)
 		var micro_events := WorkEvents.available(game)
 		if not micro_events.is_empty():
 			var ev: Dictionary=micro_events[0]
@@ -342,6 +357,16 @@ func computer() -> void:
 	var assigned: bool=firm=="b" and not game.handover.data.is_empty()
 	var docs: Array=WorkProjects.A_DOCS if firm=="a" else WorkProjects.B_DOCS
 	heading.text="演示工作台" if firm=="a" else "交接工作台"
+	if firm=="a":
+		var selected: String=game.projects.active_case()
+		paragraph("切换演示案例练习 · 每份练习独立保存。演示台只交付案例 0 的正式成果。",MUTED)
+		for code in ["0","1","2"]:
+			var id: String=code
+			var name_text: String="正式项目 · 订单查询" if id=="0" else WorkProjects.CASES[id].name
+			action("case-"+id,"案例 "+id+" · "+name_text+("（当前）" if id==selected else ""),func(): game.projects.select_case(id); refresh(),id==selected)
+		if selected!="0":
+			practice_computer(selected)
+			return
 	for i in range(3): key_action("document-"+str(i),str(i+1)+"  "+docs[i][0]+("  · 已打开" if game.projects.document==i else ""),KEY_1+i)
 	paragraph(docs[game.projects.document][0],ACCENT)
 	paragraph(docs[game.projects.document][1])
@@ -357,6 +382,25 @@ func computer() -> void:
 	if firm=="a" and project.preview!="":
 		paragraph("自动退款 · 未确认\n实时数据 · 缺少来源" if project.preview=="error" else "A-017 · 已处理 · 1\nA-018 · 待确认 · 1")
 	feedback.text=game.projects.feedback
+
+func practice_computer(id: String) -> void:
+	var puzzle: Dictionary=WorkProjects.CASES[id]
+	var p: Dictionary=game.projects.practice_state()
+	heading.text="演示练习 · "+puzzle.name
+	for i in range(3):
+		var read := (int(p.read) & (1 << i))!=0
+		key_action("document-"+str(i),"%d  %s%s" % [i+1,puzzle.docs[i][0]," · 已读" if read else ""],KEY_1+i)
+	if p.doc>0:
+		paragraph(puzzle.docs[int(p.doc)-1][0],ACCENT)
+		paragraph(puzzle.docs[int(p.doc)-1][1])
+	key_action("project-4","4  验收依据："+("未选择" if p.source==0 else puzzle.sources[int(p.source)-1]),KEY_4)
+	key_action("project-5","5  数据来源："+puzzle.modes[int(p.mode)],KEY_5)
+	if id=="2": key_action("project-7","7  导出字段："+("仅 settled_count" if p.omit else "settled_count 和 live_total"),KEY_7)
+	key_action("project-6","6  校验本次演示",KEY_6)
+	if p.checked:
+		var problem := WorkProjects.practice_error(id,p)
+		feedback.text=puzzle.output if problem=="" else "校验失败 · "+problem
+	else: feedback.text="读资料、配置演示，再运行校验。"
 
 func people() -> void:
 	var roster: Array[OfficeNPC]=game.social.roster()

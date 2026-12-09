@@ -77,6 +77,8 @@ func desk_choices(station: WorkStation) -> Dictionary:
 	var choices: Array=[["坐下查看工作资料（随时移动起身）","desk_open"]]
 	if game.career.employer=="a" and game.career.stage==1 and game.career.facts.has("data"):
 		choices.append(["打开电脑，选择资料并制作演示","prepare"])
+	elif game.career.employer=="a" and game.career.facts.has("data"):
+		choices.append(["打开电脑，查阅交付或切换演示案例练习","computer_open"])
 	if game.career.employer=="b": choices.append(["打开电脑，核对交接安排","computer_open"])
 	return {"text":"你的工位 / "+game.career.grade,"choices":choices}
 
