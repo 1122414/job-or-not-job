@@ -94,3 +94,5 @@
 2026-12-09 CH-05 复用[附件贴合](patterns/character-attachment-fitting.md)，分层实测主角胸口为身体穿衬衫、旧休闲裤脚为袜筒穿裤脚。两种穿搭运行时遮罩经 36 组固定姿态与视角像素对照验证一次。
 
 2026-12-09 OW-02 复用[内容入口与叙事资格](patterns/content-entry-eligibility.md)，记录已交付首份成果但日历仍为入职首日的实机反例。三次评审的双重资格与两种跳法经专项验证，第4周另经 Metal 页面复核。
+
+2026-12-09 Wave 2 复用[资产接入](patterns/open-asset-integration.md)的冻结前射线方法，新增标准 PNG 的主场景眼色验证及单层圆领、后颈遮挡反例。
