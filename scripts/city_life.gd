@@ -13,6 +13,7 @@ const INDOOR := ["reading_west","reading_center","reading_east"]
 const PAPER := ["paper_west","paper_center","paper_east"]
 const OUTDOOR := ["garden_west","garden_center","garden_east"]
 const STORIES := ["梁伯留下的手绘图册：这里以前是货运站，大家沿铁轨走去海边。","林巧的图册背面：书屋开张那天，邻居各带来一本旧书。","周宁写下的新约定：下次把家里的老图画也带来，给后来的人讲讲。"]
+const STREET_PLACES := {"garden_board":"社区花园展示架","meal_counter":"街角面摊","talent_desk":"人才公寓海风登记处"}
 var game: Node3D
 var points: Array[CityActivityPoint]=[]
 var room: CityBookshop
@@ -25,7 +26,9 @@ var prepared := false
 var elapsed := 0.0
 var result := ""
 var participants: Array[String]=[]
+var meeting_marks := {}
 var guide := ""
+
 var joined := false
 var walk: CityStoryWalk
 var performance: CitySharePerformance
@@ -35,8 +38,34 @@ var reading_page := -1
 var reading_from := -1
 var reading_turn := 0.0
 
+func street_target(id: String) -> Node3D:
+	match id:
+		"garden_board": return point_for("garden")
+		"meal_counter":
+			for counter in game.meals.points:
+				if counter.stable_id==id: return counter
+		"talent_desk":
+			for office in game.rental.points:
+				if office.stable_id=="rental_river": return office
+	return meeting_marks.get(id)
+
+func street_label(id: String) -> String:
+	if CityCommons.NEIGHBOR_GOALS.has(id):
+		var appointment: Dictionary=CityCommons.NEIGHBOR_GOALS[id]
+		return appointment.name+" · "+appointment.place
+	return STREET_PLACES.get(id,"")
+
+func appointment_pending(id: String) -> bool:
+	var goal: Dictionary=game.commons.goals.get(id,{})
+	return goal.has("due") and not goal.has("done")
+
 func _ready() -> void:
 	name="CityLife"
+	for id in CityCommons.NEIGHBOR_GOALS:
+		var mark := Marker3D.new()
+		mark.position=CityPopulation.POINTS[CityCommons.NEIGHBOR_GOALS[id].node]
+		meeting_marks[id]=mark
+		add_child(mark)
 	room=game.get_node("ConnectedDistrict/CommunityBookshop")
 	for id in POINTS:
 		var point := CityActivityPoint.new()
@@ -253,7 +282,9 @@ func snapshot() -> Dictionary:
 
 func valid(data: Variant) -> bool:
 	if not data is Dictionary or data.get("schema")!=1: return false
-	if not data.get("method") in ["","screen","paper","garden"] or not data.get("result") in ["","screen","paper","garden"] or not data.get("guide") in ["","notice","screen","paper","garden"]: return false
+	if not data.get("method") in ["","screen","paper","garden"] or not data.get("result") in ["","screen","paper","garden"]: return false
+	var destination: Variant=data.get("guide")
+	if not destination in ["","notice","screen","paper","garden"] and not STREET_PLACES.has(destination) and not CityCommons.NEIGHBOR_GOALS.has(destination): return false
 	for key in ["checked","prepared","joined"]:
 		if not data.get(key) is bool: return false
 	if not CityPopulation.number(data.get("elapsed"),0,18) or not data.get("participants") is Array or data.participants.size()>AUDIENCE.size(): return false

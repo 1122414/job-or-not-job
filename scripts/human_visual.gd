@@ -151,6 +151,7 @@ func covered_material(source: StandardMaterial3D,uv_bounds: Vector4,tint: Color,
 # Adjust a private copy once per library. The baked assets and support tracks stay intact.
 func relaxed_idle(source: Animation) -> Animation:
 	var idle := source.duplicate() as Animation
+	idle.set_meta(&"authored_idle_source",source)
 	for track in range(idle.get_track_count()):
 		if idle.track_get_type(track)!=Animation.TYPE_ROTATION_3D: continue
 		var bone := str(idle.track_get_path(track).get_concatenated_subnames())

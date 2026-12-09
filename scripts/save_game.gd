@@ -184,6 +184,9 @@ static func valid(data: Variant, game: Node3D) -> bool:
 		if manual.is_empty()!=bus.is_empty(): return false
 		if not manual.is_empty() and (manual.position!=bus.position or manual.yaw!=bus.yaw): return false
 	if data.version>=18 and not game.commons.valid(data.get("city_commons"),data): return false
+	if data.version>=15 and CityCommons.NEIGHBOR_GOALS.has(data.city_life.guide):
+		var appointment: Dictionary=data.get("city_commons",{}).get("goals",{}).get(data.city_life.guide,{})
+		if not appointment.has("due") or appointment.has("done"): return false
 	if data.version>=23:
 		for id in data.city_population.passengers.trips:
 			if data.city_commons.visits.has(id) or data.city_response.cases.get(id,{}).get("phase","") in ["queued","approaching","assessing","transporting","received"]: return false
@@ -194,6 +197,7 @@ static func valid(data: Variant, game: Node3D) -> bool:
 	if data.version>=25 and not game.meals.valid(data.get("city_meals"),data): return false
 	if data.version>=26:
 		if not AutumnStory.valid(data.get("autumn_story")): return false
+		if not AutumnSearch.valid_evidence(data.autumn_story,c.facts,int(p.minute)): return false
 		var lease: Dictionary=data.autumn_story.get("rental",{})
 		if (lease.get("lease","")=="talent")!=c.facts.get("rental_talent_move",false): return false
 		if lease.get("queued_at",0)>p.minute or lease.get("moved_at",0)>p.minute: return false

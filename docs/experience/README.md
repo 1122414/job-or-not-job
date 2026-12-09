@@ -98,3 +98,5 @@
 2026-12-09 Wave 2 复用[资产接入](patterns/open-asset-integration.md)的冻结前射线方法，新增标准 PNG 的主场景眼色验证及单层圆领、后颈遮挡反例。
 
 2026-12-09 OW-04 复用[存档扩充](patterns/save-content-expansion.md)，新增按待载入租约校验座位并恢复碰撞归属的实例；两址往返和坏档拒绝已验证。
+
+2026-12-09 Wave 5 复用并更新[构建证据](patterns/build-evidence-identity.md)，记录运行时放松待机的源资源与轨道校验、错误人物库反例及实际 PCK 验证。

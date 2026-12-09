@@ -338,6 +338,7 @@ func money_text() -> String:
 
 func objective_text() -> String:
 	if story.campus(): return story.objective().title
+	if city_life and city_life.street_label(city_life.guide)!="": return "步行前往 "+city_life.street_label(city_life.guide)+"（M 更改目的地）"
 	if rental.required(): return "秋招前 · 先找房：到场核实三处房源，J 打开租房对比"
 	if home and home.guiding: return "回家 · "+home.room.address+"（M 更改目的地）"
 	if CityOuting.target(social)!=null and city_life.guide=="" and not city_life.walk.guiding and driving.guide_car=="" and transit.waypoint=="": return CityOuting.status(social)
@@ -372,7 +373,9 @@ func navigation_target() -> Node3D:
 	if rental.target(): return rental.target()
 	if home and home.guiding: return home.entrance
 	if city_life and city_life.walk.guiding: return city_life.walk.target()
-	if city_life and city_life.guide!="": return city_life.point_for(city_life.guide)
+	if city_life and city_life.guide!="":
+		var street := city_life.street_target(city_life.guide)
+		return street if street else city_life.point_for(city_life.guide)
 	if driving and driving.guide_car!="": return driving.car_for(driving.guide_car)
 	if transit.waypoint!="": return transit.station_for(transit.waypoint)
 	var companion := CityOuting.target(social)

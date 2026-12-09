@@ -215,7 +215,23 @@ func restore_focus(page: String,id: String,old_scroll: int) -> void:
 func journal() -> void:
 	if game.rental.state().started: action("rental-open","找房对比 / 租金与押金记录",func(): game.panels.open_child("rental"))
 	if not game.city_life.shift.data.is_empty(): paragraph(game.city_life.shift.status(),ACCENT)
-	for id in game.commons.goals: paragraph(game.commons.goal_status(id),ACCENT)
+	for id in game.commons.goals:
+		paragraph(game.commons.goal_status(id),ACCENT)
+		if game.city_life.appointment_pending(id):
+			var destination: String=id
+			action("meet-"+id,"在地图上指路 · "+str(CityCommons.NEIGHBOR_GOALS[id].place),func(): CityMapView.navigate(game,destination))
+	if not game.story.campus():
+		var tips := []
+		if not game.career.facts.has("heard_meal_tip"):
+			tips.append("街角面摊午晚开火。坐下慢慢吃，唐可或同桌的人会讲讲近况。")
+		if game.city_life.shift.data.is_empty() and not game.career.facts.has("read_shift_notice"):
+			tips.append("榕树街书屋门口贴了周六帮工告示，可以先去看看。")
+		if tips.size()<2 and game.rental.state().started and not game.rental.state().has("queued_at"):
+			tips.append("海风步道的人才公寓登记处可以免费排号，早点去就早点轮到。")
+		if not tips.is_empty():
+			var hints := make_card(null)
+			card_label(hints,"街坊捎来的消息",ACCENT,16)
+			for tip in tips: card_label(hints,tip,Color.WHITE)
 	if game.rental.state().has("queued_at"): paragraph(game.rental.talent_status(),ACCENT)
 	action("city-map","城区与出行 · M",func(): game.panels.open_child("city"))
 	paragraph("当前目标",ACCENT)
@@ -462,26 +478,8 @@ func city_page() -> void:
 	paragraph("当前位置："+game.location_name())
 	paragraph(game.city_life.status_text())
 	paragraph(game.response.status_text(),MUTED)
-	action("city-home","回家 · %s · %dm" % [game.home.room.address,game.player.position.distance_to(game.home.entrance.position)],func():
-		game.story.response.clear_guide()
-		game.rental.clear_guide()
-		game.home.guiding=true
-		game.city_life.walk.guiding=false
-		game.city_life.guide=""
-		game.driving.guide_car=""
-		game.transit.waypoint=""
-		game.queue_save()
-		game.panels.show_page(""))
-	action("city-bookshop","前往社区书屋 · 自由阅览与手绘图册分享",func():
-		game.story.response.clear_guide()
-		game.rental.clear_guide()
-		game.home.guiding=false
-		game.city_life.walk.guiding=false
-		game.city_life.guide="notice"
-		game.driving.guide_car=""
-		game.transit.waypoint=""
-		game.queue_save()
-		game.panels.show_page(""))
+	action("city-home","回家 · %s · %dm" % [game.home.room.address,game.player.position.distance_to(game.home.entrance.position)],func(): CityMapView.navigate(game,"home"))
+	action("city-bookshop","前往社区书屋 · 自由阅览与手绘图册分享",func(): CityMapView.navigate(game,"bookshop"))
 	if game.city_life.result!="":
 		action("city-walk","旧站到海边 · "+("找到带路人" if game.city_life.walk.stage in [1,2,3] else "查看书屋走访记录"),func():
 			game.story.response.clear_guide()
@@ -595,19 +593,25 @@ func autumn_search() -> void:
 	card_label(detail_card,job.listing,Color("e3edf2"))
 	var item: Dictionary=search.state(job.id)
 	if item.is_empty():
+		if job.id=="experience":
+			for key in AutumnSearch.MATERIALS:
+				if not game.career.facts.get(key,false): continue
+				var material_id: String=key
+				action_in(detail_card,"attach-"+key,("已附 · " if search.draft().has(key) else "附上 · ")+str(AutumnSearch.MATERIALS[key].label),func(): search.toggle_material(material_id); refresh())
 		action_in(detail_card,"search-submit","提交简历与实习成果",func(): search.submit(); refresh())
 	else:
 		card_label(detail_card,"投递于 "+game.recruitment.stamp(int(item.submitted))+" · "+AutumnSearch.STATUS[item.status],ACCENT,15)
 		card_label(detail_card,item.body,Color("f0f5f7"))
+		if item.has("materials") and item.status!="sent": card_label(detail_card,"投递时随附："+"、".join(AutumnSearch.labels(item.materials)),MUTED,14)
 		if item.due>0: card_label(detail_card,"公交站可以等待下一次进度检查，也可以先去做别的。",MUTED,14)
 		if item.status=="invited":
-			var beat: Array=AutumnSearch.INTERVIEW[int(item.step)]
+			var beat: Array=AutumnSearch.interview_materials(item.get("materials",[]),int(item.step))
 			card_label(detail_card,"线上沟通 · 随时关闭，回答进度保留",MUTED,14)
 			card_label(detail_card,beat[0] if item.reply<0 else beat[2][int(item.reply)],Color.WHITE)
 			if item.reply>=0:
 				action_in(detail_card,"search-next","继续沟通",func(): search.continue_interview(); refresh())
 			else:
-				for i in range(3):
+				for i in beat[1].size():
 					var answer_index: int=i
 					action_in(detail_card,"search-answer-"+str(i),beat[1][i],func(): search.answer(answer_index); refresh())
 		if item.status=="silent": action_in(detail_card,"search-followup","追问岗位是否仍在招聘",func(): search.follow_up(); refresh())

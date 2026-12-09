@@ -16,38 +16,68 @@ func point(world: Vector3) -> Vector2:
 func _hotspots() -> Array:
 	var list := [
 		{"id":"home","label":"我的家 · "+game.home.room.address,"pos":point(game.home.entrance.position)},
-		{"id":"bookshop","label":"社区书屋","pos":point(CityPopulation.POINTS.bookshop_entry)}
+		{"id":"bookshop","label":"榕树街社区书屋","pos":point(CityPopulation.POINTS.bookshop_entry)}
 	]
 	for stop in CityLayout.STOPS:
 		list.append({"id":"stop:"+stop.id,"label":stop.title.split(" · ")[0],"pos":point(stop.point)})
+	for id in CityLife.STREET_PLACES:
+		list.append({"id":id,"label":game.city_life.street_label(id),"pos":point(game.city_life.street_target(id).position)})
+	for id in CityCommons.NEIGHBOR_GOALS:
+		if game.city_life.appointment_pending(id):
+			var anchor := point(game.city_life.street_target(id).position)
+			list.append({"id":id,"label":CityCommons.NEIGHBOR_GOALS[id].name+"赴约","pos":anchor+Vector2(-20,15),"anchor":anchor})
 	return list
+
+# Reserve the margins for readable, clickable labels around the compact street grid.
+func label_rect(id: String) -> Rect2:
+	var row: int=["meal_counter","garden_board","talent_desk"].find(id)
+	var left := false
+	if row<0:
+		row=["resident_liang_bo","resident_chen_yu"].find(id)
+		if row<0: return Rect2()
+		left=true
+	var width := minf(158.0,size.x*.25)
+	var x := 12.0 if left else size.x-width-12.0
+	return Rect2(x, size.y*.36+row*34.0, width, 27.0)
+
+func hotspot_at(pos: Vector2) -> String:
+	var nearest := ""
+	var distance := 18.0
+	for spot in _hotspots():
+		if label_rect(spot.id).has_point(pos): return spot.id
+		var offset := pos.distance_to(spot.pos)
+		if offset<distance:
+			nearest=spot.id
+			distance=offset
+	return nearest
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		var prev := hover_id
-		hover_id=""
-		for spot in _hotspots():
-			if event.position.distance_to(spot.pos)<=18:
-				hover_id=spot.id
-				break
-		if hover_id!=prev: queue_redraw()
+		var next := hotspot_at(event.position)
+		if next!=hover_id:
+			hover_id=next
+			queue_redraw()
 	elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-		for spot in _hotspots():
-			if event.position.distance_to(spot.pos)<=18:
-				_navigate_to(spot.id)
-				accept_event()
-				return
+		var target := hotspot_at(event.position)
+		if target!="":
+			_navigate_to(target)
+			accept_event()
 
 func _navigate_to(target_id: String) -> void:
-	game.story.response.clear_guide()
-	game.rental.clear_guide()
-	game.home.guiding=target_id=="home"
-	game.city_life.walk.guiding=false
-	game.city_life.guide="notice" if target_id=="bookshop" else ""
-	game.driving.guide_car=""
-	game.transit.waypoint=target_id.trim_prefix("stop:") if target_id.begins_with("stop:") else ""
-	game.queue_save()
-	game.panels.show_page("")
+	navigate(game,target_id)
+
+static func navigate(world: Node3D,target_id: String) -> void:
+	if CityCommons.NEIGHBOR_GOALS.has(target_id) and not world.city_life.appointment_pending(target_id): return
+	world.story.response.clear_guide()
+	world.rental.clear_guide()
+	if world.social.outing.has("guiding"): world.social.outing.guiding=false
+	world.home.guiding=target_id=="home"
+	world.city_life.walk.guiding=false
+	world.city_life.guide=target_id if world.city_life.street_label(target_id)!="" else "notice" if target_id=="bookshop" else ""
+	world.driving.guide_car=""
+	world.transit.waypoint=target_id.trim_prefix("stop:") if target_id.begins_with("stop:") else ""
+	world.queue_save()
+	world.panels.show_page("")
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size),Color("192730"))
@@ -104,12 +134,24 @@ func _draw() -> void:
 	draw_rect(Rect2(book_p-Vector2(5,5),Vector2(10,10)),Color("eee1bf"))
 	draw_string_outline(FONT,book_p+Vector2(-12,-10),"书屋",HORIZONTAL_ALIGNMENT_LEFT,-1,14,3,Color("101b22"))
 	draw_string(FONT,book_p+Vector2(-12,-10),"书屋",HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("f7dc92") if hover_id=="bookshop" else Color("eee1bf"))
+	for spot in _hotspots():
+		if not CityLife.STREET_PLACES.has(spot.id) and not spot.has("anchor"): continue
+		var color := Color("f7c884") if spot.has("anchor") else Color("8fe0ca")
+		if spot.has("anchor"): draw_line(spot.anchor,spot.pos,color,1.5)
+		draw_circle(spot.pos,5.0,color)
+		if hover_id==spot.id: draw_arc(spot.pos,10,0,TAU,20,color,1.5)
+		var rect := label_rect(spot.id)
+		var edge := Vector2(rect.end.x if spot.has("anchor") else rect.position.x,rect.get_center().y)
+		draw_line(spot.pos,edge,Color(color,.5),1)
+		draw_rect(rect,Color("263c47") if hover_id==spot.id else Color("1e313d"))
+		draw_rect(rect,Color(color,.65),false,1)
+		draw_string(FONT,rect.position+Vector2(8,18),spot.label,HORIZONTAL_ALIGNMENT_LEFT,rect.size.x-12,14,color)
 	var home_p := point(game.home.entrance.position)
 	if hover_id=="home": draw_arc(home_p,14,0,TAU,24,Color("f7dc92"),2.0)
 	draw_home(self,home_p,"我的家")
 	# Top legend bar with dark pill backing
 	draw_rect(Rect2(0,0,size.x,32),Color(0.05,0.08,0.10,0.82))
-	draw_string(FONT,Vector2(12,21),"N ↑   蓝：你   橙：101   绿：共享车   金屋：家   ·   直接点击站点/书屋/家即可导航",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("dce8ee"))
+	draw_string(FONT,Vector2(12,21),"N ↑   蓝：你   橙：101   绿：共享车   金屋：家   ·   点击街区地点或赴约标记即可步行导航",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("dce8ee"))
 	draw_rect(Rect2(Vector2.ZERO,size),Color(0.32,0.46,0.52,0.55),false,1.5)
 
 static func draw_home(canvas: CanvasItem,at: Vector2,label: String) -> void:

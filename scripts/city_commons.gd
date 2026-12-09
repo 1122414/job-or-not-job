@@ -73,6 +73,7 @@ func goal_answer(person: CityResident,action: String) -> void:
 		line=goal_status(id)
 	elif action=="neighbor_meet" and at_meeting(person):
 		entry.done=today
+		if game.city_life.guide==id: game.city_life.guide=""
 		line=topic.reward
 		game.career.record("neighbor_keepsake_"+id,topic.gift+" · "+line)
 	else: return

@@ -3,10 +3,44 @@ extends SceneTree
 # Run from outside the project with --main-pack and this external script.
 func _initialize() -> void: call_deferred("run")
 
+static func matches_authored(played: Animation,library: AnimationLibrary,clip: StringName) -> bool:
+	if played==null or library==null or not library.has_animation(clip): return false
+	var source := library.get_animation(clip)
+	if clip!=&"idle": return played==source
+	if played==source or not played.has_meta(&"authored_idle_source") or played.get_meta(&"authored_idle_source")!=source: return false
+	if played.length!=source.length or played.get_track_count()!=source.get_track_count(): return false
+	for track in source.get_track_count():
+		if played.track_get_path(track)!=source.track_get_path(track) or played.track_get_key_count(track)!=source.track_get_key_count(track): return false
+	return true
+
+func verify_authored(human: HumanVisual) -> bool:
+	var path := "res://assets/animations/quaternius_upper_body.res" if human.cast_id.is_empty() else "res://assets/animations/cast/"+human.cast_id+".res"
+	var expected: AnimationLibrary=load(path)
+	for clip in ["idle","talk","walk","run"]:
+		if not matches_authored(human.animation.get_animation(clip),expected,clip):
+			push_error("Packaged character does not use authored motion: "+path+" / "+clip)
+			return false
+	return true
+
 func run() -> void:
 	root.size=Vector2i(1280,800)
 	root.set_disable_input(true)
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	if "--verify-authored-motion" in OS.get_cmdline_user_args():
+		var scene := load("res://scenes/main.tscn").instantiate() as Node3D
+		root.add_child(scene)
+		await physics_frame
+		var count := 0
+		for node in scene.find_children("*","Node3D",true,false):
+			if node is HumanVisual:
+				if not verify_authored(node): quit(1); return
+				count+=1
+		if count==0: push_error("No packaged characters"); quit(1); return
+		print("PACKAGED_AUTHORED_MOTION humans=",count," clips_per_human=4")
+		scene.queue_free()
+		await process_frame
+		quit(0)
+		return
 	var build := BuildInfo.read()
 	if build.is_empty() or build.save_schema!=SaveGame.VERSION:
 		push_error("Package identity or save schema missing")
@@ -261,12 +295,9 @@ func run() -> void:
 		quit(1)
 		return
 	for human in humans:
-		var expected: AnimationLibrary=authored if human.cast_id.is_empty() else load("res://assets/animations/cast/"+human.cast_id+".res")
-		for clip in ["idle","talk","walk","run"]:
-			if human.animation.get_animation(clip)!=expected.get_animation(clip):
-				push_error("Packaged character does not use authored motion: "+clip)
-				quit(1)
-				return
+		if not verify_authored(human):
+			quit(1)
+			return
 		if not human.cast_id.is_empty():
 			if human.face_meshes.is_empty() or human.skeleton.find_bone("eye.L")<0 or human.skeleton.find_bone("eye.R")<0:
 				push_error("Packaged cast facial resources missing")

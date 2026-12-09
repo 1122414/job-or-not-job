@@ -199,6 +199,7 @@ func finish_table_meal() -> void:
 		if accepted_lunch(actor) and actor.position.distance_to(game.player.position)<2.5:
 			message=actor.title.split(" · ")[0]+"吃饭时提起：同事转来的文档先看页脚日期，文件名里的“最终版”不一定算数。"
 			break
+	game.career.facts["heard_meal_tip"]=true
 	game.say(message)
 
 func near_point(point: CityMealPoint) -> bool:
