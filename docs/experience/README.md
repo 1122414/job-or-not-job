@@ -100,3 +100,5 @@
 2026-12-09 OW-04 复用[存档扩充](patterns/save-content-expansion.md)，新增按待载入租约校验座位并恢复碰撞归属的实例；两址往返和坏档拒绝已验证。
 
 2026-12-09 Wave 5 复用并更新[构建证据](patterns/build-evidence-identity.md)，记录运行时放松待机的源资源与轨道校验、错误人物库反例及实际 PCK 验证。
+
+2026-12-09 Wave 6 复用[人物比例与运动支撑](patterns/character-proportion-adaptation.md)，新增同名舌骨导入差异、掌心回退与软椅可见座面采样的候选验证。
