@@ -116,8 +116,9 @@ func check_visuals(game: Node3D) -> void:
 		check(tint.is_equal_approx(HumanVisual.RESIDENT_PALETTE[person.index]),"居民实际衣料颜色与人物编号一致")
 		colors.append(tint.to_html())
 	check(colors.size()==12 and colors.all(func(c):return colors.count(c)==1),"12种实际服装颜色全部不同")
-	var skin: ShaderMaterial=game.player.visual.get_node("Model").find_child("body",true,false).get_active_material(0)
-	check(skin.shader==HumanVisual.COVERAGE_SHADER and skin.get_shader_parameter("roughness")>=.7 and skin.get_shader_parameter("specular")<.3,"主角遮罩与皮肤高光")
+	var body: MeshInstance3D=game.player.visual.get_node("Model").find_child("body",true,false)
+	var skin := body.get_active_material(0) as StandardMaterial3D
+	check(skin!=null and body.get_surface_override_material(0)==null and skin.albedo_texture!=null and is_equal_approx(skin.roughness,.53),"主角沿用新模型的肤色贴图及粗糙度")
 	var lin: HumanVisual=game.npc_for_role("a_hr").visual
 	var face: StandardMaterial3D=lin.get_node("Model").find_child("body",true,false).get_active_material(0)
 	check(face.albedo_color.b<face.albedo_color.r and face.metallic_specular<.3 and face.subsurf_scatter_enabled==(RenderingServer.get_current_rendering_method()=="forward_plus"),"林岚肤色与分后端散射")

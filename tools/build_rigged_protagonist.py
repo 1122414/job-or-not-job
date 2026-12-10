@@ -1,5 +1,5 @@
 """Blender 4.5.9 -b --python-exit-code 1 --python tools/build_rigged_protagonist.py
-Read the approved Wave 2 geometry and the shipped skeleton. Emit a self-contained
+Read the approved Wave 2 geometry and the archived rig and weight fields. Emit a self-contained
 candidate and an editable Blender import. Geometry math is in glTF metres/Y-up.
 """
 import hashlib
@@ -14,7 +14,7 @@ from mathutils.kdtree import KDTree
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/protagonist-semi-stylized/rigged"
 STATIC = OUT.parent / "protagonist_semi_stylized.glb"
-CAST = ROOT / "assets/characters/cast/protagonist.glb"
+CAST = ROOT / "production/characters/cc0-2026-09-29/protagonist-weight-reference.bin"
 DT = {5126:"<f4", 5125:"<u4", 5123:"<u2", 5121:"u1"}
 WIDTH = {"VEC3":3,"VEC4":4,"SCALAR":1,"MAT4":16,"VEC2":2}
 
@@ -103,6 +103,11 @@ def classify_sleeves(points,tri):
     return region[inverse]
 
 
+def trouser_front(xyz):
+    _,y,z=xyz.T
+    return smooth(.015,.10,z)*smooth(.61,.74,y)*(1-smooth(.89,1.0,y))
+
+
 def surface(p, name):
     x,y,z=p.T
     ax=np.abs(x)
@@ -127,6 +132,8 @@ def surface(p, name):
         ease=smooth(.755,.864,y)*(1-.36*smooth(.928,.988,y))
         out[:,0]*=1-.092*ease
         out[:,2]*=1-.065*ease
+        if name=="Charcoal_twill" or name.startswith("Trouser"):
+            out[:,2]-=.017*trouser_front(p)
         return out
     if name=="Cotton_ecru":
         # Tuck the hidden side panels under the armhole and ease the neck binding inside the collar.
@@ -192,7 +199,7 @@ def weights(p, src, name):
         add("foot."+side,leg*(1-ankle))
         add("lowerleg01."+side,leg*ankle*(1-knee))
         # Share weights across the saddle, stabilising its centre on the pelvis.
-        medial=smooth(.620,.718,y)*(1-smooth(0,.087,abs(x)))
+        medial=smooth(.595,.735,y)*(1-smooth(0,.105,abs(x)))
         thigh=leg*ankle*knee
         add("upperleg01."+side,thigh*(1-.79*medial))
         add("upperleg01."+("R" if side=="L" else "L"),thigh*.21*medial)
@@ -234,6 +241,11 @@ def weights(p, src, name):
             share=w[i,main]*turned/related if related>1e-8 else 0.
             w[i,main]-=share
             w[i,twist]+=share
+    if name=="Charcoal_twill" or name.startswith("Trouser"):
+        # The front fly and upper lap follow the pelvis as the thigh folds underneath.
+        panel=.54*trouser_front(src)
+        w*=1-panel[:,None]
+        w[:,bone["spine05"]]+=panel
     if name.startswith("Eyes"):
         w[:]=0
         for side,mask in (("L",x>0),("R",x<=0)): w[mask,bone["eye."+side]]=1
@@ -289,14 +301,17 @@ def ease_armhole(raw, pos, normals, tri, joints, weights4):
     def diffuse(values):
         sums=np.zeros((len(unique),values.shape[1]));np.add.at(sums,iv,values)
         avg=sums/n
-        for _ in range(9):
+        for _ in range(12):
             adj=np.zeros_like(avg);np.add.at(adj,src,avg[dst])
             avg+=.62*strength*(adj/degree-avg)
         return avg[iv]
-    pos=.56*pos+.44*(raw+diffuse(pos-raw))
+    # Preserve the free sleeve below the armhole; ease the shoulder seam more broadly.
+    band=(smooth(1.17,1.24,raw[:,1])*(1-smooth(1.35,1.43,raw[:,1])))[:,None]
+    rear=1-smooth(-.043,.018,raw[:,2:3])
+    pos=mix(pos,raw+diffuse(pos-raw),(.38+.24*band*rear).ravel())
     dense=np.zeros((len(raw),len(names)))
     np.put_along_axis(dense,joints,weights4,axis=1)
-    dense=.38*dense+.62*diffuse(dense)
+    dense=mix(dense,diffuse(dense),(.55+.25*band*rear).ravel())
     joints=np.argsort(-dense,axis=1,kind="stable")[:,:4]
     weights4=np.take_along_axis(dense,joints,axis=1);weights4/=weights4.sum(1)[:,None]
     # Reconcile split normals with the smoothed shape, including the joined armpit.
@@ -305,7 +320,7 @@ def ease_armhole(raw, pos, normals, tri, joints, weights4):
     for column in range(3): np.add.at(accum,tri[:,column],faces)
     lengths=np.linalg.norm(accum,axis=1)
     accum/=np.maximum(lengths[:,None],1e-10)
-    take=.40*strength[iv]*(lengths[:,None]>1.e-10)
+    take=.68*strength[iv]*(lengths[:,None]>1.e-10)
     normals=normals*(1-take)+accum*take
     normals/=np.maximum(1e-9,np.linalg.norm(normals,axis=1)[:,None])
     return pos,normals,joints,weights4

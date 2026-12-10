@@ -4,51 +4,40 @@
   "characters": [
     {
       "id": "protagonist",
-      "sha256": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832",
-      "bytes": 22116348,
+      "sha256": "7f111ce46884970ba50b33bd34c0f458735d03eac0243d44adeab03cd2a12665",
+      "bytes": 3404712,
       "bones": 163,
-      "triangles": 49436,
-      "materials": 10,
+      "triangles": 88828,
+      "materials": 22,
       "expressions": [
         "blink",
         "brow_raise",
         "brow_lower",
         "mouth_open"
       ],
-      "covered_triangles_removed": {
-        "male_casualsuit01": 0,
-        "shoes02": 220
+      "height_m": 1.78,
+      "textures": [
+        "complexion_apricot",
+        "iris_umber",
+        "Oxford_reverse",
+        "Oxford_blue_grey",
+        "Cotton_ecru",
+        "Charcoal_twill"
+      ],
+      "source": "Blender Studio Human Base Meshes v1.4.1 / Body Male - Stylized",
+      "license": "CC0-1.0",
+      "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "static_glb_sha256": "3288202867b3d5167d7d63aad444e5d6efa87b2099114c9daf73ecf0cf8c23bb",
+      "rig_source": {
+        "path": "production/characters/cc0-2026-09-29/protagonist-weight-reference.bin",
+        "sha256": "70769757d0aa45eb3a0a9bb89e4acc34f45105025831d812ca4cda5ccdf96c48",
+        "derived_from": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832",
+        "description": "MakeHuman CC0 joint hierarchy, inverse binds and original skin/cloth weight fields"
       },
-      "height_m": 1.7277788,
-      "recipe": {
-        "id": "protagonist",
-        "name": "主角",
-        "intent": "年轻求职者；较窄下颌，松开的工作衬衫，深短发。",
-        "shape": {
-          "macrodetails/asian-male-young.target": 1.0,
-          "head/head-oval.target": 0.16,
-          "chin/chin-width-decr.target": 0.12
-        },
-        "scale": 0.106,
-        "outfit": "male_casualsuit01",
-        "shoes": "shoes02",
-        "hair": "short01",
-        "eyebrows": "eyebrow005",
-        "eyelashes": "eyelashes01",
-        "skin": "young_lightskinned_male_diffuse3.png",
-        "hair_color": [
-          0.18,
-          0.16,
-          0.14,
-          1
-        ],
-        "clothing_color": [
-          0.8,
-          0.9,
-          1,
-          1
-        ]
-      }
+      "build_scripts": [
+        "tools/build_stylized_protagonist.py",
+        "tools/build_rigged_protagonist.py"
+      ]
     },
     {
       "id": "lin_lan",

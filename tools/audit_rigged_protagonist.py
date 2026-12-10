@@ -39,6 +39,13 @@ def audit():
     motion=json.loads((OUT/"motion_samples.json").read_text())
     review=json.loads((OUT/"godot_review.json").read_text())
     assert review["sha256"]==hashlib.sha256(path.read_bytes()).hexdigest() and review["failures"]==0
+    live_path=OUT.parents[1]/"wave7-live-protagonist"/"live-motion.json"
+    live=None
+    if "--live" in sys.argv:
+        live=json.loads(live_path.read_text())
+        assert live["sha256"]==review["sha256"]
+        motion=live["motions"]
+        assert set(motion)=={"sit","work","walk","idle"} and all(len(v)==25 for v in motion.values())
     original=Gltf(STATIC)
     source=Gltf(CAST)
     skin=scene.doc["skins"][0]
@@ -95,6 +102,7 @@ def audit():
                         stretch[name]=float(factors[k])
                         worst[name]=[f,raw[e[k,0]].tolist()]
             offset=review["seated_offset_m"]+review["chair"]["lift_m"] if clip in ("sit","work") else 0.
+            if live: offset=live["offsets"][clip][f]
             sole_min.append(float(pos["Sole_bone"][:,1].min()+offset))
             # Proper exposed skin only. The adjoining hidden rim under the cuff and collar is intentional.
             name="body";tri=parts[name][3];raw=parts[name][6]
@@ -111,7 +119,7 @@ def audit():
         res["frames_per_clip"][clip]=len(frames)
         res["clips"][clip]=dict(max_edge_ratio=stretch,worst_source=worst,ground_range_m=[min(sole_min),max(sole_min)],
             pants_shirt_pairs=pant_hits,exposed_skin_shirt_pairs=skin_hits,exposed_skin_frames=frames_skin,tee_shirt_pairs=tee_hits,tee_shirt_frames=frames_tee)
-    (OUT/"deformation.json").write_text(json.dumps(res,indent=2)+"\n")
+    (live_path.with_name("live-deformation.json") if live else OUT/"deformation.json").write_text(json.dumps(res,indent=2)+"\n")
     print("RIGGED_SURFACE_AUDIT",json.dumps(res))
     assert all(max(abs(y) for y in data["ground_range_m"])<.004 for data in res["clips"].values())
     for data in res["clips"].values():

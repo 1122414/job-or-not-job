@@ -23,6 +23,9 @@ var animation: AnimationPlayer
 var current := ""
 var grip: Node3D
 var seated_offset := Vector3.ZERO
+var seat_delta := 0.0
+var seat_forward := 0.0
+var planted_legs := {}
 var standing_height := 1.8
 var face_meshes: Array[MeshInstance3D]=[]
 var facial_expression := {}
@@ -39,9 +42,12 @@ func _ready() -> void:
 	add_child(model)
 	apply_character_materials(model)
 	for node in model.find_children("*","Skeleton3D",true,false): skeleton=node
+	if cast_id=="protagonist": standing_height=0.0
 	for mesh in model.find_children("*","MeshInstance3D",true,false):
 		if mesh.get_blend_shape_count()>0: face_meshes.append(mesh)
-		if not cast_id.is_empty() and mesh.name=="body": standing_height=mesh.get_aabb().end.y
+		if cast_id=="protagonist":
+			standing_height=maxf(standing_height,mesh.mesh.get_aabb().end.y)
+		elif not cast_id.is_empty() and mesh.name=="body": standing_height=mesh.get_aabb().end.y
 	face_clock=float(variation%17)*0.19
 	process_priority=1
 	set_process(not cast_id.is_empty())
@@ -65,6 +71,7 @@ func _ready() -> void:
 	var hip := skeleton.get_bone_global_rest(skeleton.find_bone("upperleg01.L")).origin
 	# Retarget the hip joint to the seat, rather than an arbitrary visual-root drop.
 	seated_offset=Vector3(0,0.53-hip.y,0)
+	if cast_id=="protagonist": animation.mixer_applied.connect(plant_seated_feet)
 	contacts=HandContact.new(self)
 	if skeleton:
 		var attachment := BoneAttachment3D.new()
@@ -85,6 +92,7 @@ const COVERAGE_SHADER := preload("res://assets/materials/character_coverage.gdsh
 const STRIPE_SHADER := preload("res://assets/materials/character_striped_fabric.gdshader")
 
 func apply_character_materials(model: Node3D) -> void:
+	if cast_id=="protagonist": return # Authored complexion, iris and fabrics.
 	var tint: Color=Color.WHITE if not cast_id.is_empty() else ROLE_TINT.get(personality,Color.WHITE)
 	if resident_index>=0: tint=RESIDENT_PALETTE[resident_index%RESIDENT_PALETTE.size()]
 	var sss := RenderingServer.get_current_rendering_method()=="forward_plus"
@@ -98,10 +106,7 @@ func apply_character_materials(model: Node3D) -> void:
 				mesh.set_surface_override_material(surface,material_cache[key])
 				continue
 			var material: Material
-			if part=="body" and cast_id=="protagonist":
-				# Covered upper chest only. Keep the exposed V of the shirt.
-				material=covered_material(source,Vector4(.297,.169,.326,.191),SKIN_TINT,.72,.23,.055 if sss else 0.0)
-			elif part=="shoes01" and cast_id.is_empty() and outfit=="casual":
+			if part=="shoes01" and cast_id.is_empty() and outfit=="casual":
 				# Both upper sock cuffs share this UV island. Keep ankles and shoes.
 				material=covered_material(source,Vector4(.89,0,1,.265),Color.WHITE,.87,.32,0.0)
 			elif part=="female_elegantsuit01":
@@ -419,13 +424,77 @@ func gait_target(clip: String,phase: float,side: String) -> Vector2:
 		lift=sin(swing*PI)*(0.20 if clip=="run" else 0.12)
 	return Vector2(stride,lift)
 
-func seated_leg_angles(side: String) -> Vector3:
+# Solve only on seat entry. The rear panel and underside of the thigh both carry
+# weight. Re-evaluate after planting the feet because knee angle moves that panel.
+func fit_seat(height: float,front_edge: float=.275) -> void:
+	planted_legs.clear()
+	seat_delta=0
+	seat_forward=0
+	if height<=0 or cast_id!="protagonist": return
+	# On higher chairs sit nearer the front edge so the cushion ends before
+	# the calf. Low sofa and vehicle cushions retain their original anchor.
+	seat_forward=.15*smoothstep(.425,.58,height)
+	var pants := get_node("Model").find_child("Charcoal_twill",true,false) as MeshInstance3D
+	var arrays := pants.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array=arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS]
+	var higher := smoothstep(.425,.55,height)
+	var samples: Array[int]=[]
+	for i in vertices.size():
+		if vertices[i].y>lerpf(.68,.73,higher) and vertices[i].y<.96 and vertices[i].z<lerpf(-.015,-.025,higher): samples.append(i)
+	for step in 7:
+		for side in ["L","R"]:
+			var angles := seated_leg_angles(side,.53+seat_delta)
+			var k := 0
+			for joint in ["upperleg01.","lowerleg01.","foot."]:
+				planted_legs[skeleton.find_bone(joint+side)]=Quaternion(Vector3.RIGHT,angles[k])
+				k+=1
+		plant_seated_feet()
+		var transforms: Array[Transform3D]=[]
+		for i in pants.skin.get_bind_count():
+			var bone := skeleton.find_bone(pants.skin.get_bind_name(i))
+			transforms.append(skeleton.get_bone_global_pose(bone)*pants.skin.get_bind_pose(i))
+		var lowest := INF
+		for i in samples:
+			var point := Vector3.ZERO
+			for k in 4:
+				var at := i*4+k
+				point+=(transforms[indices[at]]*vertices[i])*weights[at]
+			if absf(point.x)<.25 and absf(point.z+seat_forward)<lerpf(.18,.25,higher): lowest=minf(lowest,point.y)
+		if not is_finite(lowest): break
+		var error := height-.002-(lowest+seated_offset.y+seat_delta)
+		if absf(error)<.0005 or step==6:
+			if seat_forward>0:
+				# A high cushion can support the hips while its front edge cuts into
+				# the sloping thigh. Find where the posed trouser clears that edge.
+				var backmost := INF
+				for i in vertices.size():
+					var point := Vector3.ZERO
+					for k in 4:
+						var at := i*4+k
+						point+=(transforms[indices[at]]*vertices[i])*weights[at]
+					var y := point.y+seated_offset.y+seat_delta
+					if y<height-.002 and y>height-.15 and absf(point.x)<.29:
+						backmost=minf(backmost,point.z)
+				if is_finite(backmost):
+					seat_forward=maxf(seat_forward,clampf(front_edge-backmost,0,front_edge))
+			break
+		seat_delta+=error
+
+func plant_seated_feet() -> void:
+	for id in planted_legs: skeleton.set_bone_pose_rotation(id,planted_legs[id])
+
+func seated_leg_angles(side: String,hip_height: float=.53) -> Vector3:
 	var hip := skeleton.get_bone_global_rest(skeleton.find_bone("upperleg01."+side)).origin
 	var knee := skeleton.get_bone_global_rest(skeleton.find_bone("lowerleg01."+side)).origin
 	var ankle := skeleton.get_bone_global_rest(skeleton.find_bone("foot."+side)).origin
 	var upper := Vector2(knee.y-hip.y,knee.z-hip.z)
 	var lower := Vector2(ankle.y-knee.y,ankle.z-knee.z)
-	return solve_leg(upper,lower,0.53-ankle.y,upper.length())
+	var drop := hip_height-ankle.y
+	var reach := upper.length()+lower.length()-.002
+	var stride := minf(upper.length(),sqrt(maxf(0,reach*reach-drop*drop)))
+	return solve_leg(upper,lower,drop,stride)
 
 func solve_leg(upper: Vector2,lower: Vector2,depth: float,forward: float) -> Vector3:
 	var upper_length := upper.length()

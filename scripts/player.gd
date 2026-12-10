@@ -36,6 +36,10 @@ var hp := 100
 var protection := 0.0
 var dead := 0.0
 var seated := false
+var cushion_front := .275
+var desk_keyboard: OfficeProp
+var fitted_seat: Node3D
+var fitting_active := false
 var seat_body: PhysicsBody3D
 var body_shape: CollisionShape3D
 
@@ -149,9 +153,11 @@ func _physics_process(delta: float) -> void:
 		var session: Dictionary=game.interviews.sessions[game.interviews.active_firm()]
 		speaker=game.npc_for_role(InterviewFlow.HOSTS[session.action])
 	visual.set_attention(speaker.visual.face_position() if is_instance_valid(speaker) else Vector3.ZERO,is_instance_valid(speaker) and dead<=0)
-	visual.position=visual.position.move_toward(visual.seated_offset if seated else Vector3.ZERO,delta*2)
+	update_seat_fit()
+	var seat_target := visual.seated_offset+Vector3.UP*visual.seat_delta+visual.basis*Vector3.FORWARD*visual.seat_forward
+	visual.position=visual.position.move_toward(seat_target if seated else Vector3.ZERO,delta*2)
 	body_shape.shape.height=1.3 if seated else 1.75
-	body_shape.position.y=0.68 if seated else 0.88
+	body_shape.position.y=body_shape.shape.height*.5 if seated else 0.88
 	sync_held()
 	update_strike()
 	if dead > 0:
@@ -324,7 +330,34 @@ func pick(prop: OfficeProp) -> void:
 	sync_held()
 	game.queue_save()
 
+func type_at_keyboard() -> void:
+	if not seated or visual.current!="work" or not is_instance_valid(desk_keyboard): return
+	if not desk_keyboard.visible or desk_keyboard.position.distance_to(global_position+Vector3.UP*.8)>.8: return
+	# Lean from the lower trunk to reach the physical keyboard with bent elbows.
+	var sk := visual.skeleton
+	sk.set_bone_pose_rotation(sk.find_bone("spine03"),Quaternion(Vector3.RIGHT,.075))
+	sk.set_bone_pose_rotation(sk.find_bone("spine02"),Quaternion(Vector3.RIGHT,.04))
+	for side in ["L","R"]:
+		var left: bool=side=="L"
+		var phase := visual.animation.current_animation_position*TAU*2+(.0 if left else PI)
+		var palm := Transform3D(Basis(Vector3.LEFT,Vector3.FORWARD,Vector3.DOWN),Vector3(-.135 if left else .135,.044+.004*sin(phase),.008))
+		visual.contacts.reach(side,desk_keyboard.global_transform*palm)
+		visual.contacts.fingers(side,.16+.05*sin(phase))
+
+func rest_hands_on_lap() -> void:
+	if not seated or visual.current!="sit" or game.in_vehicle(): return
+	for side in ["L","R"]:
+		var sk := visual.skeleton
+		var hip := sk.get_bone_global_pose(sk.find_bone("upperleg01."+side)).origin
+		var knee := sk.get_bone_global_pose(sk.find_bone("lowerleg01."+side)).origin
+		var palm := hip.lerp(knee,.59)+Vector3(0,.095,0)
+		var frame := Basis(Vector3.RIGHT,Vector3.BACK,Vector3.DOWN)
+		visual.contacts.reach(side,sk.global_transform*Transform3D(frame,palm))
+		visual.contacts.fingers(side,.12)
+
 func sync_held() -> void:
+	type_at_keyboard()
+	rest_hands_on_lap()
 	if game.meals: game.meals.scene.apply(self)
 	if game.driving and game.driving.active and not game.driving.active.boarding: game.driving.active.pose_driver(visual)
 	if swing>0 and visual.current==strike_style and dead<=0 and strike_style!="kick":
@@ -448,6 +481,58 @@ func respawn() -> void:
 	visual.rotation.z = 0
 	game.say("已在附近复活 · 5 秒保护 · 装备与世界后果保留")
 
+# Sample visible upholstery under both sit bones once on entry. Benches batch their
+# slats into the streetscape, so their matching seat collider supplies the surface.
+func support_height(support: Node3D) -> float:
+	cushion_front=.275
+	if not support:
+		for furnishing: Node3D in get_tree().get_nodes_in_group("seat_upholstery"):
+			if furnishing.global_position.distance_to(global_position)<.15:
+				support=furnishing
+				break
+	var height := -INF
+	for dx in [-.08,.08]:
+		var origin := global_position+Basis(Vector3.UP,yaw)*Vector3(dx,.67,0)
+		var ray := PhysicsRayQueryParameters3D.create(origin,origin+Vector3.DOWN*.42,3,[get_rid()])
+		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+		if not hit.is_empty() and (support==null or hit.collider==support):
+			height=maxf(height,hit.position.y-global_position.y)
+		if not support: continue
+		for part: MeshInstance3D in support.find_children("*","MeshInstance3D",true,false):
+			if part.skin or not part.mesh or not part.is_visible_in_tree(): continue
+			var local := part.to_local(origin)
+			var dir := part.global_basis.inverse()*Vector3.DOWN
+			if not part.get_aabb().intersects_segment(local,local+dir*.42): continue
+			var bounds := part.get_aabb()
+			if part.mesh is BoxMesh and bounds.size.x>.5 and bounds.size.z>.4 and bounds.size.y<.18:
+				var forward := Vector3.FORWARD.rotated(Vector3.UP,yaw)
+				var edge := 0.
+				for corner in 8:
+					edge=maxf(edge,(part.to_global(bounds.get_endpoint(corner))-global_position).dot(forward))
+				cushion_front=clampf(edge,.16,.38)
+			var faces := part.mesh.get_faces()
+			for i in range(0,faces.size(),3):
+				var point: Variant=Geometry3D.ray_intersects_triangle(local,dir,faces[i],faces[i+1],faces[i+2])
+				if point!=null:
+					var y: float=part.to_global(point).y-global_position.y
+					if y>=.25 and y<=.67: height=maxf(height,y)
+	return height if is_finite(height) else .40
+
+func update_seat_fit() -> void:
+	var support: Node3D=seat_body
+	if game.driving.active: support=game.driving.active
+	elif game.transit.riding: support=game.transit.bus
+	if seated==fitting_active and (not seated or support==fitted_seat): return
+	fitted_seat=support if seated else null
+	fitting_active=seated
+	desk_keyboard=null
+	if fitted_seat is OfficeProp and fitted_seat.stable_id.ends_with("_seat"):
+		var id: String=fitted_seat.stable_id.trim_suffix("_seat")+"_keyboard"
+		for prop in game.props:
+			if prop.stable_id==id: desk_keyboard=prop; break
+	var height := support_height(support) if seated else 0.
+	visual.fit_seat(height,cushion_front)
+
 func sit_at(point: Vector3,seat: PhysicsBody3D=null,facing: float=0) -> void:
 	store_held()
 	if seat_body: remove_collision_exception_with(seat_body)
@@ -458,6 +543,7 @@ func sit_at(point: Vector3,seat: PhysicsBody3D=null,facing: float=0) -> void:
 			seat_body=prop
 			add_collision_exception_with(prop)
 			break
+	fitting_active=false
 	position=point
 	velocity=Vector3.ZERO
 	yaw=facing

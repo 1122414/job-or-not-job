@@ -27,6 +27,12 @@ func run() -> void:
 			check(absf(foot.y-rest_y)<0.012,"新体型坐姿脚底保持原站立高度 "+outfit)
 			print("CAST_SEAT ",outfit," ankle_error_m=",absf(foot.y-rest_y))
 		v.queue_free()
+	for firm in ["a","b"]:
+		var point := OfficeRooms.point(game,firm,"interview_seat")
+		game.player.sit_at(point)
+		await physics_frame
+		check(absf(game.player.support_height(null)-.58)<.012,"实际面试椅可见座面 "+firm)
+		check(game.player.stand_up(),"面试椅可离座 "+firm)
 	var desk: WorkStation
 	for station in game.stations:
 		if station.stable_id=="desk_a": desk=station

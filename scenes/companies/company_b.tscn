@@ -3117,7 +3117,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.132, 0)
 material_override = SubResource("StandardMaterial3D_e3e5v")
 mesh = SubResource("BoxMesh_4liid")
 
-[node name="@Node3D@853" type="Node3D" parent="." unique_id=1846077876]
+[node name="@Node3D@853" type="Node3D" parent="." unique_id=1846077876 groups=["seat_upholstery"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -13.15)
 
 [node name="@MeshInstance3D@854" type="MeshInstance3D" parent="@Node3D@853" unique_id=1004613749]

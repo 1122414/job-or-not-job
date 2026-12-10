@@ -70,6 +70,7 @@ static func chair(parent: Node3D, pos: Vector3) -> void:
 	var group := Node3D.new()
 	parent.add_child(group)
 	group.position=pos
+	group.add_to_group("seat_upholstery",true)
 	var black := Color("20252a")
 	Shapes.box(group,Vector3(0.62,0.12,0.55),Vector3(0,0.52,0),black)
 	var back := Shapes.box(group,Vector3(0.6,0.46,0.09),Vector3(0,0.78,0.23),Color("30353a"))

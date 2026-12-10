@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dr02tm61cqwwi"
-path.s3tc="res://.godot/imported/protagonist_5.png-060063651a21f2d9d86e9bf9697e6bb3.s3tc.ctex"
+uid="uid://c6xslc61viyvi"
+path.s3tc="res://.godot/imported/protagonist_Cotton_ecru.png-33051e2ed92aa71c5f1995caadfb665f.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "6d41c36857fc300b6692779db805843c"
+"md5": "28aeabd5e1070e17095292845a2c632a"
 }
 
 [deps]
 
-source_file="res://assets/characters/cast/protagonist_5.png"
-dest_files=["res://.godot/imported/protagonist_5.png-060063651a21f2d9d86e9bf9697e6bb3.s3tc.ctex"]
+source_file="res://assets/characters/cast/protagonist_Cotton_ecru.png"
+dest_files=["res://.godot/imported/protagonist_Cotton_ecru.png-33051e2ed92aa71c5f1995caadfb665f.s3tc.ctex"]
 
 [params]
 
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=1

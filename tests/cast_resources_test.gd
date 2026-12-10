@@ -8,6 +8,7 @@ func _initialize() -> void:
 	for person in manifest.characters:
 		var path := "res://assets/characters/cast/"+str(person.id)+".glb"
 		check(FileAccess.get_sha256(path)==person.sha256,"Cast checksum: "+person.id)
+		check(FileAccess.get_file_as_bytes(path).size()==person.bytes,"Cast source bytes: "+person.id)
 		var model: Node=load(path).instantiate()
 		var textures := {}
 		var memory := 0
@@ -31,6 +32,8 @@ func _initialize() -> void:
 					var picture: Image=texture.get_image()
 					check(picture.is_compressed() and picture.has_mipmaps(),"Real compressed mip chain: "+texture.resource_path)
 					memory+=picture.get_data_size()
+		if person.id=="protagonist":
+			check(textures.size()==6 and model.find_children("*","Skeleton3D",true,false)[0].get_bone_count()==163,"Six imported maps and complete original rig")
 		check(memory<36*1024*1024,"Per-person texture budget 36 MiB: "+person.id)
 		model.free()
 	print("CAST_RESOURCES_TEST failures=",failures)

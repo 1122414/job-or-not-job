@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gv7db12x4wdp"
-path.s3tc="res://.godot/imported/protagonist_10.png-2b1a305845fe794d4e3dc4c4f0c96c0c.s3tc.ctex"
+uid="uid://phplqfgec8kt"
+path.s3tc="res://.godot/imported/protagonist_Charcoal_twill.png-25d1b1cb801b21989e919c242dbb7236.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "1b93ce1fc9dfa16177a6d61005cdb4fd"
+"md5": "82555654e0ecbc5c2499da1c1c3ba0dc"
 }
 
 [deps]
 
-source_file="res://assets/characters/cast/protagonist_10.png"
-dest_files=["res://.godot/imported/protagonist_10.png-2b1a305845fe794d4e3dc4c4f0c96c0c.s3tc.ctex"]
+source_file="res://assets/characters/cast/protagonist_Charcoal_twill.png"
+dest_files=["res://.godot/imported/protagonist_Charcoal_twill.png-25d1b1cb801b21989e919c242dbb7236.s3tc.ctex"]
 
 [params]
 
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=1

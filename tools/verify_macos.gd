@@ -22,6 +22,40 @@ func verify_authored(human: HumanVisual) -> bool:
 			return false
 	return true
 
+func verify_cast(human: HumanVisual) -> bool:
+	if human.cast_id.is_empty(): return true
+	if human.face_meshes.is_empty() or human.skeleton.find_bone("eye.L")<0 or human.skeleton.find_bone("eye.R")<0: return false
+	var lead := human.cast_id=="protagonist"
+	var mapped := {}
+	var bytes := 0
+	var lod_surfaces := 0
+	for mesh: MeshInstance3D in human.get_node("Model").find_children("*","MeshInstance3D",true,false):
+		if mesh.skin==null: continue
+		for surface in mesh.mesh.get_surface_count():
+			var mat := mesh.mesh.surface_get_material(surface) as StandardMaterial3D
+			if not mat: return false
+			if lead:
+				var surface_data := RenderingServer.mesh_get_surface(mesh.mesh.get_rid(),surface)
+				var previous: int=surface_data.index_count*(2 if surface_data.vertex_count<65536 else 4)
+				var levels: Array=surface_data.get("lods",[])
+				if levels.is_empty(): return false
+				for level in levels:
+					var size: int=level.index_data.size()
+					if size<=0 or size>=previous: return false
+					previous=size
+				lod_surfaces+=1
+			var required := not lead or mesh.name in [&"body",&"Oxford_reverse",&"Oxford_blue_grey",&"Cotton_ecru",&"Charcoal_twill"] or str(mesh.name).begins_with("Eyes")
+			if required and not mat.albedo_texture: return false
+			if mat.albedo_texture and not mapped.has(mat.albedo_texture):
+				var picture := mat.albedo_texture.get_image()
+				if not picture.is_compressed() or not picture.has_mipmaps(): return false
+				mapped[mat.albedo_texture]=true
+				bytes+=picture.get_data_size()
+	if lead:
+		print("PACKAGED_PROTAGONIST textures=",mapped.size()," lod_surfaces=",lod_surfaces," texture_bytes=",bytes," face_meshes=",human.face_meshes.size()," bones=",human.skeleton.get_bone_count())
+		return mapped.size()==6 and bytes<36*1024*1024 and human.skeleton.get_bone_count()==163
+	return true
+
 func run() -> void:
 	root.size=Vector2i(1280,800)
 	root.set_disable_input(true)
@@ -34,6 +68,10 @@ func run() -> void:
 		for node in scene.find_children("*","Node3D",true,false):
 			if node is HumanVisual:
 				if not verify_authored(node): quit(1); return
+				if "--verify-cast-resources" in OS.get_cmdline_user_args() and not verify_cast(node):
+					push_error("Packaged character resources: "+node.cast_id)
+					quit(1)
+					return
 				count+=1
 		if count==0: push_error("No packaged characters"); quit(1); return
 		print("PACKAGED_AUTHORED_MOTION humans=",count," clips_per_human=4")
@@ -298,19 +336,10 @@ func run() -> void:
 		if not verify_authored(human):
 			quit(1)
 			return
-		if not human.cast_id.is_empty():
-			if human.face_meshes.is_empty() or human.skeleton.find_bone("eye.L")<0 or human.skeleton.find_bone("eye.R")<0:
-				push_error("Packaged cast facial resources missing")
-				quit(1)
-				return
-			for mesh in human.find_children("*","MeshInstance3D",true,false):
-				if mesh.skin==null: continue
-				for surface in range(mesh.mesh.get_surface_count()):
-					var material: StandardMaterial3D=mesh.mesh.surface_get_material(surface)
-					if material==null or material.albedo_texture==null or not material.albedo_texture.get_image().is_compressed():
-						push_error("Packaged cast texture compression missing")
-						quit(1)
-						return
+		if not verify_cast(human):
+			push_error("Packaged cast facial or texture resources missing: "+human.cast_id)
+			quit(1)
+			return
 	if game.player.visual.cast_id!="protagonist" or game.npc_for_role("a_hr").visual.cast_id!="lin_lan" or game.npc_for_role("b_hr").visual.cast_id!="a_cheng":
 		push_error("Packaged cast identities missing")
 		quit(1)

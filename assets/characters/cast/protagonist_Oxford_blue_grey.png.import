@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://n1jqcoflh8i0"
-path.s3tc="res://.godot/imported/protagonist_4.png-409138c0c68e4f9a10bb379b225b0ab9.s3tc.ctex"
+uid="uid://br7ugrwhintua"
+path.s3tc="res://.godot/imported/protagonist_Oxford_blue_grey.png-c73841842388362e20487e5245a2d197.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "0b58813c388422d0b3af4e238f520f1e"
+"md5": "e7fa78983d18f3dca5f5d1ea48208db7"
 }
 
 [deps]
 
-source_file="res://assets/characters/cast/protagonist_4.png"
-dest_files=["res://.godot/imported/protagonist_4.png-409138c0c68e4f9a10bb379b225b0ab9.s3tc.ctex"]
+source_file="res://assets/characters/cast/protagonist_Oxford_blue_grey.png"
+dest_files=["res://.godot/imported/protagonist_Oxford_blue_grey.png-c73841842388362e20487e5245a2d197.s3tc.ctex"]
 
 [params]
 
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=1

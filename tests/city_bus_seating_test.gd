@@ -58,10 +58,14 @@ func inspect(human: HumanVisual,seat: Vector3) -> Dictionary:
 	return {"vertices":vertices,"seat_triangles":cushions.size()+backs.size(),"penetration_m":penetration,"support_gap_m":support_gap,"worst_point":SaveGame.vector(worst),"worst_mesh":worst_mesh}
 
 func run() -> void:
-	for outfit in ["casual","office","office_female"]:
-		var human := HumanVisual.new();human.outfit=outfit;root.add_child(human)
+	for outfit in ["casual","office","office_female","protagonist"]:
+		var human := HumanVisual.new()
+		if outfit=="protagonist": human.cast_id=outfit
+		else: human.outfit=outfit
+		root.add_child(human)
 		var seat := CityPassengers.SEATS[0]
-		human.position=seat+human.seated_offset
+		human.fit_seat(.79-seat.y)
+		human.position=seat+human.seated_offset+Vector3.UP*human.seat_delta
 		results[outfit]=[]
 		for phase in [0.0,.4,2.0,3.8]:
 			human.animation.stop();human.animation.play("sit",0)

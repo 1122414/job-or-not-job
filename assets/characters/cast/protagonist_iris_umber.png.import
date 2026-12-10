@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjijpb5yrbm7u"
-path.s3tc="res://.godot/imported/protagonist_8.png-33747a65f1220c7af6eaf8308035849b.s3tc.ctex"
+uid="uid://cq65m804vmaa8"
+path.s3tc="res://.godot/imported/protagonist_iris_umber.png-ce991944b2995d24eacae703ca476abe.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "232913c8e0adfce4c0f5550203aaf54f"
+"md5": "d5db82c0cbce03ad0a3a524ed82a7b9b"
 }
 
 [deps]
 
-source_file="res://assets/characters/cast/protagonist_8.png"
-dest_files=["res://.godot/imported/protagonist_8.png-33747a65f1220c7af6eaf8308035849b.s3tc.ctex"]
+source_file="res://assets/characters/cast/protagonist_iris_umber.png"
+dest_files=["res://.godot/imported/protagonist_iris_umber.png-ce991944b2995d24eacae703ca476abe.s3tc.ctex"]
 
 [params]
 
@@ -40,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=1
