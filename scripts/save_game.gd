@@ -32,6 +32,7 @@ static func snapshot(game: Node3D) -> Dictionary:
 	data.city_response=game.response.snapshot()
 	data.city_commons=game.commons.snapshot()
 	data.city_home=game.home.snapshot()
+	data.interface_review=game.interface_review.data.duplicate(true)
 	data.friend_handover=game.friend_handover.data.duplicate(true)
 	data.work_handover=game.handover.data.duplicate(true)
 	data.city_meals=game.meals.snapshot()
@@ -211,7 +212,11 @@ static func valid(data: Variant, game: Node3D) -> bool:
 		if not InternshipArc.valid(data.autumn_story.get("placement"),data.autumn_story,c,int(p.minute),data.recruitment.promises): return false
 	if data.version>=26 and (data.version>=30 or data.autumn_story.has("response")):
 		if not DepartureResponse.valid(data.autumn_story.get("response"),data): return false
-	if data.version>=31 and not FriendHandover.valid(data.get("friend_handover"),data): return false
+	if data.version>=31:
+		if not game.city_life.photo.valid(data.city_life.get("freight_photo",{}),data): return false
+		if not CityLife.Portfolio.valid(c.facts): return false
+		if not FriendHandover.valid(data.get("friend_handover"),data): return false
+		if not game.interface_review.valid(data.get("interface_review",{}),data): return false
 	var occupied := {}
 	for id in data.npcs:
 		var entry: Dictionary=data.npcs[id]
@@ -363,6 +368,7 @@ static func restore(game: Node3D, data: Dictionary) -> bool:
 			game.recruitment.scenes.erase(firm)
 	if data.version<11: game.recruitment.migrate()
 	game.projects.migrate()
+	game.interface_review.data=data.get("interface_review",{}).duplicate(true) if data.version>=31 else {}
 	game.friend_handover.data=data.get("friend_handover",{}).duplicate(true) if data.version>=31 else {}
 	if not game.friend_handover.data.is_empty(): game.friend_handover.data.read=game.friend_handover.data.read.map(func(value): return int(value))
 	game.handover.restore(data.get("work_handover",{}) if data.version>=24 else {},data.version<24)

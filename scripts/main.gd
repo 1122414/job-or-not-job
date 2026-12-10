@@ -25,6 +25,7 @@ var social := SocialLife.new()
 var onboarding := Onboarding.new()
 var recruitment := RecruitmentFlow.new()
 var projects := WorkProjects.new()
+var interface_review := preload("res://scripts/interface_review.gd").new()
 var handover := WorkHandover.new()
 var friend_handover := FriendHandover.new()
 var promises := WorkPromises.new()
@@ -501,6 +502,7 @@ func interact(target_override: Node3D=null) -> void:
 			conversation=onboarding.service_options(target,conversation)
 		conversation=story.decorate(target,conversation)
 		conversation=friend_handover.decorate(target,conversation)
+		interface_review.offer(self,target,conversation)
 		journal_open=false
 
 func choose(index: int) -> void:
@@ -532,6 +534,7 @@ func choose(index: int) -> void:
 		panels.show_page("messages")
 		return
 	if recruitment.handle(action): return
+	if action.begins_with("interface_"): interface_review.handle(self,action); return
 	if friend_handover.handle(action): return
 	if handover.handle(action): return
 	if promises.handle(action,speaker): return

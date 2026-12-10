@@ -225,9 +225,13 @@ func talk(person: CityResident) -> void:
 		elif game.commons.meeting_window(person.stable_id):
 			game.conversation.text+="\n"+game.commons.goal_status(person.stable_id)+"要赴约，可以先暂停一起走访。"
 	else: game.commons.goal_options(person)
+	game.city_life.photo.offer(game,person)
+	if CityLife.Portfolio.can_give(game,person): game.conversation.choices.append(["把复印装框的老照片送还梁伯","resident_give_photo"])
 	game.queue_save()
 
 func answer(person: CityResident,action: String) -> void:
+	if action.begins_with("photo_"): game.city_life.photo.handle(game,person,action); return
+	if action=="resident_give_photo": CityLife.Portfolio.give(game,person); return
 	if action.begins_with("neighbor_"): game.commons.goal_answer(person,action); return
 	if action.begins_with("commons_"): game.commons.answer(person,action); return
 	if action.begins_with("response_"): game.response.answer(person,action); return

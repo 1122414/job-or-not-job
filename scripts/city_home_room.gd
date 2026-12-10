@@ -107,6 +107,11 @@ func build_living() -> void:
 	postcard.rotation.y=-PI/2
 	furnishings.box(Vector3(2.3,1.2,.06),Vector3(.76,1.85,-6.81),"timber")
 	furnishings.box(Vector3(2.1,1.0,.025),Vector3(.76,1.85,-6.76),"paper")
+	# The writing desk shares the memory board and moves with the rented room.
+	furnishings.solid(Vector3(1.55,.07,.62),Vector3(.76,.76,-6.41),"timber")
+	for x in [.10,1.42]:
+		for z in [-6.65,-6.18]: furnishings.box(Vector3(.06,.73,.06),Vector3(x,.37,z),"metal")
+	furnishings.box(Vector3(.30,.025,.22),Vector3(.48,.81,-6.39),"paper")
 	memory=label("",Vector3(.76,1.85,-6.73),.003,0)
 	memory.width=630;memory.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	memory.modulate=Color("3d504b")

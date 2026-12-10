@@ -22,6 +22,10 @@ func _hotspots() -> Array:
 		list.append({"id":"stop:"+stop.id,"label":stop.title.split(" · ")[0],"pos":point(stop.point)})
 	for id in CityLife.STREET_PLACES:
 		list.append({"id":id,"label":game.city_life.street_label(id),"pos":point(game.city_life.street_target(id).position)})
+	if game.city_life.photo.destination(game.payroll.minute)==game.city_life.photo.WEST:
+		var west: String=game.city_life.photo.WEST
+		var anchor := point(game.city_life.street_target(west).position)
+		list.append({"id":west,"label":"旧照 · 海风步道","pos":anchor,"anchor":anchor})
 	for id in CityCommons.NEIGHBOR_GOALS:
 		if game.city_life.appointment_pending(id):
 			var anchor := point(game.city_life.street_target(id).position)
@@ -33,7 +37,7 @@ func label_rect(id: String) -> Rect2:
 	var row: int=["meal_counter","garden_board","talent_desk"].find(id)
 	var left := false
 	if row<0:
-		row=["resident_liang_bo","resident_chen_yu"].find(id)
+		row=["resident_liang_bo","resident_chen_yu","photo_waterfront"].find(id)
 		if row<0: return Rect2()
 		left=true
 	var width := minf(158.0,size.x*.25)

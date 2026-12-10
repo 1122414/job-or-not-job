@@ -1,6 +1,7 @@
 class_name WorkProjects
 extends RefCounted
 var game: Node3D
+var terminal: WorkStation
 var document := 0
 var feedback := "选择左侧资料阅读，再配置工作成果。"
 const A_DOCS := [
@@ -103,6 +104,7 @@ func open(station: WorkStation) -> void:
 		game.office.open_desk(station)
 	if not game.onboarding.account_ready(): game.say("账号所属组织仍是候选人，请联系前台核对已完成的工单。"); return
 	if firm=="a" and not game.career.facts.has("data"): game.say("桌面还没有工作资料。先听周工交代，再从资料柜取得文件。"); return
+	terminal=station
 	var current := state(firm)
 	document=0
 	feedback="先读材料，再选择依据和运行方式。" if firm=="a" else "对照请求、交接内容和原始截止时间，决定发送或协商。"

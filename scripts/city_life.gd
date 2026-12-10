@@ -4,7 +4,7 @@ extends Node3D
 const POINTS := {
 	"notice":["书屋公告 · 街区记忆分享",Vector3(-49,0,40.5)],
 	"screen":["影像播放台",Vector3(-47.5,0,28)],
-	"paper":["纸本图画阅览台",Vector3(-56,0,29)],
+	"paper":["纸本图画阅览台 · 便民柜台",Vector3(-56,0,29)],
 	"garden":["社区花园 · 展示架",Vector3(38,0,53)]
 }
 const METHODS := {"screen":"本地投影","paper":"纸本共读","garden":"花园展览"}
@@ -18,6 +18,7 @@ var game: Node3D
 var points: Array[CityActivityPoint]=[]
 var room: CityBookshop
 var garden_board: Label3D
+var freight_caption: Label3D
 var garden_art: Node3D
 var garden_pictures: Array[Sprite3D]=[]
 var method := ""
@@ -32,6 +33,8 @@ var guide := ""
 var joined := false
 var walk: CityStoryWalk
 var performance: CitySharePerformance
+const Portfolio := preload("res://scripts/home_portfolio.gd")
+var photo := preload("res://scripts/freight_photo.gd").new()
 var shift := preload("res://scripts/bookshop_shift.gd").new()
 var posted_shift_day := -2
 var reading_page := -1
@@ -53,6 +56,7 @@ func street_label(id: String) -> String:
 	if CityCommons.NEIGHBOR_GOALS.has(id):
 		var appointment: Dictionary=CityCommons.NEIGHBOR_GOALS[id]
 		return appointment.name+" · "+appointment.place
+	if id==photo.WEST: return "海风步道 · 旧照寻访"
 	return STREET_PLACES.get(id,"")
 
 func appointment_pending(id: String) -> bool:
@@ -66,6 +70,10 @@ func _ready() -> void:
 		mark.position=CityPopulation.POINTS[CityCommons.NEIGHBOR_GOALS[id].node]
 		meeting_marks[id]=mark
 		add_child(mark)
+	var shore := Marker3D.new()
+	shore.position=CityPopulation.POINTS.sea_west
+	meeting_marks[photo.WEST]=shore
+	add_child(shore)
 	room=game.get_node("ConnectedDistrict/CommunityBookshop")
 	for id in POINTS:
 		var point := CityActivityPoint.new()
@@ -85,6 +93,11 @@ func _ready() -> void:
 	garden_board.outline_size=0
 	garden_board.width=700
 	garden_board.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	freight_caption=Shapes.label(garden_art,"",Vector3(0,.65,.12),32)
+	freight_caption.billboard=BaseMaterial3D.BILLBOARD_DISABLED
+	freight_caption.pixel_size=.004
+	freight_caption.outline_size=4
+	freight_caption.visible=false
 	for i in range(3): garden_pictures.append(CityBookshop.picture(garden_art,CityBookshop.IMAGES[i],Vector3((i-1)*.95,1.45,.09),.0011))
 	walk=CityStoryWalk.new()
 	walk.game=game
@@ -113,6 +126,7 @@ func venue_goal(person: CityResident) -> String:
 func redirect(person: CityResident) -> void:
 	if walk and walk.redirect(person): return
 	if game.commons and game.commons.redirect_meeting(person): return
+	if photo.redirect(person,game.payroll.minute): return
 	if not person.available() or person.fear>0 or person.crossing!="" or game.speaker==person: return
 	var target := venue_goal(person)
 	if not is_open() and (person.destination in INDOOR or person.destination in PAPER or person.destination in ["bookshop_entry","bookshop_room"]): target="bookshop"
@@ -146,6 +160,7 @@ func player_at_event() -> bool:
 	return position.x> -58.25 and position.x< -45.75 and position.z>25.75 and position.z<38.25 and absf(position.y)<2
 
 func _physics_process(delta: float) -> void:
+	if photo.data.is_empty() and game.player.position.distance_to(point_for("notice").position)<9: photo.visit(game)
 	if reading_from>=0:
 		reading_turn=minf(1,reading_turn+delta/.8)
 		if reading_turn>=1: reading_from=-1
@@ -198,6 +213,12 @@ func sync_scene() -> void:
 		if method=="garden": garden_board.text=line.replace("：","\n")
 		else: room.screen.text=line.replace("：","\n")
 
+	var edition := photo.edition(game.payroll.minute)
+	freight_caption.visible=edition!=""
+	if freight_caption.visible:
+		freight_caption.text="旧货场码头 · 1998 年秋 / 林师傅摄" if edition=="verified" else "旧货场码头 · 九十年代末 / 街坊口述"
+	if guide==photo.WEST and photo.destination(game.payroll.minute)!=photo.WEST: guide=""
+
 func status_text() -> String:
 	if result!="": return "街区记忆分享已完成 · "+METHODS[result]+"。"+(walk.status_text() if walk else "可回访书屋。")
 	if not is_open(): return "书屋已闭馆（09:00—20:00）；准备进度保留，可明天继续。"
@@ -211,6 +232,7 @@ func open_point(point: CityActivityPoint) -> void:
 	if point.stable_id=="walk" or point.stable_id=="notice" and result!="":
 		walk.open_board(point)
 		shift.offer(game,point)
+		photo.offer(game,point)
 		return
 	game.close_interaction()
 	game.speaker=point
@@ -224,12 +246,17 @@ func open_point(point: CityActivityPoint) -> void:
 			text+="\n检查结果：网络播放器不可用，设备内保留了本地图册。" if checked else "\n先检查播放台，确认还有什么可以用。"
 			choices.append(["启用本地图册" if checked else "检查播放台","city_prepare" if checked else "city_check"])
 		elif not prepared: choices.append(["展开图画，邀请邻居共读" if method=="paper" else "展开展板，通知居民到花园","city_prepare"])
-	if point.stable_id=="paper" and is_open(): choices.append(["翻看街区手绘图册","city_read"])
+	if point.stable_id=="paper" and is_open():
+		choices.append(["翻看街区手绘图册","city_read"])
+		choices.append(["便民柜台 · 资料夹与照片装框","home_shop"])
 	choices.append(["先去做别的","city_leave"])
 	game.conversation={"text":text,"choices":choices}
 	shift.offer(game,point)
+	photo.offer(game,point)
 
 func answer(point: CityActivityPoint,action: String) -> void:
+	if action.begins_with("photo_"): photo.handle(game,point,action); return
+	if action in ["home_shop",Portfolio.FOLDER,Portfolio.FRAME]: Portfolio.shop(game,action); return
 	if action.begins_with("shift_"): shift.handle(game,point,action); return
 	if action.begins_with("walk_"): walk.answer(point,action); return
 	if action=="city_leave": game.close_interaction(); return
@@ -278,13 +305,13 @@ func share(npc: OfficeNPC) -> void:
 	game.conversation={"text":npc.title.split(" · ")[0]+("：原来不用一直等设备修好，也能把人聚到一起。下班以后有这样的地方挺好。" if first else "：上次书屋的事我记得。下次有新图画再和我说。"),"choices":[["回头再聊","people_continue"],["回到工作话题","people_work"]]}
 
 func snapshot() -> Dictionary:
-	return {"schema":1,"shift":shift.data.duplicate(),"method":method,"checked":checked,"prepared":prepared,"elapsed":elapsed,"result":result,"participants":participants.duplicate(),"guide":guide,"joined":joined}
+	return {"schema":1,"freight_photo":photo.data.duplicate(),"shift":shift.data.duplicate(),"method":method,"checked":checked,"prepared":prepared,"elapsed":elapsed,"result":result,"participants":participants.duplicate(),"guide":guide,"joined":joined}
 
 func valid(data: Variant) -> bool:
 	if not data is Dictionary or data.get("schema")!=1: return false
 	if not data.get("method") in ["","screen","paper","garden"] or not data.get("result") in ["","screen","paper","garden"]: return false
 	var destination: Variant=data.get("guide")
-	if not destination in ["","notice","screen","paper","garden"] and not STREET_PLACES.has(destination) and not CityCommons.NEIGHBOR_GOALS.has(destination): return false
+	if not destination in ["","notice","screen","paper","garden",photo.WEST] and not STREET_PLACES.has(destination) and not CityCommons.NEIGHBOR_GOALS.has(destination): return false
 	for key in ["checked","prepared","joined"]:
 		if not data.get(key) is bool: return false
 	if not CityPopulation.number(data.get("elapsed"),0,18) or not data.get("participants") is Array or data.participants.size()>AUDIENCE.size(): return false
@@ -302,6 +329,7 @@ func valid(data: Variant) -> bool:
 	return (data.result=="" and data.elapsed<18) or (data.result==data.method and data.result!="" and data.elapsed==18 and data.prepared)
 
 func restore(data: Dictionary) -> void:
+	photo.data=data.get("freight_photo",{}).duplicate()
 	shift.data=data.get("shift",{}).duplicate()
 	if game.career.facts.get("epilogue_bookshop",false): shift.enroll(game.payroll.minute)
 	reading_page=-1

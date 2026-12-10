@@ -104,3 +104,5 @@
 2026-12-09 Wave 6 复用[人物比例与运动支撑](patterns/character-proportion-adaptation.md)，新增同名舌骨导入差异、掌心回退与软椅可见座面采样的候选验证。
 
 2026-12-10 Wave 7 更新[人物比例与运动支撑](patterns/character-proportion-adaptation.md)，记录坐姿胶囊下沉、椅沿小腿接触及正式键盘 IK 后复验衣层的方法。
+
+2026-12-10 OW-11 在[存档扩充](patterns/save-content-expansion.md)补记朋友线与员工线同一案件的回执校验。两条线的实际入口、磁盘往返、跨分支与假签发人拒绝已验证一次。

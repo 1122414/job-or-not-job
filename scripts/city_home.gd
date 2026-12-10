@@ -10,7 +10,7 @@ const POINTS := {
 	"home_light":["室内灯",Vector3(1.81,0,6.72)],
 	"home_curtain":["客厅窗帘",Vector3(4.55,0,6.6)],
 	"home_picture":["城市明信片",Vector3(6.5,0,1.0)],
-	"home_memory":["生活留痕",Vector3(.76,0,-6.5)]
+	"home_memory":["书桌 · 生活留痕",Vector3(.76,0,-6.5)]
 }
 var game: Node3D
 var room: CityHomeRoom
@@ -98,7 +98,7 @@ func open_point(point: CityHomePoint) -> void:
 		"home_picture":
 			game.conversation={"text":"给自己的住处换一张城市明信片。","choices":[["旧货运站","home_picture_0"],["街巷日常","home_picture_1"],["社区书屋","home_picture_2"],["保持现在这样","home_leave"]]}
 		"home_memory":
-			game.conversation={"text":"生活留痕\n"+memory_text(),"choices":[["收好，继续自己的安排","home_leave"]]}
+			CityLife.Portfolio.desk(game,false)
 
 func changed() -> void:
 	game.close_interaction();sync_scene();game.queue_save()
@@ -106,7 +106,9 @@ func changed() -> void:
 func answer(point: CityHomePoint,action: String) -> void:
 	if action=="home_leave": game.close_interaction();return
 	if not can_use(point): game.close_interaction();return
-	if point.stable_id=="home_bed" and action in ["home_morning","home_evening"]:
+	if point.stable_id=="home_memory" and action=="home_assemble" and not game.rental.required():
+		CityLife.Portfolio.desk(game,true)
+	elif point.stable_id=="home_bed" and action in ["home_morning","home_evening"]:
 		var target: int=game.rest_time("rest_morning" if action=="home_morning" else "rest_evening")
 		game.close_interaction()
 		game.rest_until(target)

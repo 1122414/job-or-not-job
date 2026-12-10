@@ -13,6 +13,7 @@ const INTERVIEW := [
 ]
 # Fact keys are permanent career receipts. Submission freezes only the explicitly selected items.
 const MATERIALS := {
+	"home_portfolio":{"label":"自编秋招作品集与交付回执","kind":"proof","question":"你在家整理的作品集里，目录如何对应每份交付回执？","finding":"自编作品集将具体交付和回执逐页对应，可按目录复核"},
 	"representative_4_evidence":{"label":"演示版本与验收回执","kind":"proof","question":"演示版本号和谁签收的回执如何对应？","finding":"版本可追溯到签收人"},
 	"representative_8_evidence":{"label":"两组确认分工的交接邮件","kind":"proof","question":"交接邮件里哪一组负责未关闭的问题？","finding":"两组职责有书面分工"},
 	"representative_12_evidence":{"label":"现场恢复前后的对照记录","kind":"proof","question":"如何用前后记录排除现场原有故障？","finding":"恢复前后有可对照的验证"},

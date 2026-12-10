@@ -213,6 +213,14 @@ func restore_focus(page: String,id: String,old_scroll: int) -> void:
 	else: back_button.grab_focus()
 
 func journal() -> void:
+	var photo=game.city_life.photo
+	var destination_id: String=photo.destination(game.payroll.minute)
+	if destination_id!="":
+		paragraph(photo.hint(game.payroll.minute),ACCENT)
+		action("freight-photo-guide","旧照寻访 · 街区指路",func(): CityMapView.navigate(game,destination_id))
+	if game.interface_review.eligible(game): paragraph(game.interface_review.status(game),ACCENT)
+	if game.career.facts.get("home_hard_folder",false) and not game.career.facts.get("home_portfolio",false):
+		paragraph("硬壳资料夹已备好。回住处书桌可以整理已有的交付回执。",ACCENT)
 	if game.rental.state().started: action("rental-open","找房对比 / 租金与押金记录",func(): game.panels.open_child("rental"))
 	if not game.city_life.shift.data.is_empty(): paragraph(game.city_life.shift.status(),ACCENT)
 	for id in game.commons.goals:
@@ -376,6 +384,14 @@ func computer() -> void:
 	var assigned: bool=firm=="b" and not game.handover.data.is_empty()
 	var docs: Array=WorkProjects.A_DOCS if firm=="a" else WorkProjects.B_DOCS
 	heading.text="演示工作台" if firm=="a" else "交接工作台"
+	if firm=="b" and game.interface_review.eligible(game):
+		paragraph(game.interface_review.status(game),ACCENT)
+		action("interface-review","打开第二单 · 跨组接口清单复核",func():
+			var terminal: WorkStation=game.projects.terminal
+			if is_instance_valid(terminal):
+				game.panels.show_page("")
+				game.interact(terminal)
+				if game.speaker==terminal: game.interface_review.handle(game,"interface_open"))
 	if firm=="a":
 		var selected: String=game.projects.active_case()
 		paragraph("切换演示案例练习 · 每份练习独立保存。演示台只交付案例 0 的正式成果。",MUTED)
