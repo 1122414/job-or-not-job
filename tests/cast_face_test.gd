@@ -5,10 +5,13 @@ func check(value: bool,message: String) -> void:
 	if not value: push_error(message); failures+=1
 func _initialize() -> void: call_deferred("run")
 func run() -> void:
-	for person in ["protagonist","lin_lan","a_cheng"]:
+	for person in HumanVisual.CAST_IDS:
 		var human := HumanVisual.new()
 		human.cast_id=person
 		root.add_child(human)
+		check(human.face_meshes.size()>0,"Imported facial surfaces: "+person)
+		for key in ["blink","brow_raise","brow_lower","mouth_open"]:
+			check(human.face_meshes.any(func(m): return m.find_blend_shape_by_name(key)>=0),"Accessible expression: "+person+"/"+key)
 		human.set_process(false)
 		human.animation.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		var other := HumanVisual.new()

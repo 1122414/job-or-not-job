@@ -363,7 +363,11 @@ def replace_vec(model, index, value):
     if "min" in a: a.update(min=flat.min(0).tolist(),max=flat.max(0).tolist())
 
 
-if __name__=="__main__":
+def bind(static, output, editable=False):
+    global bone, B, names, CHIN, FLOOR, CROWN, sleeve_region, hand_tree, hand_j, hand_w, cloth_tree, cloth_j, cloth_w, twist_prefixes
+    global hand_pos, cloth_pos, keys
+    OUT=output.parent
+    STATIC=static
     OUT.mkdir(exist_ok=True,parents=True)
     rig,model=Gltf(CAST),Gltf(STATIC)
     sk=rig.doc["skins"][0].copy()
@@ -432,8 +436,9 @@ if __name__=="__main__":
     model.doc["nodes"]=ns[:163]+nodes
     model.doc["skins"]=[sk]
     model.doc["scenes"]=[{"nodes":[sk["skeleton"]]+list(range(163,163+len(nodes)))}]
-    path=OUT/"protagonist_semi_stylized_rigged.glb"
+    path=output
     model.write(path)
+    if not editable: return model
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(path),bone_heuristic="BLENDER",guess_original_bind_pose=False)
     arm=next(o for o in bpy.context.scene.objects if o.type=="ARMATURE")
@@ -447,3 +452,7 @@ if __name__=="__main__":
               chin_source=CHIN,crown_source=CROWN,pngs=[im["name"] for im in model.doc["images"]])
     (OUT/"build.json").write_text(json.dumps(data,indent=2)+"\n")
     print("RIGGED_BUILD",data)
+
+
+if __name__=="__main__":
+    bind(STATIC, OUT/"protagonist_semi_stylized_rigged.glb", editable=True)

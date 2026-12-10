@@ -8,9 +8,9 @@ func run() -> void:
 	root.add_child(game)
 	await physics_frame
 	await physics_frame
-	for outfit in ["casual","office","office_female","protagonist","lin_lan","a_cheng"]:
+	for outfit in ["casual","office","office_female"]+HumanVisual.CAST_IDS:
 		var v := HumanVisual.new()
-		if outfit in ["protagonist","lin_lan","a_cheng"]: v.cast_id=outfit
+		if outfit in HumanVisual.CAST_IDS: v.cast_id=outfit
 		else: v.outfit=outfit
 		game.add_child(v)
 		v.animation.play("work")

@@ -355,6 +355,12 @@ func rest_hands_on_lap() -> void:
 		visual.contacts.reach(side,sk.global_transform*Transform3D(frame,palm))
 		visual.contacts.fingers(side,.12)
 
+# The stylized thenar pad stands proud of the skeleton's metacarpal plane.
+# Tilt the load-bearing surface toward the little finger on each mirrored hand.
+func carry_plane(side: String) -> Basis:
+	if swing>0 or not visual.is_stylized_cast(): return Basis.IDENTITY
+	return Basis(Vector3.UP,-.4 if side=="R" else .4)
+
 func sync_held() -> void:
 	type_at_keyboard()
 	rest_hands_on_lap()
@@ -389,16 +395,21 @@ func sync_held() -> void:
 	if not is_instance_valid(held): return
 	if swing<=0 and dead<=0:
 		var frame := Basis(Vector3.RIGHT,Vector3.FORWARD,Vector3.UP)
-		var target := visual.global_transform*Transform3D(frame,Vector3(0.20,visual.standing_height*0.64,-0.38))
+		var support := Vector3(.20,visual.standing_height*.64,-.38)
+		if visual.is_stylized_cast(): support=Vector3(.20,visual.standing_height*.71,-.39)
+		var target := visual.global_transform*Transform3D(frame*carry_plane("R").inverse(),support)
 		visual.contacts.reach("R",target)
 		visual.contacts.fingers("R",-0.3)
 	# Use the evaluated bone pose directly; BoneAttachment updates later in the
 	# frame and otherwise leaves the rigid prop one frame behind the hand.
-	held.global_transform=visual.contacts.palm("R")*held.in_palm()
+	var clearance := .006 if swing<=0 and visual.is_stylized_cast() else OfficeProp.HAND_CLEARANCE
+	var grip := held.in_palm()
+	grip.origin+=Vector3.BACK*(clearance-OfficeProp.HAND_CLEARANCE)
+	held.global_transform=visual.contacts.palm("R")*Transform3D(carry_plane("R"),Vector3.ZERO)*grip
 	if held.kind in ["keyboard","monitor"]:
 		var support := held.support_point()
 		support.x=-support.x
-		var target := Transform3D(held.global_basis*held.in_palm().basis.inverse(),held.to_global(support)-held.global_basis.y*OfficeProp.HAND_CLEARANCE)
+		var target := Transform3D(held.global_basis*grip.basis.inverse()*carry_plane("L").inverse(),held.to_global(support)-held.global_basis.y*clearance)
 		visual.contacts.reach("L",target)
 		visual.contacts.fingers("L",-0.3)
 
@@ -483,20 +494,20 @@ func respawn() -> void:
 
 # Sample visible upholstery under both sit bones once on entry. Benches batch their
 # slats into the streetscape, so their matching seat collider supplies the surface.
-func support_height(support: Node3D) -> float:
-	cushion_front=.275
+static func seat_surface(actor: CharacterBody3D,support: Node3D,facing: float) -> Vector2:
+	var front := .275
 	if not support:
-		for furnishing: Node3D in get_tree().get_nodes_in_group("seat_upholstery"):
-			if furnishing.global_position.distance_to(global_position)<.15:
+		for furnishing: Node3D in actor.get_tree().get_nodes_in_group("seat_upholstery"):
+			if furnishing.global_position.distance_to(actor.global_position)<.15:
 				support=furnishing
 				break
 	var height := -INF
 	for dx in [-.08,.08]:
-		var origin := global_position+Basis(Vector3.UP,yaw)*Vector3(dx,.67,0)
-		var ray := PhysicsRayQueryParameters3D.create(origin,origin+Vector3.DOWN*.42,3,[get_rid()])
-		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+		var origin := actor.global_position+Basis(Vector3.UP,facing)*Vector3(dx,.67,0)
+		var ray := PhysicsRayQueryParameters3D.create(origin,origin+Vector3.DOWN*.42,3,[actor.get_rid()])
+		var hit := actor.get_world_3d().direct_space_state.intersect_ray(ray)
 		if not hit.is_empty() and (support==null or hit.collider==support):
-			height=maxf(height,hit.position.y-global_position.y)
+			height=maxf(height,hit.position.y-actor.global_position.y)
 		if not support: continue
 		for part: MeshInstance3D in support.find_children("*","MeshInstance3D",true,false):
 			if part.skin or not part.mesh or not part.is_visible_in_tree(): continue
@@ -505,18 +516,23 @@ func support_height(support: Node3D) -> float:
 			if not part.get_aabb().intersects_segment(local,local+dir*.42): continue
 			var bounds := part.get_aabb()
 			if part.mesh is BoxMesh and bounds.size.x>.5 and bounds.size.z>.4 and bounds.size.y<.18:
-				var forward := Vector3.FORWARD.rotated(Vector3.UP,yaw)
+				var forward := Vector3.FORWARD.rotated(Vector3.UP,facing)
 				var edge := 0.
 				for corner in 8:
-					edge=maxf(edge,(part.to_global(bounds.get_endpoint(corner))-global_position).dot(forward))
-				cushion_front=clampf(edge,.16,.38)
+					edge=maxf(edge,(part.to_global(bounds.get_endpoint(corner))-actor.global_position).dot(forward))
+				front=clampf(edge,.16,.38)
 			var faces := part.mesh.get_faces()
 			for i in range(0,faces.size(),3):
 				var point: Variant=Geometry3D.ray_intersects_triangle(local,dir,faces[i],faces[i+1],faces[i+2])
 				if point!=null:
-					var y: float=part.to_global(point).y-global_position.y
+					var y: float=part.to_global(point).y-actor.global_position.y
 					if y>=.25 and y<=.67: height=maxf(height,y)
-	return height if is_finite(height) else .40
+	return Vector2(height if is_finite(height) else .40,front)
+
+func support_height(support: Node3D) -> float:
+	var surface := seat_surface(self,support,yaw)
+	cushion_front=surface.y
+	return surface.x
 
 func update_seat_fit() -> void:
 	var support: Node3D=seat_body

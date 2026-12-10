@@ -76,6 +76,7 @@ func boundary_cases() -> void:
 	var replacement: OfficeNPC=game.npc_for_role("b_friend")
 	check(replacement!=null and replacement!=npc,"existing staffing supplies actual replacement")
 	if replacement:
+		check(replacement.visual.cast_id.is_empty(),"替岗同事保留自己形象，原阿乐身份不转移")
 		await frames(3000)
 		check(game.handover.data.phase=="delivered" and game.handover.data.sender==replacement.stable_id and npc.dead,"receipt names actual replacement, original stays dead")
 		check(SaveGame.valid(SaveGame.snapshot(game),game),"replacement receipt and death facts remain saveable")

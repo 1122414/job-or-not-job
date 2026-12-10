@@ -25,6 +25,8 @@ func run() -> void:
 	await walk(game,Vector3(14,0,5))
 	await walk(game,Vector3(14,0,0.5))
 	check(game.npcs.size()==10,"两家公司人物存在")
+	for pair in [["a_friend","xiao_xia"],["a_lead","zhou_gong"],["b_friend","a_le"]]:
+		check(game.npc_for_role(pair[0]).visual.cast_id==pair[1],"核心同事身份 "+pair[0])
 	check(game.player.visual.cast_id=="protagonist","主角使用新人物")
 	check(game.npc_for_role("a_hr").visual.cast_id=="lin_lan","林岚使用独立人物")
 	check(game.npc_for_role("b_hr").visual.cast_id=="a_cheng","阿诚使用独立人物")

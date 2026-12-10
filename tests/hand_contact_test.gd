@@ -56,7 +56,7 @@ func penetration(h: HumanVisual,prop: OfficeProp) -> float:
 	return worst
 
 func run() -> void:
-	for person in ["casual","office","office_female","protagonist","lin_lan","a_cheng"]:
+	for person in ["casual","office","office_female"]+HumanVisual.CAST_IDS:
 		var h := HumanVisual.new()
 		if person in ["casual","office","office_female"]: h.outfit=person
 		else: h.cast_id=person

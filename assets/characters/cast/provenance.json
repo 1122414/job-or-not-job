@@ -136,9 +136,130 @@
           1
         ]
       }
+    },
+    {
+      "id": "xiao_xia",
+      "sha256": "9b98a18274531869f478e9833e4c320e88846ca57cf839a30b38802aa30ba374",
+      "bytes": 3393240,
+      "bones": 163,
+      "triangles": 89264,
+      "materials": 22,
+      "expressions": [
+        "blink",
+        "brow_raise",
+        "brow_lower",
+        "mouth_open"
+      ],
+      "height_m": 1.74,
+      "textures": [
+        "complexion_apricot",
+        "iris_umber",
+        "Oxford_reverse",
+        "Oxford_blue_grey",
+        "Cotton_ecru",
+        "Charcoal_twill"
+      ],
+      "source": "Blender Studio Human Base Meshes v1.4.1 / Body Male - Stylized",
+      "license": "CC0-1.0",
+      "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "static_glb_sha256": "fb384e5d95ee2686aabd2f548fac2e40e5a828f26966f936ba8e8bdd84e09db0",
+      "rig_source": {
+        "path": "production/characters/cc0-2026-09-29/protagonist-weight-reference.bin",
+        "sha256": "70769757d0aa45eb3a0a9bb89e4acc34f45105025831d812ca4cda5ccdf96c48",
+        "derived_from": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832",
+        "description": "MakeHuman CC0 joint hierarchy, inverse binds and original skin/cloth weight fields"
+      },
+      "recipe_file": "production/characters/stylized-cast.json",
+      "recipe_id": "xiao_xia",
+      "build_scripts": [
+        "tools/build_stylized_cast.py",
+        "tools/build_stylized_protagonist.py",
+        "tools/build_rigged_protagonist.py"
+      ]
+    },
+    {
+      "id": "zhou_gong",
+      "sha256": "fbe9dbfe033a61d16638a1e95a04ea00e1b7eea8b8218260ba5a070d9ec21be5",
+      "bytes": 3466496,
+      "bones": 163,
+      "triangles": 90860,
+      "materials": 23,
+      "expressions": [
+        "blink",
+        "brow_raise",
+        "brow_lower",
+        "mouth_open"
+      ],
+      "height_m": 1.77,
+      "textures": [
+        "complexion_apricot",
+        "iris_umber",
+        "Oxford_reverse",
+        "Oxford_blue_grey",
+        "Cotton_ecru",
+        "Charcoal_twill"
+      ],
+      "source": "Blender Studio Human Base Meshes v1.4.1 / Body Male - Stylized",
+      "license": "CC0-1.0",
+      "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "static_glb_sha256": "b4ca5b3ea11291b980999bbe8de6d3ccb95a3d5390cef666fcb6a3d293e9b051",
+      "rig_source": {
+        "path": "production/characters/cc0-2026-09-29/protagonist-weight-reference.bin",
+        "sha256": "70769757d0aa45eb3a0a9bb89e4acc34f45105025831d812ca4cda5ccdf96c48",
+        "derived_from": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832",
+        "description": "MakeHuman CC0 joint hierarchy, inverse binds and original skin/cloth weight fields"
+      },
+      "recipe_file": "production/characters/stylized-cast.json",
+      "recipe_id": "zhou_gong",
+      "build_scripts": [
+        "tools/build_stylized_cast.py",
+        "tools/build_stylized_protagonist.py",
+        "tools/build_rigged_protagonist.py"
+      ]
+    },
+    {
+      "id": "a_le",
+      "sha256": "0e788c945456563169b8c25a977044396ec92c86b806a9d4d7a924ab72de10f8",
+      "bytes": 3373708,
+      "bones": 163,
+      "triangles": 87830,
+      "materials": 21,
+      "expressions": [
+        "blink",
+        "brow_raise",
+        "brow_lower",
+        "mouth_open"
+      ],
+      "height_m": 1.76,
+      "textures": [
+        "complexion_apricot",
+        "iris_umber",
+        "Oxford_reverse",
+        "Oxford_blue_grey",
+        "Cotton_ecru",
+        "Charcoal_twill"
+      ],
+      "source": "Blender Studio Human Base Meshes v1.4.1 / Body Male - Stylized",
+      "license": "CC0-1.0",
+      "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "static_glb_sha256": "3a8fe5687cdcd9f8e8c1e4ebf7eb396d610d3dddb2d24dcf244f854766b158ec",
+      "rig_source": {
+        "path": "production/characters/cc0-2026-09-29/protagonist-weight-reference.bin",
+        "sha256": "70769757d0aa45eb3a0a9bb89e4acc34f45105025831d812ca4cda5ccdf96c48",
+        "derived_from": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832",
+        "description": "MakeHuman CC0 joint hierarchy, inverse binds and original skin/cloth weight fields"
+      },
+      "recipe_file": "production/characters/stylized-cast.json",
+      "recipe_id": "a_le",
+      "build_scripts": [
+        "tools/build_stylized_cast.py",
+        "tools/build_stylized_protagonist.py",
+        "tools/build_rigged_protagonist.py"
+      ]
     }
   ],
   "license": "CC0-1.0",
   "source_manifest": "production/characters/cc0-2026-09-29/provenance.json",
-  "generator": "tools/build_character_cast.py"
+  "generator": "tools/build_character_cast.py",
+  "stylized_recipes_sha256": "c505d32bb5242372ddfb644f427cd7f386b74377accde3dc5dc566dc55e4a235"
 }

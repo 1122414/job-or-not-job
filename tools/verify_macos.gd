@@ -25,7 +25,7 @@ func verify_authored(human: HumanVisual) -> bool:
 func verify_cast(human: HumanVisual) -> bool:
 	if human.cast_id.is_empty(): return true
 	if human.face_meshes.is_empty() or human.skeleton.find_bone("eye.L")<0 or human.skeleton.find_bone("eye.R")<0: return false
-	var lead := human.cast_id=="protagonist"
+	var stylized := human.is_stylized_cast()
 	var mapped := {}
 	var bytes := 0
 	var lod_surfaces := 0
@@ -34,7 +34,7 @@ func verify_cast(human: HumanVisual) -> bool:
 		for surface in mesh.mesh.get_surface_count():
 			var mat := mesh.mesh.surface_get_material(surface) as StandardMaterial3D
 			if not mat: return false
-			if lead:
+			if stylized:
 				var surface_data := RenderingServer.mesh_get_surface(mesh.mesh.get_rid(),surface)
 				var previous: int=surface_data.index_count*(2 if surface_data.vertex_count<65536 else 4)
 				var levels: Array=surface_data.get("lods",[])
@@ -44,15 +44,15 @@ func verify_cast(human: HumanVisual) -> bool:
 					if size<=0 or size>=previous: return false
 					previous=size
 				lod_surfaces+=1
-			var required := not lead or mesh.name in [&"body",&"Oxford_reverse",&"Oxford_blue_grey",&"Cotton_ecru",&"Charcoal_twill"] or str(mesh.name).begins_with("Eyes")
+			var required := not stylized or mesh.name in [&"body",&"Oxford_reverse",&"Oxford_blue_grey",&"Cotton_ecru",&"Charcoal_twill"] or str(mesh.name).begins_with("Eyes")
 			if required and not mat.albedo_texture: return false
 			if mat.albedo_texture and not mapped.has(mat.albedo_texture):
 				var picture := mat.albedo_texture.get_image()
 				if not picture.is_compressed() or not picture.has_mipmaps(): return false
 				mapped[mat.albedo_texture]=true
 				bytes+=picture.get_data_size()
-	if lead:
-		print("PACKAGED_PROTAGONIST textures=",mapped.size()," lod_surfaces=",lod_surfaces," texture_bytes=",bytes," face_meshes=",human.face_meshes.size()," bones=",human.skeleton.get_bone_count())
+	if stylized:
+		print("PACKAGED_CAST ",human.cast_id," textures=",mapped.size()," lod_surfaces=",lod_surfaces," texture_bytes=",bytes," face_meshes=",human.face_meshes.size()," bones=",human.skeleton.get_bone_count())
 		return mapped.size()==6 and bytes<36*1024*1024 and human.skeleton.get_bone_count()==163
 	return true
 
@@ -344,6 +344,9 @@ func run() -> void:
 		push_error("Packaged cast identities missing")
 		quit(1)
 		return
+	for entry in [["a_friend","xiao_xia"],["a_lead","zhou_gong"],["b_friend","a_le"]]:
+		if game.npc_for_role(entry[0]).visual.cast_id!=entry[1]:
+			push_error("Packaged cast identity missing: "+entry[1]);quit(1);return
 	for firm in ["A","B"]:
 		var space := OfficeRooms.space(game,firm.to_lower())
 		if space==null or space.get_node_or_null("Anchors/interview_seat")==null or space.get_node_or_null("Architecture")==null:

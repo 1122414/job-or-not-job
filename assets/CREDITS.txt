@@ -4,6 +4,9 @@ Source: https://github.com/makehumancommunity/makehuman
 Core asset pack: https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
 License: MAKEHUMAN-CC0.txt
 Adaptation: fitted clothing, glTF conversion, four-bone weights and procedural animations by this project.
+Wave 9A Xiao Xia, Zhou Gong and A Le: Blender Studio Human Base Meshes v1.4.1,
+Body Male - Stylized (CC0), adapted with original garments, portraits, eyewear,
+and the archived MakeHuman CC0 weight field. Recipes: production/characters/stylized-cast.json.
 Environment base geometry, UI, audio synthesis and game code: this project.
 Environment samples: Poly Haven, CC0 1.0 Universal. Powered by Poly Haven.
 modern_arm_chair_01: Vibrant Nordic. https://polyhaven.com/a/modern_arm_chair_01

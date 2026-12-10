@@ -9,6 +9,12 @@ static func clear_cache() -> void:
 	material_cache.clear()
 
 var outfit := "casual"
+const STYLIZED_CAST := ["protagonist","xiao_xia","zhou_gong","a_le"]
+const CAST_IDS := ["protagonist","lin_lan","a_cheng","xiao_xia","zhou_gong","a_le"]
+
+func is_stylized_cast() -> bool:
+	return cast_id in STYLIZED_CAST
+
 var cast_id := ""
 var use_authored_motion := true
 var carrying := false
@@ -42,10 +48,10 @@ func _ready() -> void:
 	add_child(model)
 	apply_character_materials(model)
 	for node in model.find_children("*","Skeleton3D",true,false): skeleton=node
-	if cast_id=="protagonist": standing_height=0.0
+	if is_stylized_cast(): standing_height=0.0
 	for mesh in model.find_children("*","MeshInstance3D",true,false):
 		if mesh.get_blend_shape_count()>0: face_meshes.append(mesh)
-		if cast_id=="protagonist":
+		if is_stylized_cast():
 			standing_height=maxf(standing_height,mesh.mesh.get_aabb().end.y)
 		elif not cast_id.is_empty() and mesh.name=="body": standing_height=mesh.get_aabb().end.y
 	face_clock=float(variation%17)*0.19
@@ -71,7 +77,7 @@ func _ready() -> void:
 	var hip := skeleton.get_bone_global_rest(skeleton.find_bone("upperleg01.L")).origin
 	# Retarget the hip joint to the seat, rather than an arbitrary visual-root drop.
 	seated_offset=Vector3(0,0.53-hip.y,0)
-	if cast_id=="protagonist": animation.mixer_applied.connect(plant_seated_feet)
+	if is_stylized_cast(): animation.mixer_applied.connect(plant_seated_feet)
 	contacts=HandContact.new(self)
 	if skeleton:
 		var attachment := BoneAttachment3D.new()
@@ -92,7 +98,7 @@ const COVERAGE_SHADER := preload("res://assets/materials/character_coverage.gdsh
 const STRIPE_SHADER := preload("res://assets/materials/character_striped_fabric.gdshader")
 
 func apply_character_materials(model: Node3D) -> void:
-	if cast_id=="protagonist": return # Authored complexion, iris and fabrics.
+	if is_stylized_cast(): return # Authored complexion, iris and fabrics.
 	var tint: Color=Color.WHITE if not cast_id.is_empty() else ROLE_TINT.get(personality,Color.WHITE)
 	if resident_index>=0: tint=RESIDENT_PALETTE[resident_index%RESIDENT_PALETTE.size()]
 	var sss := RenderingServer.get_current_rendering_method()=="forward_plus"
@@ -371,7 +377,7 @@ func make_clip(clip: String) -> Animation:
 # swing feet clear the floor. Use imported proportions instead of fixed joint angles.
 func gait_drop(clip: String,phase: float) -> float:
 	if clip not in ["walk","run"]: return 0.0
-	if cast_id=="protagonist" and clip=="walk":
+	if is_stylized_cast() and clip=="walk":
 		# A support leg straightens as the pelvis passes above it. The former
 		# full-stride clamp kept the hips crouched even when both legs had room.
 		var drop := -.025+.008*cos(phase*TAU*2)
@@ -430,7 +436,7 @@ func fit_seat(height: float,front_edge: float=.275) -> void:
 	planted_legs.clear()
 	seat_delta=0
 	seat_forward=0
-	if height<=0 or cast_id!="protagonist": return
+	if height<=0 or not is_stylized_cast(): return
 	# On higher chairs sit nearer the front edge so the cushion ends before
 	# the calf. Low sofa and vehicle cushions retain their original anchor.
 	seat_forward=.15*smoothstep(.425,.58,height)

@@ -6,7 +6,7 @@ func _initialize() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--output="): output=argument.trim_prefix("--output=")
 	var report := {}
-	for person in ["protagonist","lin_lan","a_cheng"]:
+	for person in HumanVisual.CAST_IDS:
 		var model: Node=load("res://assets/characters/cast/"+person+".glb").instantiate()
 		var entry := {"meshes":[],"textures":{},"texture_bytes":0}
 		for node in model.find_children("*","MeshInstance3D",true,false):

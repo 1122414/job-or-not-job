@@ -8,9 +8,9 @@ func check(value: bool,message: String) -> void:
 func run() -> void:
 	var transitions := 0
 	var maximum_phase_error := 0.0
-	for outfit in ["casual","office","office_female","protagonist","lin_lan","a_cheng"]:
+	for outfit in ["casual","office","office_female"]+HumanVisual.CAST_IDS:
 		var human := HumanVisual.new()
-		if outfit in ["protagonist","lin_lan","a_cheng"]:human.cast_id=outfit
+		if outfit in HumanVisual.CAST_IDS:human.cast_id=outfit
 		else:human.outfit=outfit
 		root.add_child(human)
 		human.animation.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL

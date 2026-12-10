@@ -262,7 +262,7 @@ def eyes(srcs,x0,tree):
             rows.append(row)
         grid("03 | Sculpted brow "+str(sign),rows,BROW,True,1,cap=True)
 
-def haircut(tree):
+def haircut(tree, cut="graduate"):
     from functools import lru_cache
     origin=Vector((0,-.017,1.68))
     def ray(theta,latitude):
@@ -276,6 +276,10 @@ def haircut(tree):
         height=float(np.interp(t,[0,.36,.78,1.12,1.27,1.50,1.76,2.10,2.55,pi],
                                 [1.702,1.699,1.69,1.665,1.626,1.666,1.672,1.612,1.562,1.55]))
         height+=.011*math.exp(-((theta+.62)/.35)**2)-.023*math.exp(-((theta-.36)/.51)**2)
+        if cut=="crop":
+            height+=.014*math.sin(5*theta+.5)*max(0,cos(theta))-.018*max(0,cos(theta))+.008*math.sin(9*theta)
+        elif cut=="part": height+=.022*max(0,cos(theta))+.013*math.sin(theta)
+        elif cut=="quiff": height+=.018*max(0,cos(theta-.6))-.009*math.cos(3*theta)
         low,high=.2,2.8
         for i in range(14):
             mid=(low+high)/2
@@ -285,6 +289,9 @@ def haircut(tree):
     def surface(theta,t,extra=0):
         p,d=ray(theta,max(.004,t*bottom(round(theta,5))))
         volume=.002+.021*(1-clamp(t)**2)+.009*max(0,cos(theta+.45))*sin(pi*clamp(t))
+        if cut=="crop": volume+=.009*sin(pi*clamp(t))**2
+        if cut=="quiff": volume+=.026*max(0,cos(theta-.35))*sin(pi*clamp(t))**2-.005*abs(sin(theta))*clamp(t)
+        if cut=="part": volume-=.004*sin(pi*clamp(t))
         wave=.0014*sin(theta*11+4*t)*sin(pi*clamp(t))
         return p+d*(volume+extra+wave)
     n=100
@@ -298,6 +305,12 @@ def haircut(tree):
     for i in range(8):
         a=1.7+i*.37
         locks.append((a-.47,a,.27,.91,.20))
+    if cut=="crop":
+        locks=[(a-.14,a+.13*math.sin(i*1.8),.35,1.018+.026*math.sin(i*1.3),.25) for i,a in enumerate(np.linspace(-pi,pi,23,endpoint=False))]
+    elif cut=="part":
+        locks=[(-e,-s if abs(e)>1.75 else -e-.65,t0,t1,w*.88) for s,e,t0,t1,w in locks]
+    elif cut=="quiff":
+        locks=[(s+.60,e-.26,t0,max(t0+.25,t1-.09),w*1.24) for s,e,t0,t1,w in locks]
     for i,(start,end,t0,t1,width) in enumerate(locks):
         strip=[]
         for u in np.linspace(0,1,20):
@@ -310,7 +323,7 @@ def haircut(tree):
                           for s in np.linspace(-1,1,7)])
         grid("05 | Hair sweep %02d"%i,strip,HAIR[1+i%3],sub=1,thick=.0014)
 
-def oxford(head):
+def oxford(head, style="oxford"):
     # Ring rows follow the yoke, bust, hip and curved shirt tail.
     spec=[(.858,.212,.153,-.018),(.863,.212,.153,-.018),(.915,.211,.153,-.018),
           (1.01,.184,.137,-.021),(1.115,.186,.142,-.024),(1.205,.202,.154,-.022),
@@ -321,7 +334,16 @@ def oxford(head):
         z,rx,ry,cy=spec[j]
         gap=.341+.41*smooth(1.26,1.448,z)
         a=gap+(TAU-2*gap)*i/seg
-        tail=.030*cos(2*a)*(1-smooth(.86,1.01,z))
+        if style!="oxford":
+            # Keep the proven armscye; tailor only the front, neckline and hem.
+            cut={"knit":0., "field":.07+.25*smooth(1.26,1.45,z), "blouson":.44}[style]
+            edge=min(i,seg-i)/seg
+            a+=(cut-gap)*(1-smooth(0,.13,edge))*(1 if i<seg/2 else -1)
+            hem=smooth(1.08,.86,z)
+            z+=hem*{"knit":.063,"field":.025,"blouson":.085}[style]
+            ry+=.014*max(0,cos(a))
+            rx*=1+(-.062 if style=="blouson" else -.025 if style=="knit" else .014)*hem
+        tail=(.030 if style=="oxford" else .004)*cos(2*a)*(1-smooth(.86,1.01,z))
         fold=(.0026*cos(9*a+.7*sin(8*z))+.0018*sin(15*a-5*z))*sin(pi*j/(len(spec)-1))
         neckdrop=.049*max(0,cos(a))**3*smooth(1.395,1.448,z)
         rear=max(0,-cos(a))
@@ -360,6 +382,12 @@ def oxford(head):
     body_count=len(spec)*(seg+1)
     shaped=[Vector(v).lerp(Vector(arm_pose(v)),smooth(1.20,1.32,v[2])) if i<body_count else arm_pose(v) for i,v in enumerate(vs)]
     shell=mesh("Oxford | integral sleeves and back yoke",shaped,faces,SHIRT,1,.0024)
+    if style=="knit":
+        bm=bmesh.new()
+        bm.from_mesh(shell.data)
+        bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.00001)
+        bm.to_mesh(shell.data)
+        bm.free()
     # Fit the patch pocket directly to the shell.
     surf=shell.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
     cloth_tree=BVHTree.FromPolygons([v.co for v in surf.vertices],[tuple(f.vertices) for f in surf.polygons])
@@ -377,8 +405,11 @@ def oxford(head):
             zz=z+.012*abs(2*t-1)**1.8*(1-smooth(1.18,1.213,z))
             row.append((x,front_at(cloth_tree,x,zz)-.0021,zz))
         pocket.append(row)
-    grid("Oxford | chest patch pocket",pocket,SHIRT,sub=1,thick=.001)
-    piping("Oxford | turned pocket top",pocket[-1],.0009,CUFF)
+    if style in ("oxford","field"):
+        grid("Oxford | chest patch pocket",pocket,SHIRT,sub=1,thick=.001)
+        piping("Oxford | turned pocket top",pocket[-1],.0009,CUFF)
+        if style=="field":
+            grid("Workwear | second utility pocket",[[(-x,y,z) for x,y,z in row] for row in pocket],SHIRT,sub=1,thick=.001)
     # Continuous folded collar with a support band and two shaped points.
     # The stand starts on the actual neckline. Trace the outer fold over the
     # shoulder cage to keep the back collar and the two front leaves connected.
@@ -399,8 +430,24 @@ def oxford(head):
             p+=Vector((.0026*sin(theta)*f,-.0026*cos(theta)*f,rise))
             row.append(tuple(p))
         collar.append(row)
-    grid("Oxford | continuous turned collar",collar,CUFF,sub=1,thick=.0018)
-    for side in [1,-1]:
+    if style=="oxford":
+        grid("Oxford | continuous turned collar",collar,CUFF,sub=1,thick=.0018)
+    else:
+        # Bound crew neck, standing work collar or low bomber rib.
+        height={"knit":.012,"field":.036,"blouson":.021}[style]
+        def band(j,levels):
+            rows=[]
+            for dz,spread in levels:
+                row=[]
+                for i in np.linspace(0,seg,97):
+                    x,y,z=point(j,i)
+                    row.append((x*(1+spread),y*(1+spread),z+dz))
+                rows.append(row)
+            return rows
+        binding=material("Jersey | ivory crew binding",(223,220,204),.91) if style=="knit" else CUFF
+        grid("Bound neckline",band(11,[(-.004,.015),(0,.022),(height*.86,.012),(height,0)]),binding,sub=1,thick=.0018)
+        grid("Structured hem",band(0,[(0,.012),(.002,.018),(.021,.012),(.023,.004)]),SHIRT,sub=1,thick=.0015)
+    for side in ([] if style=="knit" else [1,-1]):
         strip=[]
         for j in range(len(spec)):
             p=Vector(point(j,0 if side==1 else seg))
@@ -408,7 +455,8 @@ def oxford(head):
             p.y-=.0017;inner.y-=.0018
             strip.append([tuple(p.lerp(inner,f)) for f in (0,.12,.87,1)])
         grid("Oxford | front placket "+str(side),strip,SHIRT,sub=1,thick=.0018)
-        if side==1:
+        if style!="oxford": piping("Zip facing", [row[0] for row in strip],.0018,CUFF)
+        if side==1 and style in ("oxford","field"):
             centers=[]
             for j in (2,3,4,5,7,9):
                 center=Vector(strip[j][0]).lerp(Vector(strip[j][-1]),.50);center.y-=.002
@@ -496,7 +544,7 @@ def trousers():
         fly.append((x,front_at(tree,x,z)-.0008,z))
     piping("Trouser | fly topstitch",fly,.0009,seam)
 
-def sneakers(side):
+def sneakers(side, formal=False):
     # Longitudinal last sections run from heel to toe. Eyestays, laces and
     # the toe overlay all use the same curved vamp surface.
     last=np.array([[.103,.001,.030],[.100,.012,.073],[.094,.037,.095],[.081,.051,.111],[.052,.057,.126],
@@ -504,6 +552,10 @@ def sneakers(side):
                    [-.129,.064,.064],[-.157,.061,.056],[-.178,.052,.051],[-.192,.036,.048],[-.199,.009,.041],[-.202,.001,.029]])
     def space(x,y,z):
         a=side*.11
+        if formal:
+            x*=.91
+            y*=1.06
+            z-=.009*smooth(.004,.03,z)
         return (.102*side+x*cos(a)-y*sin(a),y*cos(a)+x*sin(a),z)
     def measure(y,col):
         return float(np.interp(-y,-last[:,0],last[:,col]))
@@ -531,7 +583,7 @@ def sneakers(side):
     for j,y in enumerate(np.linspace(-.117,-.062,5)):
         for twist in [-1,1]:
             points=[upper(y+twist*.0064*u/.4,u,.008+(.0012 if twist==1 else 0)) for u in np.linspace(-.42,.42,9)]
-            piping("Sneaker | flat cross lace "+str((side,j,twist)),points,.0024,LACE)
+            piping("Sneaker | flat cross lace "+str((side,j,twist)),points,.0012 if formal else .0024,LACE)
     for sidewall in [-1,1]:
         grid("Sneaker | heel quarter "+str((side,sidewall)),[[upper(y,sidewall*u,.0018) for u in np.linspace(.62,.987,10)]
             for y in np.linspace(.089,.045,10)],SUEDE,sub=1,thick=.0012)
@@ -547,25 +599,26 @@ def fabric_uv(obj):
             co=obj.data.vertices[obj.data.loops[i].vertex_index].co
             uv.data[i].uv=(co[axes[0]]*25,co[axes[1]]*25)
 
-def source_objects(source):
+def source_objects(source, group_name=GROUP, body_name="GEO-body_male_stylized"):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     with bpy.data.libraries.load(str(source),link=False) as (library, target):
-        if GROUP not in library.collections: raise ValueError(GROUP+" missing")
-        target.collections=[GROUP]
+        if group_name not in library.collections: raise ValueError(group_name+" missing")
+        target.collections=[group_name]
     group=target.collections[0]
     objects=list(group.all_objects)
-    body=next(o for o in objects if o.name=="GEO-body_male_stylized")
+    body=next(o for o in objects if o.name==body_name)
     # Matrices are evaluated after linking; the library is removed before saving.
     bpy.context.scene.collection.children.link(group)
     bpy.context.view_layer.update()
     return group,body,[o for o in objects if ".eye." in o.name]
 
-def make_materials():
+def make_materials(palette=None):
     global SHIRT,CUFF,TEE,PANTS,BELT,BUTTON,LEATHER,SOLE,SUEDE,TONGUE,RUBBER,LACE,BROW,HAIR
-    SHIRT=weave("Oxford_blue_grey",(91,119,143))
-    CUFF=weave("Oxford_reverse",(109,133,150))
+    palette=palette or {}
+    SHIRT=weave("Oxford_blue_grey",palette.get("coat",(91,119,143)))
+    CUFF=weave("Oxford_reverse",palette.get("rib",(109,133,150)))
     TEE=weave("Cotton_ecru",(228,219,195))
-    PANTS=weave("Charcoal_twill",(63,67,68))
+    PANTS=weave("Charcoal_twill",palette.get("pants",(63,67,68)))
     BELT=material("Belt | umber black",(62,53,44))
     BUTTON=material("Smoky corozo",(95,109,112),.36)
     LEATHER=material("Sneaker | chalk",(224,222,209),.53)

@@ -4,9 +4,9 @@ func check(value: bool,message: String) -> void:
 	if not value: push_error(message); failures+=1
 func _initialize() -> void: call_deferred("run")
 func run() -> void:
-	for outfit in ["casual","office","office_female","protagonist","lin_lan","a_cheng"]:
+	for outfit in ["casual","office","office_female"]+HumanVisual.CAST_IDS:
 		var human := HumanVisual.new()
-		if outfit in ["protagonist","lin_lan","a_cheng"]: human.cast_id=outfit
+		if outfit in HumanVisual.CAST_IDS: human.cast_id=outfit
 		else: human.outfit=outfit
 		root.add_child(human)
 		for clip in ["walk","run"]:

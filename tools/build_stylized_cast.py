@@ -1,0 +1,200 @@
+"""Build a fitted runtime cast from the CC0 collection and archived Wave 7 weight field.
+Blender 4.5.9 -b -t 3 --disable-autoexec --python-exit-code 1 --python tools/build_stylized_cast.py -- --cast xiao_xia
+"""
+import argparse
+import fcntl
+import hashlib
+import os
+import json
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_stylized_protagonist as atelier
+import build_rigged_protagonist as rig
+
+ROOT = atelier.ROOT
+OUTPUT = ROOT/"build/wave9a-core-male-cast"
+RECIPES = ROOT/"production/characters/stylized-cast.json"
+BASES = {"male": ("Body Male - Stylized","GEO-body_male_stylized"),
+         "female": ("Body Female - Stylized","GEO-body_female_stylized")}
+
+
+def spectacles():
+    metal=atelier.material("Spectacles | graphite titanium",(65,58,52),.32)
+    metal.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.68
+    # Frames follow the brow plane; temples recede to the top of the ear.
+    for side in [-1,1]:
+        frame=[]
+        for a in np.linspace(0,2*np.pi,81):
+            c,s=np.cos(a),np.sin(a)
+            x=side*(.047+.041*np.sign(c)*abs(c)**.78)
+            z=1.628+.024*np.sign(s)*abs(s)**.83
+            y=-.159+.037*(abs(x)/.09)**2
+            frame.append((x,y,z))
+        atelier.piping("Optical rim "+str(side),frame,.0022,metal)
+        temple=[(side*x,y,z) for x,y,z in [(.087,-.124,1.638),(.098,-.084,1.64),(.102,-.037,1.646),(.103,.005,1.647),(.101,.027,1.63)]]
+        atelier.piping("Temple "+str(side),temple,.0025,metal)
+    atelier.piping("Bridge",[(x,-.158,1.635+.004*(1-(x/.008)**2)) for x in np.linspace(-.008,.008,13)],.002,metal)
+
+
+def static_model(cfg,folder):
+    # The fitter below currently has male anatomical landmarks. Wave 9B supplies the female fitting profile.
+    if cfg["base"]!="male": raise ValueError("Female collection requires its own fitted landmarks")
+    atelier.parts.clear()
+    atelier.OUT=folder
+    group,body,eyes=atelier.source_objects(atelier.BUNDLE,*BASES[cfg["base"]])
+    center=sum((body.matrix_world@Vector(body.bound_box[i])).x for i in (0,6))/2
+    atelier.make_materials(cfg)
+    head=atelier.head_and_hands(body,center)
+    atelier.eyes(eyes,center,head)
+    atelier.haircut(head,cfg["hair"])
+    atelier.oxford(head,cfg["style"])
+    atelier.trousers()
+    for side in [-1,1]: atelier.sneakers(side,formal=cfg["style"]=="field")
+    if cfg.get("glasses"): spectacles()
+    for obj in list(group.all_objects): bpy.data.objects.remove(obj,do_unlink=True)
+    bpy.data.collections.remove(group)
+    for obj in atelier.parts: atelier.fabric_uv(obj)
+    deps=bpy.context.evaluated_depsgraph_get()
+    heights=[(obj.matrix_world@v.co).z for obj in atelier.parts for v in obj.evaluated_get(deps).data.vertices]
+    root=bpy.data.objects.new("Tailoring reference",None)
+    bpy.context.scene.collection.objects.link(root)
+    scale=1.78/(max(heights)-min(heights))
+    root.scale=(scale,)*3
+    root.location.z=-min(heights)*scale
+    for obj in atelier.parts: obj.parent=root
+    bpy.context.view_layer.update()
+    path=folder/"cut.glb"
+    atelier.export_preview(path)
+    return path
+
+
+def fit(points,cfg,skin=False):
+    x,y,z=points.T
+    shape=points.astype(float).copy()
+    jaw=np.exp(-((y-1.544)/.035)**2)
+    cheek=np.exp(-((y-1.598)/.032)**2)
+    facial=rig.smooth(1.501,1.532,y)
+    shape[:,0]*=1+facial*(cfg["jaw"]*jaw+cfg["cheek"]*cheek)
+    front=rig.smooth(.075,.12,z)
+    shape[:,2]+=cfg["nose"]*np.exp(-(x/.025)**2-((y-1.595)/.032)**2)*front
+    shape[:,1]+=cfg["brow"]*(1.4-abs(x)/.063)*np.exp(-((y-1.652)/.012)**2)*front
+    if skin:
+        # The CC0 neck continues below the shirt. Taper that short seam allowance
+        # into the neck opening while leaving the chin, face and hands untouched.
+        neck=rig.smooth(1.31,1.41,y)*(1-rig.smooth(1.491,1.528,y))
+        shape[:,0]*=1-.23*neck
+        shape[:,2]-=(z-.002)*.28*neck
+    return shape*np.array([cfg["width"],1,1])*(cfg["height"]/1.78)
+
+
+def finish(model,cfg,path):
+    doc=model.doc
+    # Transform both neutral and expressive surfaces; inverse-transpose normals
+    # preserve the cheek and brow shading after the non-uniform facial fit.
+    for m in doc["meshes"]:
+        pr=m["primitives"][0]
+        a=pr["attributes"]; v=model.array(a["POSITION"]).astype(float)
+        skin_mesh=m["name"]=="body"
+        p=fit(v,cfg,skin_mesh)
+        jac=np.stack([(fit(v+axis*1e-5,cfg,skin_mesh)-p)/1e-5 for axis in np.eye(3)],axis=2)
+        n=np.linalg.solve(jac.transpose(0,2,1),model.array(a["NORMAL"])[:,:,None])[:,:,0]
+        rig.replace_vec(model,a["NORMAL"],n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-10))
+        for target in pr.get("targets",[]):
+            i=target["POSITION"];rig.replace_vec(model,i,fit(v+model.array(i),cfg,skin_mesh)-p)
+        rig.replace_vec(model,a["POSITION"],p)
+    scale=cfg["height"]/1.78*np.array([cfg["width"],1,1])
+    skin=doc["skins"][0]
+    for i in skin["joints"]:
+        node=doc["nodes"][i]
+        node["translation"]=(np.array(node["translation"])*scale).tolist()
+    ib=skin["inverseBindMatrices"]
+    matrices=model.array(ib); matrices[:,12:15]*=scale
+    rig.replace_vec(model,ib,matrices)
+    for m in doc["materials"]:
+        name=m["name"];p=m["pbrMetallicRoughness"]
+        if name.startswith("Hair"):
+            shade={"root":.90,"espresso":1.05,"umber":1.11,"shadow":.95}[name.split(" | ")[1]]
+            p["baseColorFactor"]=atelier.rgb(np.array(cfg["hair_rgb"])*shade)
+        elif name.startswith("Skin"): p["baseColorFactor"]=[*cfg["skin"],1];p["baseColorFactor"][0]=min(1,p["baseColorFactor"][0])
+        elif name.startswith(("Sneaker","Flat cotton","Foxing","Sole")):
+            color=cfg["shoe"] if name.startswith("Sneaker | chalk") else cfg["trim"]
+            p["baseColorFactor"]=atelier.rgb(color)
+            if cfg["style"]=="field": p["roughnessFactor"]=.44
+    model.write(path)
+
+
+def install(person, recipe, model, path):
+    """Promote a fitted GLB and its packed images; keep existing Godot resource UIDs."""
+    if person in {"protagonist","lin_lan","a_cheng"}:
+        raise ValueError("Legacy and protagonist sources have independent build contracts")
+    target = ROOT/"assets/characters/cast"
+    manifest = target/"provenance.json"
+    # A batch may build in parallel directories. Serialize promotion of the shared manifest.
+    directory = os.open(target, os.O_RDONLY)
+    try:
+        fcntl.flock(directory, fcntl.LOCK_EX)
+        records = json.loads(manifest.read_text())
+        source = next(row for row in records["characters"] if row["id"]=="protagonist")
+        digest = lambda file: hashlib.sha256(file.read_bytes()).hexdigest()
+        if digest(atelier.BUNDLE)!=source["source_blend_sha256"] or digest(rig.CAST)!=source["rig_source"]["sha256"]:
+            raise ValueError("CC0 source mesh or rig differs from the approved reference")
+        doc = model.doc
+        images = [im["name"] for im in doc["images"]]
+        record = dict(id=person,sha256=digest(path),bytes=path.stat().st_size,bones=len(doc["skins"][0]["joints"]),
+                      triangles=sum(doc["accessors"][p["indices"]]["count"]//3 for m in doc["meshes"] for p in m["primitives"]),
+                      materials=len(doc["materials"]),expressions=doc["meshes"][0]["extras"]["targetNames"],
+                      height_m=recipe["height"],textures=images,source=source["source"],license=source["license"],
+                      source_blend_sha256=source["source_blend_sha256"],static_glb_sha256=digest(path.parent/"cut.glb"),
+                      rig_source=source["rig_source"],
+                      recipe_file=str(RECIPES.relative_to(ROOT)),recipe_id=person,
+                      build_scripts=["tools/build_stylized_cast.py",*source["build_scripts"]])
+        updates = {target/path.name:path.read_bytes()}
+        for im in doc["images"]:
+            if im["mimeType"]!="image/png": raise ValueError(im["name"])
+            view = doc["bufferViews"][im["bufferView"]]
+            offset = view.get("byteOffset",0)
+            updates[target/f"{person}_{im['name']}.png"] = model.bin[offset:offset+view["byteLength"]]
+        for dest in list(updates):
+            settings=Path(str(dest)+".import")
+            if not settings.exists():
+                template=(target/("protagonist"+dest.name.removeprefix(person)+".import")).read_text()
+                importer, kind=("scene","PackedScene") if dest.suffix==".glb" else ("texture","CompressedTexture2D")
+                updates[settings]=(f'[remap]\nimporter="{importer}"\ntype="{kind}"\n\n[params]\n'+template.split("[params]\n",1)[1]).encode()
+        records["stylized_recipes_sha256"]=digest(RECIPES)
+        others = records["characters"]
+        index = next((i for i,r in enumerate(others) if r["id"]==person),len(others))
+        others[index:index+1]=[record]
+        updates[manifest]=(json.dumps(records,ensure_ascii=False,indent=2)+"\n").encode()
+        for dest, data in updates.items():
+            if dest.exists() and dest.read_bytes()==data: continue
+            pending=dest.with_suffix(dest.suffix+".pending")
+            pending.write_bytes(data)
+            pending.replace(dest)
+    finally:
+        os.close(directory)
+
+
+def main():
+    args=argparse.ArgumentParser()
+    args.add_argument("--cast",choices=json.loads(RECIPES.read_text()),required=True)
+    args.add_argument("--output",type=Path,default=OUTPUT)
+    args.add_argument("--install",action="store_true",help="Update the runtime GLB, extracted PNGs and provenance")
+    cfg=args.parse_args(sys.argv[sys.argv.index("--")+1:])
+    recipe=json.loads(RECIPES.read_text())[cfg.cast]
+    folder=cfg.output/cfg.cast
+    folder.mkdir(parents=True,exist_ok=True)
+    static=static_model(recipe,folder)
+    dest=folder/(cfg.cast+".glb")
+    model=rig.bind(static,dest)
+    finish(model,recipe,dest)
+    if cfg.install: install(cfg.cast,recipe,model,dest)
+    print("CAST_BUILD",cfg.cast,dest.stat().st_size,hashlib.sha256(dest.read_bytes()).hexdigest())
+
+
+if __name__=="__main__": main()

@@ -37,6 +37,23 @@ class CharacterSkinRepairTest(unittest.TestCase):
                         self.assertGreaterEqual(min(weights), 0)
                         self.assertAlmostEqual(sum(weights), 1, places=5)
 
+    def test_stylized_recipes_preserve_weights_and_face_contract(self):
+        recipes = json.loads((ROOT / 'production/characters/stylized-cast.json').read_text())
+        for actor in recipes:
+            with self.subTest(actor=actor):
+                path = ROOT / 'assets/characters/cast' / (actor + '.glb')
+                raw = path.read_bytes()
+                length = struct.unpack_from('<I', raw, 12)[0]
+                doc = json.loads(raw[20:20 + length])
+                self.assertEqual(len(doc['skins'][0]['joints']), 163)
+                self.assertEqual(set(doc['meshes'][0]['extras']['targetNames']),
+                                 {'blink', 'brow_raise', 'brow_lower', 'mouth_open'})
+                for mesh in read_meshes(path).values():
+                    for weights in mesh['weights']:
+                        self.assertEqual(len(weights), 4)
+                        self.assertGreaterEqual(min(weights), 0)
+                        self.assertAlmostEqual(sum(weights), 1, places=5)
+
     def test_invalid_numeric_weights_are_rejected(self):
         records = json.loads((ROOT / 'assets/characters/skin_repair_provenance.json').read_text())
         raw = (ROOT / 'assets/characters/casual.glb').read_bytes()

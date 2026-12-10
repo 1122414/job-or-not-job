@@ -37,6 +37,7 @@ var visit_wait := 0.0
 var body_shape: CollisionShape3D
 var body_pose := ""
 var seat_body: OfficeProp
+var fitted_pose := ""
 
 func setup(id: String, display: String, pos: Vector3, firm: String, job: String, owner_game: Node3D) -> void:
 	stable_id = id
@@ -61,7 +62,7 @@ func _ready() -> void:
 	visual.variation=absi(stable_id.hash())
 	visual.outfit="office" if role in ["boss","hr","group","guard"] else "casual"
 	if role_id in ["a_hr","a_group"]: visual.outfit="office_female"
-	visual.cast_id={"a_hr":"lin_lan","b_hr":"a_cheng"}.get(stable_id,"")
+	visual.cast_id={"a_hr":"lin_lan","b_hr":"a_cheng","a_friend":"xiao_xia","a_lead":"zhou_gong","b_friend":"a_le"}.get(stable_id,"")
 	add_child(visual)
 	visual.animation.mixer_applied.connect(func(): game.interviews.update_phone_contact(self))
 	visual.animation.mixer_applied.connect(func(): game.handover.contact(self);game.friend_handover.contact(self))
@@ -230,7 +231,16 @@ func _physics_process(delta: float) -> void:
 	var interview_seated: bool=game.interviews.host_seated(self)
 	var interview_calling: bool=game.interviews.host_calling(self)
 	seated=interview_seated or not game.story.response.owns(self) and not game.friend_handover.owns(self) and not dead and role not in ["guard","hr"] and down<=0 and hostile<=0 and reaction<=0 and block_time<=0 and hit_stun<=0 and visit_wait<=0 and game.speaker!=self and game.office.visit_target(self)==null and game.social.npc_target(self)==null and game.onboarding.npc_target(self)==null and Vector2(position.x-home.x,position.z-home.z).length()<0.4 and not game.payroll.after_work()
-	visual.position.y=move_toward(visual.position.y,0.27 if down>0 or dead else visual.seated_offset.y if seated else 0.0,delta*2.5)
+	if visual.is_stylized_cast():
+		var next_fit := ("interview" if interview_seated else "desk") if seated else ""
+		if next_fit!=fitted_pose:
+			if seated: fit_office_seat(interview_seated)
+			else: visual.fit_seat(0)
+			fitted_pose=next_fit
+		var forward := visual.basis*Vector3.FORWARD*visual.seat_forward
+		visual.position.x=move_toward(visual.position.x,forward.x,delta*2.5)
+		visual.position.z=move_toward(visual.position.z,forward.z,delta*2.5)
+	visual.position.y=move_toward(visual.position.y,0.27 if down>0 or dead else visual.seated_offset.y+visual.seat_delta if seated else 0.0,delta*2.5)
 	label.position.y=1.65 if seated else 2.05
 	if block_time>0 and down<=0 and not dead:
 		var opponent: Vector3=game.player.position-position
@@ -267,6 +277,10 @@ func _physics_process(delta: float) -> void:
 	else: stuck_time=0
 	last_position=position
 	if position.y < -6: position = home
+
+func fit_office_seat(interview: bool) -> void:
+	var surface := OfficePlayer.seat_surface(self,null if interview else seat_body,PI if interview else 0.)
+	visual.fit_seat(surface.x,surface.y)
 
 func update_body_pose() -> void:
 	var next := "down" if down>0 or dead else "seated" if seated else "standing"

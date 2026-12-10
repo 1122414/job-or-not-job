@@ -1,9 +1,26 @@
 # 关键人物运行资源
 
-主角、林岚、阿诚的v9派生模型；CC0原始资产、作者声明、摘要和可编辑配方见[制作源](../../../production/characters/cc0-2026-09-29/README.md)。`provenance.json`记录GLB摘要。PNG是Godot从GLB提取的原纹理，`.import`保存压缩/mipmap和场景导入策略，不能只提交GLB而漏掉导入参数。
+主角、小夏、周工、阿乐采用 Blender Studio Human Base Meshes v1.4.1 的 CC0 男性半风格化基体。林岚和阿诚沿用既有 MakeHuman 派生模型。来源、指纹、骨架参考、尺寸及贴图名见 [provenance.json](provenance.json)。随 GLB 保留提取的 PNG 和 Godot 的 `.import`，以复现压缩、mipmap、各向异性过滤和按表面生成的 LOD。
 
-当前已接入主角和初始林岚/阿诚；其余人物保留原型。各人体型独立烘焙上半身动作，短腿支撑目标/坐姿脚高按比例求解；裙片独立连续蒙皮，运行时眨眼/视线和显式表情接口已接入。每人10个网格，均有实际LOD索引；材质使用mipmap各向异性过滤，透明裁切边缘使用alpha-to-coverage，保留原裁切阈值。该边缘处理依赖项目现有2×MSAA。逐材质真实贴图总量约24.67/24.67/33.33MiB，包括mipmap，未计GPU驱动和网格开销。
+## 按配方重建
 
-尚未通过的内容：正式美术质量、完整动态穿插/布料、精细手物接触、口型配音和场景性能。已有基础适配检查不等于20动作出口。此资源版本不等于GTA VI品质验收。自动LOD减少索引，不减少骨骼/顶点驻留；远景仍需独立骨架和材质简化。
+在仓库根目录，用 Blender 4.5.9、固定三个工作线程执行下列命令。省略 `--install` 时产物只写入 `build/wave9a-core-male-cast/<角色>/`。将 `xiao_xia` 替换为 `zhou_gong` 或 `a_le` 即可重建对应角色。加入多个角色时，先部署全部 GLB，再执行一次导入并分别烘焙。
 
-检查：`godot --headless --path . --script tools/audit_cast_resources.gd`；自动回归：`tests/cast_resources_test.gd`。预览必须后台启动`tools/render_character_candidates.gd -- --imported --msaa=1 --source=res://assets/characters/cast`，沿用制作源说明的隐藏不可聚焦流程。
+```sh
+build/tools/Blender-4.5.9.app/Contents/MacOS/Blender -b --disable-autoexec -t 3 --python-exit-code 1 --python tools/build_stylized_cast.py -- --cast xiao_xia --install
+godot --headless --editor --path . --import
+godot --headless --path . --script tools/bake_character_animations.gd -- --cast=xiao_xia
+```
+
+[配方清单](../../../production/characters/stylized-cast.json) 控制基体、身高、体宽、下颌、面颊、眉鼻、头发、眼镜、服装裁片与配色。男体适配使用归档的 163 骨权重场。女体已有集合选择入口，Wave 9B 须先校准女体解剖标志、领口、掌心和服装权重，才能部署林岚。主角单独使用已验收的 Wave 2 静态 GLB 和 Wave 7 绑定入口。
+
+## 复核
+
+先用 Godot 4.7 的 Metal Forward+ 执行实拍脚本，再在 Blender 中回放其每人 100 帧的生产骨架矩阵。每个角色的 `motion.json` 和 `audit.json` 记录 GLB 指纹，可对应到该批图片与数字。
+
+```sh
+godot --path . --rendering-method forward_plus --rendering-driver metal --resolution 1920x1200 --script tests/review_stylized_cast.gd -- --isolated-startup --no-mouse-capture
+build/tools/Blender-4.5.9.app/Contents/MacOS/Blender -b -t 3 --python-exit-code 1 --python tools/audit_stylized_cast.py
+```
+
+`tests/cast_resources_test.gd` 在导入后的网格上检查实际递减的 LOD 索引和压缩 mip 链，36 MiB 按每人去重后的贴图数据计算。网格、骨架、驱动开销另计。独立动作库从 60 Hz 上身动作烘焙，支撑腿、坐姿和手部接触在运行时求解。旧角色裙片及面部验收资料仍见[制作源](../../../production/characters/cc0-2026-09-29/README.md)。

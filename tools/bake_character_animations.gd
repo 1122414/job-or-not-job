@@ -12,7 +12,7 @@ func run() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--cast="): cast_id=argument.trim_prefix("--cast=")
 	if not cast_id.is_empty():
-		check(cast_id in ["protagonist","lin_lan","a_cheng"],"Known cast identity")
+		check(cast_id in HumanVisual.CAST_IDS,"Known cast identity")
 		output+="cast/"
 	if failures: quit(1); return
 	var provenance: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(SOURCE+"provenance.json"))
