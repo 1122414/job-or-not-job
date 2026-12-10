@@ -17,16 +17,19 @@ def surface(points, triangles):
 
 
 def audit(person, cfg):
-    folder = OUTPUT/person
-    scene = Gltf(ROOT/f"assets/characters/cast/{person}.glb")
+    female=cfg["base"]=="female"
+    folder = (ROOT/"build/wave9b-lin-lan" if female else OUTPUT)/person
+    path=folder/(person+".glb") if "--candidate" in sys.argv else ROOT/f"assets/characters/cast/{person}.glb"
+    scene = Gltf(path)
     original = Gltf(folder/"cut.glb")
     motion = json.loads((folder/"motion.json").read_text())
-    assert hashlib.sha256((ROOT/f"assets/characters/cast/{person}.glb").read_bytes()).hexdigest()==motion["sha256"]
+    assert hashlib.sha256(path.read_bytes()).hexdigest()==motion["sha256"]
     skin = scene.doc["skins"][0]
-    ref = Gltf(CAST)
+    ref = Gltf(ROOT/cfg["rig_source"]["path"] if female else CAST)
     original_skin = ref.doc["skins"][0]
     assert skin["joints"]==original_skin["joints"]
     scale = cfg["height"]/1.78*np.array([cfg["width"],1,1])
+    if female: scale=np.ones(3)
     for i in skin["joints"]:
         source, joint = ref.doc["nodes"][i], scene.doc["nodes"][i]
         assert source["name"]==joint["name"] and source.get("children")==joint.get("children")
@@ -59,31 +62,53 @@ def audit(person, cfg):
     chin=(abs(raw[:,0])<.025)&(raw[:,2]>.089)&(raw[:,1]>1.4)
     ratio=float(height/(crown-v[chin,1].min()))
     assert abs(height-cfg["height"])<.002 and 6.4<=ratio<=6.6
+    if female: assert abs(ratio-6.50)<.005
     # Include every skin triangle, including the tucked neck and wrist margins.
     skin_tri=t
-    result={"sha256":motion["sha256"],"height_m":height,"head_units":ratio,"terminal_palm_m":motion["terminal_palm_m"],"clips":{}}
-    assert set(motion["motions"])=={"idle","walk","sit","terminal_work"}
+    result={"sha256":motion["sha256"],"height_m":height,"head_units":ratio,"palm_error_m":motion.get("palm_error_m",motion.get("terminal_palm_m")),"clips":{}}
+    if not female: result["terminal_palm_m"]=motion["terminal_palm_m"]
+    assert set(motion["motions"])==({"idle","walk","run","sit","work"} if female else {"idle","walk","sit","terminal_work"})
     for clip,frames in motion["motions"].items():
-        assert len(frames)==25
-        hits={key:0 for key in ("skin","tee","pants")}
+        assert len(frames)==(20 if female else 25)
+        pairs=[("skin","body"),("skirt" if female else "pants","Charcoal_twill")]
+        if "Cotton_ecru" in parts: pairs.append(("tee","Cotton_ecru"))
+        hits={key:0 for key,_ in pairs}
+        shoe_parts=[s for s in parts if s.startswith(("Sole_","Sneaker_"))] if female else []
+        if female: hits.update(skirt_skin=0,shoe_skin=0)
         peak={}
         ground=[]
         outer_layers=["Oxford_blue_grey","Oxford_reverse"]+[n for n in parts if n.startswith("Jersey_")]
         for f,frame in enumerate(frames):
             matrices=np.array([frame[n] for n in names]).reshape(-1,3,4)
             trees={}
-            for name in ["body","Cotton_ecru","Charcoal_twill","Sole_bone"]+outer_layers:
+            for name in [n for _,n in pairs]+(shoe_parts if female else ["Sole_bone"])+outer_layers:
                 v,j,w,t,e,l,raw=parts[name]
                 p=np.einsum("nk,nkij,nj->ni",w,matrices[j],v)
                 assert np.isfinite(p).all()
                 if name=="Sole_bone":
                     ground.append(float(p[:,1].min()+motion["offsets"][clip][f]))
-                    continue
+                    if not female: continue
                 trees[name]=surface(p,skin_tri if name=="body" else t)
+                if female and name=="body":
+                    low=np.max(raw[e,1],axis=1)<.47
+                    ratios=np.linalg.norm(p[e[low,0]]-p[e[low,1]],axis=1)/l[low]
+                    peak["ankle_skin"]=max(peak.get("ankle_skin",0.),float(ratios.max()))
                 if name in outer_layers or name=="Charcoal_twill":
                     peak[name]=max(peak.get(name,0.),float((np.linalg.norm(p[e[:,0]]-p[e[:,1]],axis=1)/l).max()))
+            if female:
+                collisions=trees["Charcoal_twill"].overlap(trees["body"])
+                if collisions and not hits["skirt_skin"]:
+                    idx=parts["body"][3][[pair[1] for pair in collisions]]
+                    print("SKIRT_SKIN",clip,f,parts["body"][0][idx].mean(axis=(0,1)).tolist())
+                hits["skirt_skin"]+=len(collisions)
+                for shoe in shoe_parts:
+                    shoe_hits=trees[shoe].overlap(trees["body"])
+                    if shoe_hits and not hits["shoe_skin"]:
+                        contact=parts["body"][3][[b for _,b in shoe_hits]]
+                        print("SHOE_SKIN",clip,f,shoe,parts["body"][0][contact].mean(axis=(0,1)).tolist())
+                    hits["shoe_skin"]+=len(shoe_hits)
             for outer in outer_layers:
-                for key,inner in (("skin","body"),("tee","Cotton_ecru"),("pants","Charcoal_twill")):
+                for key,inner in pairs:
                     overlap=trees[outer].overlap(trees[inner])
                     if overlap and hits[key]==0:
                         rows=parts[outer][3][[pair[0] for pair in overlap]]
@@ -92,9 +117,17 @@ def audit(person, cfg):
         result["clips"][clip]={"frames":len(frames),"pairs":hits,"max_edge":peak,"sole_m":[min(ground),max(ground)]}
     (folder/"audit.json").write_text(json.dumps(result,indent=2)+"\n")
     print("CAST_AUDIT",person,json.dumps(result),flush=True)
-    return all(sum(c["pairs"].values())==0 and max(c["max_edge"].values())<3.5 and max(map(abs,c["sole_m"]))<.004 for c in result["clips"].values())
+    # Running has a flight phase. Check penetration and an actual planted sample.
+    return all(sum(c["pairs"].values())==0 and max(c["max_edge"].values())<(4. if clip=="run" else 3.5) and c["sole_m"][0]>-.004 and (abs(c["sole_m"][0]) if clip=="run" else max(map(abs,c["sole_m"])))<.004 for clip,c in result["clips"].items())
 
 
 if __name__=="__main__":
-    outcomes=[audit(k,v) for k,v in json.loads(RECIPES.read_text()).items()]
+    import argparse
+    recipes=json.loads(RECIPES.read_text())
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--cast",choices=recipes)
+    parser.add_argument("--candidate",action="store_true")
+    args=parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
+    people=[args.cast] if args.cast else [key for key,cfg in recipes.items() if cfg["base"]=="male"]
+    outcomes=[audit(key,recipes[key]) for key in people]
     if not all(outcomes): raise RuntimeError("Clothing surface audit failed")

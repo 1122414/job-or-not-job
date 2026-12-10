@@ -137,5 +137,57 @@
       0.946,
       0.902
     ]
+  },
+  "lin_lan": {
+    "base": "female",
+    "height": 1.64,
+    "width": 1,
+    "jaw": 0.045,
+    "cheek": 0.025,
+    "nose": -0.002,
+    "brow": 0.001,
+    "hair": "part",
+    "style": "blouse",
+    "coat": [
+      167,
+      181,
+      192
+    ],
+    "rib": [
+      154,
+      170,
+      183
+    ],
+    "pants": [
+      64,
+      69,
+      79
+    ],
+    "shoe": [
+      55,
+      47,
+      49
+    ],
+    "trim": [
+      47,
+      40,
+      41
+    ],
+    "hair_rgb": [
+      48,
+      33,
+      36
+    ],
+    "skin": [
+      1,
+      0.977,
+      0.963
+    ],
+    "rig_source": {
+      "path": "production/characters/cc0-2026-09-29/lin_lan-weight-reference.bin",
+      "sha256": "46f56f65a8df5a801602caf22eb7aa83c5d587f0ba624ec5f24b94ed15c78189",
+      "derived_from": "8bb54a7e49bd9d29a95a43c8d3c420be92a6df970665fae036116fb067004144",
+      "description": "Original female MakeHuman CC0 skeleton, inverse binds, body and female_elegantsuit01 weight fields"
+    }
   }
 }

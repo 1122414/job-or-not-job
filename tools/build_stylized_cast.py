@@ -43,19 +43,26 @@ def spectacles():
 
 
 def static_model(cfg,folder):
-    # The fitter below currently has male anatomical landmarks. Wave 9B supplies the female fitting profile.
-    if cfg["base"]!="male": raise ValueError("Female collection requires its own fitted landmarks")
+    female=cfg["base"]=="female"
     atelier.parts.clear()
     atelier.OUT=folder
     group,body,eyes=atelier.source_objects(atelier.BUNDLE,*BASES[cfg["base"]])
     center=sum((body.matrix_world@Vector(body.bound_box[i])).x for i in (0,6))/2
     atelier.make_materials(cfg)
-    head=atelier.head_and_hands(body,center)
+    if female:
+        import stylized_female as pattern
+        pattern.prepare_source(body,eyes,center)
+        center=0.
+    head=atelier.head_and_hands(body,center,female)
     atelier.eyes(eyes,center,head)
     atelier.haircut(head,cfg["hair"])
     atelier.oxford(head,cfg["style"])
-    atelier.trousers()
-    for side in [-1,1]: atelier.sneakers(side,formal=cfg["style"]=="field")
+    if female:
+        pattern.ponytail(head)
+        pattern.lower_body()
+    else:
+        atelier.trousers()
+        for side in [-1,1]: atelier.sneakers(side,formal=cfg["style"]=="field")
     if cfg.get("glasses"): spectacles()
     for obj in list(group.all_objects): bpy.data.objects.remove(obj,do_unlink=True)
     bpy.data.collections.remove(group)
@@ -64,9 +71,9 @@ def static_model(cfg,folder):
     heights=[(obj.matrix_world@v.co).z for obj in atelier.parts for v in obj.evaluated_get(deps).data.vertices]
     root=bpy.data.objects.new("Tailoring reference",None)
     bpy.context.scene.collection.objects.link(root)
-    scale=1.78/(max(heights)-min(heights))
+    scale=1. if female else 1.78/(max(heights)-min(heights))
     root.scale=(scale,)*3
-    root.location.z=-min(heights)*scale
+    root.location.z=0. if female else -min(heights)*scale
     for obj in atelier.parts: obj.parent=root
     bpy.context.view_layer.update()
     path=folder/"cut.glb"
@@ -88,8 +95,8 @@ def fit(points,cfg,skin=False):
         # The CC0 neck continues below the shirt. Taper that short seam allowance
         # into the neck opening while leaving the chin, face and hands untouched.
         neck=rig.smooth(1.31,1.41,y)*(1-rig.smooth(1.491,1.528,y))
-        shape[:,0]*=1-.23*neck
-        shape[:,2]-=(z-.002)*.28*neck
+        shape[:,0]*=1-(.17 if cfg["base"]=="female" else .23)*neck
+        shape[:,2]-=(z-.002)*(.19 if cfg["base"]=="female" else .28)*neck
     return shape*np.array([cfg["width"],1,1])*(cfg["height"]/1.78)
 
 
@@ -107,6 +114,14 @@ def finish(model,cfg,path):
         rig.replace_vec(model,a["NORMAL"],n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-10))
         for target in pr.get("targets",[]):
             i=target["POSITION"];rig.replace_vec(model,i,fit(v+model.array(i),cfg,skin_mesh)-p)
+        if skin_mesh and cfg["base"]=="female":
+            # Measure sleeve-cap ease in final character metres, after neck and shoulder fitting.
+            cut=rig.Gltf(path.parent/"cut.glb")
+            pattern=cut.array(cut.doc["meshes"][0]["primitives"][0]["attributes"]["POSITION"])
+            x,y,_=pattern.T
+            cap=rig.smooth(1.16,1.245,y)*(1-rig.smooth(1.322,1.397,y))*rig.smooth(.083,.147,abs(x))
+            p[:,0]+=.008*np.sign(x)*cap
+            p[:,1]+=.018*cap
         rig.replace_vec(model,a["POSITION"],p)
     scale=cfg["height"]/1.78*np.array([cfg["width"],1,1])
     skin=doc["skins"][0]
@@ -115,6 +130,11 @@ def finish(model,cfg,path):
         node["translation"]=(np.array(node["translation"])*scale).tolist()
     ib=skin["inverseBindMatrices"]
     matrices=model.array(ib); matrices[:,12:15]*=scale
+    if cfg["base"]=="female":
+        ref=rig.Gltf(ROOT/cfg["rig_source"]["path"])
+        original=ref.doc["skins"][0]
+        for i in skin["joints"]: doc["nodes"][i]["translation"]=ref.doc["nodes"][i]["translation"]
+        matrices=ref.array(original["inverseBindMatrices"])
     rig.replace_vec(model,ib,matrices)
     for m in doc["materials"]:
         name=m["name"];p=m["pbrMetallicRoughness"]
@@ -131,7 +151,7 @@ def finish(model,cfg,path):
 
 def install(person, recipe, model, path):
     """Promote a fitted GLB and its packed images; keep existing Godot resource UIDs."""
-    if person in {"protagonist","lin_lan","a_cheng"}:
+    if person in {"protagonist","a_cheng"}:
         raise ValueError("Legacy and protagonist sources have independent build contracts")
     target = ROOT/"assets/characters/cast"
     manifest = target/"provenance.json"
@@ -144,16 +164,18 @@ def install(person, recipe, model, path):
         digest = lambda file: hashlib.sha256(file.read_bytes()).hexdigest()
         if digest(atelier.BUNDLE)!=source["source_blend_sha256"] or digest(rig.CAST)!=source["rig_source"]["sha256"]:
             raise ValueError("CC0 source mesh or rig differs from the approved reference")
+        ref=recipe.get("rig_source",source["rig_source"])
+        if digest(ROOT/ref["path"])!=ref["sha256"]: raise ValueError("Changed fitting reference")
         doc = model.doc
         images = [im["name"] for im in doc["images"]]
         record = dict(id=person,sha256=digest(path),bytes=path.stat().st_size,bones=len(doc["skins"][0]["joints"]),
                       triangles=sum(doc["accessors"][p["indices"]]["count"]//3 for m in doc["meshes"] for p in m["primitives"]),
                       materials=len(doc["materials"]),expressions=doc["meshes"][0]["extras"]["targetNames"],
-                      height_m=recipe["height"],textures=images,source=source["source"],license=source["license"],
+                      height_m=recipe["height"],textures=images,source=source["source"].replace("Male","Female") if recipe["base"]=="female" else source["source"],license=source["license"],
                       source_blend_sha256=source["source_blend_sha256"],static_glb_sha256=digest(path.parent/"cut.glb"),
-                      rig_source=source["rig_source"],
+                      rig_source=ref,
                       recipe_file=str(RECIPES.relative_to(ROOT)),recipe_id=person,
-                      build_scripts=["tools/build_stylized_cast.py",*source["build_scripts"]])
+                      build_scripts=["tools/build_stylized_cast.py",*(["tools/stylized_female.py"] if recipe["base"]=="female" else []),*source["build_scripts"]])
         updates = {target/path.name:path.read_bytes()}
         for im in doc["images"]:
             if im["mimeType"]!="image/png": raise ValueError(im["name"])
@@ -183,15 +205,16 @@ def install(person, recipe, model, path):
 def main():
     args=argparse.ArgumentParser()
     args.add_argument("--cast",choices=json.loads(RECIPES.read_text()),required=True)
-    args.add_argument("--output",type=Path,default=OUTPUT)
+    args.add_argument("--output",type=Path)
     args.add_argument("--install",action="store_true",help="Update the runtime GLB, extracted PNGs and provenance")
     cfg=args.parse_args(sys.argv[sys.argv.index("--")+1:])
     recipe=json.loads(RECIPES.read_text())[cfg.cast]
-    folder=cfg.output/cfg.cast
+    default_output=ROOT/"build/wave9b-lin-lan" if recipe["base"]=="female" else OUTPUT
+    folder=(cfg.output or default_output)/cfg.cast
     folder.mkdir(parents=True,exist_ok=True)
     static=static_model(recipe,folder)
     dest=folder/(cfg.cast+".glb")
-    model=rig.bind(static,dest)
+    model=rig.bind(static,dest,reference=ROOT/recipe["rig_source"]["path"],reference_scale=1.78/recipe["height"]) if recipe["base"]=="female" else rig.bind(static,dest)
     finish(model,recipe,dest)
     if cfg.install: install(cfg.cast,recipe,model,dest)
     print("CAST_BUILD",cfg.cast,dest.stat().st_size,hashlib.sha256(dest.read_bytes()).hexdigest())

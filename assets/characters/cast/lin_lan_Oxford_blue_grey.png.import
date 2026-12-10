@@ -2,20 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cg1wh5pw1o12b"
-path.s3tc="res://.godot/imported/lin_lan_3.png-98f44984013959242f4b66305a87a09f.s3tc.ctex"
+uid="uid://dl66kr0g8d3fa"
+path.s3tc="res://.godot/imported/lin_lan_Oxford_blue_grey.png-f4b8c9b9c9d1f2b8fa0a7dbb34ecd271.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
-generator_parameters={
-"md5": "690da7656a7705d3e2cafdcd3bad225a"
-}
 
 [deps]
 
-source_file="res://assets/characters/cast/lin_lan_3.png"
-dest_files=["res://.godot/imported/lin_lan_3.png-98f44984013959242f4b66305a87a09f.s3tc.ctex"]
+source_file="res://assets/characters/cast/lin_lan_Oxford_blue_grey.png"
+dest_files=["res://.godot/imported/lin_lan_Oxford_blue_grey.png-f4b8c9b9c9d1f2b8fa0a7dbb34ecd271.s3tc.ctex"]
 
 [params]
 
@@ -40,5 +37,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=1

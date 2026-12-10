@@ -2,20 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbmaeb3mxlh5s"
-path.s3tc="res://.godot/imported/lin_lan_9.png-61167479ba830de54f264ced8dc4ddbd.s3tc.ctex"
+uid="uid://csua15jle8drr"
+path.s3tc="res://.godot/imported/lin_lan_Charcoal_twill.png-61076bcd21f74e24560c204c218caf04.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
-generator_parameters={
-"md5": "03f3c7040385e3ed039d14478b4cedb3"
-}
 
 [deps]
 
-source_file="res://assets/characters/cast/lin_lan_9.png"
-dest_files=["res://.godot/imported/lin_lan_9.png-61167479ba830de54f264ced8dc4ddbd.s3tc.ctex"]
+source_file="res://assets/characters/cast/lin_lan_Charcoal_twill.png"
+dest_files=["res://.godot/imported/lin_lan_Charcoal_twill.png-61076bcd21f74e24560c204c218caf04.s3tc.ctex"]
 
 [params]
 
@@ -40,5 +37,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=1

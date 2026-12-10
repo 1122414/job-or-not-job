@@ -41,52 +41,43 @@
     },
     {
       "id": "lin_lan",
-      "sha256": "8bb54a7e49bd9d29a95a43c8d3c420be92a6df970665fae036116fb067004144",
-      "bytes": 19599592,
+      "sha256": "2ac840eb0700ae4b5b41c936725a9a37d1f1be8b0f4d6e90c0d7e8c21108325e",
+      "bytes": 3786272,
       "bones": 163,
-      "triangles": 41628,
-      "materials": 10,
+      "triangles": 91220,
+      "materials": 16,
       "expressions": [
         "blink",
         "brow_raise",
         "brow_lower",
         "mouth_open"
       ],
-      "covered_triangles_removed": {
-        "female_elegantsuit01": 0,
-        "shoes03": 0
+      "height_m": 1.64,
+      "textures": [
+        "complexion_apricot",
+        "iris_umber",
+        "Oxford_reverse",
+        "Oxford_blue_grey",
+        "Charcoal_twill"
+      ],
+      "source": "Blender Studio Human Base Meshes v1.4.1 / Body Female - Stylized",
+      "license": "CC0-1.0",
+      "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "static_glb_sha256": "54fb347380920f27e64e12697939976de8aaad7aebec1169813834732106288a",
+      "rig_source": {
+        "path": "production/characters/cc0-2026-09-29/lin_lan-weight-reference.bin",
+        "sha256": "46f56f65a8df5a801602caf22eb7aa83c5d587f0ba624ec5f24b94ed15c78189",
+        "derived_from": "8bb54a7e49bd9d29a95a43c8d3c420be92a6df970665fae036116fb067004144",
+        "description": "Original female MakeHuman CC0 skeleton, inverse binds, body and female_elegantsuit01 weight fields"
       },
-      "height_m": 1.5868942000000001,
-      "recipe": {
-        "id": "lin_lan",
-        "name": "林岚",
-        "intent": "克制、注重边界的招聘接待；长椭圆脸，束发，细条纹衬衫与及膝裙。",
-        "shape": {
-          "macrodetails/asian-female-young.target": 1.0,
-          "head/head-oval.target": 0.3,
-          "chin/chin-width-decr.target": 0.15
-        },
-        "scale": 0.106,
-        "outfit": "female_elegantsuit01",
-        "shoes": "shoes03",
-        "hair": "ponytail01",
-        "eyebrows": "eyebrow007",
-        "eyelashes": "eyelashes02",
-        "skin": "young_lightskinned_female_diffuse3.png",
-        "hair_color": [
-          0.12,
-          0.1,
-          0.09,
-          1
-        ],
-        "clothing_color": [
-          0.72,
-          0.76,
-          0.82,
-          1
-        ],
-        "skirt_weighting": true
-      }
+      "recipe_file": "production/characters/stylized-cast.json",
+      "recipe_id": "lin_lan",
+      "build_scripts": [
+        "tools/build_stylized_cast.py",
+        "tools/stylized_female.py",
+        "tools/build_stylized_protagonist.py",
+        "tools/build_rigged_protagonist.py"
+      ]
     },
     {
       "id": "a_cheng",
@@ -261,5 +252,5 @@
   "license": "CC0-1.0",
   "source_manifest": "production/characters/cc0-2026-09-29/provenance.json",
   "generator": "tools/build_character_cast.py",
-  "stylized_recipes_sha256": "c505d32bb5242372ddfb644f427cd7f386b74377accde3dc5dc566dc55e4a235"
+  "stylized_recipes_sha256": "a14184d9a54d23fb79a200cf8e6b9a0cc6cc3cbd0f35ddc4466c7c0a056a2a12"
 }

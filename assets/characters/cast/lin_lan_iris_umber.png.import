@@ -2,20 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1p21jmdekxtx"
-path.s3tc="res://.godot/imported/lin_lan_10.png-df6c307a70bb8ef136aa39c16fbe08dc.s3tc.ctex"
+uid="uid://cxu564648dtvu"
+path.s3tc="res://.godot/imported/lin_lan_iris_umber.png-fbc069dd9970d91399426aa244cf23d6.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
-generator_parameters={
-"md5": "1b93ce1fc9dfa16177a6d61005cdb4fd"
-}
 
 [deps]
 
-source_file="res://assets/characters/cast/lin_lan_10.png"
-dest_files=["res://.godot/imported/lin_lan_10.png-df6c307a70bb8ef136aa39c16fbe08dc.s3tc.ctex"]
+source_file="res://assets/characters/cast/lin_lan_iris_umber.png"
+dest_files=["res://.godot/imported/lin_lan_iris_umber.png-fbc069dd9970d91399426aa244cf23d6.s3tc.ctex"]
 
 [params]
 
@@ -40,5 +37,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=1024
+process/size_limit=0
 detect_3d/compress_to=1

@@ -9,7 +9,7 @@ static func clear_cache() -> void:
 	material_cache.clear()
 
 var outfit := "casual"
-const STYLIZED_CAST := ["protagonist","xiao_xia","zhou_gong","a_le"]
+const STYLIZED_CAST := ["protagonist","lin_lan","xiao_xia","zhou_gong","a_le"]
 const CAST_IDS := ["protagonist","lin_lan","a_cheng","xiao_xia","zhou_gong","a_le"]
 
 func is_stylized_cast() -> bool:

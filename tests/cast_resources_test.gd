@@ -33,7 +33,7 @@ func _initialize() -> void:
 					check(picture.is_compressed() and picture.has_mipmaps(),"Real compressed mip chain: "+texture.resource_path)
 					memory+=picture.get_data_size()
 		if person.id in HumanVisual.STYLIZED_CAST:
-			check(textures.size()==6 and model.find_children("*","Skeleton3D",true,false)[0].get_bone_count()==163,"Six imported maps and complete original rig")
+			check(textures.size()==(5 if person.id=="lin_lan" else 6) and model.find_children("*","Skeleton3D",true,false)[0].get_bone_count()==163,"Expected garment maps and complete original rig: "+person.id)
 		check(memory<36*1024*1024,"Per-person texture budget 36 MiB: "+person.id)
 		print("CAST_RESOURCE ",person.id," textures=",textures.size()," texture_bytes=",memory)
 		model.free()

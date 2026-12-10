@@ -53,7 +53,7 @@ func verify_cast(human: HumanVisual) -> bool:
 				bytes+=picture.get_data_size()
 	if stylized:
 		print("PACKAGED_CAST ",human.cast_id," textures=",mapped.size()," lod_surfaces=",lod_surfaces," texture_bytes=",bytes," face_meshes=",human.face_meshes.size()," bones=",human.skeleton.get_bone_count())
-		return mapped.size()==6 and bytes<36*1024*1024 and human.skeleton.get_bone_count()==163
+		return mapped.size()==(5 if human.cast_id=="lin_lan" else 6) and bytes<36*1024*1024 and human.skeleton.get_bone_count()==163
 	return true
 
 func run() -> void:

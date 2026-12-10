@@ -117,6 +117,7 @@ def surface(p, name):
     nose=np.exp(-((y-1.581)/.018)**2-((ax-.021)/.013)**2)*smooth(.11,.15,z)
     head=np.column_stack([x*head_scale*(1-.052*jaw-.055*nose),
                           1.78+(y-CROWN)*head_scale,(z-.022)*head_scale+.035])
+    if female_fit and name.startswith("Hair"): return head
     if name=="body":
         # Preserve the approved aperture after measuring the final, translated mesh.
         lid=np.exp(-((ax-.044)/.032)**4-((y-1.637)/.014)**2)*smooth(.083,.116,z)
@@ -126,6 +127,19 @@ def surface(p, name):
                           np.interp(y,[FLOOR,.49,.80,.985,1.365,CHIN,CROWN],[0,.485,.80,.985,1.379,1.50615,1.78]),
                           z*.96])
     out=mix(body,head,smooth(1.388,CHIN,y))
+    if female_fit and name=="Charcoal_twill":
+        # The forward hem reaches the knee, with a curved rear walking vent.
+        # Take the centre-front fullness out of the lap so it lies below the blouse when seated.
+        result=p.copy()
+        scale=1.64/1.78
+        h,front=y*scale,z*scale
+        hem=1-smooth(.46,.73,h)
+        result[:,1]+=.074/scale*hem*smooth(.12,-.025,front)
+        result[:,2]+=.035/scale*hem*smooth(.012,-.085,front)
+        result[:,0]*=1-.095*smooth(.14,.23,abs(x))*smooth(.48,.62,h)*(1-smooth(.83,.96,h))
+        result[:,2]-=.063/scale*smooth(.50,.675,h)*(1-smooth(.78,.94,h))*smooth(-.01,.143,front)
+        return result
+    if female_fit and name.startswith(("Belt","Smoky","Sneaker","Sole","Foxing")): return p.copy()
     if name.startswith(("Trouser","Belt","Buckle","Sneaker","Sole","Foxing","Flat cotton")) or name=="Charcoal_twill":
         spread=np.interp(y,[0,.09,.485,.805,.96],[.089,.087,.051,.01,0])
         out[:,0]+=spread*signed(x)*(1-smooth(.65,.775,y)*(1-smooth(0,.04,ax)))
@@ -167,8 +181,14 @@ def surface(p, name):
     arm[:,0]*=signed(x)
     # Armhole joins the body continuously. The free forearm is a separate skin island.
     m=sleeve(ax,y)
-    if name=="body": m=np.where(y<1.10,1.,0.)
-    return mix(out,arm,m)
+    if name=="body": m=sleeve(ax,y) if female_fit else np.where(y<1.10,1.,0.)
+    result=mix(out,arm,m)
+    if female_fit and name=="body":
+        result=mix(out,arm,m*np.maximum(smooth(.72,.775,y),smooth(.22,.25,ax)))
+        result=mix(result,p,(1-smooth(.68,.77,y))*(1-smooth(.20,.24,ax)))
+        inside=smooth(.51,.68,y)*(1-smooth(.96,1.05,y))*(1-smooth(.185,.22,ax))
+        result[:,2]=result[:,2]*(1-.30*inside)-.016*inside
+    return result
 
 
 def sleeve(raw_x,height):
@@ -205,7 +225,7 @@ def weights(p, src, name):
         add("upperleg01."+("R" if side=="L" else "L"),thigh*.21*medial)
         add("spine05",thigh*.58*medial)
         arm=sleeve(abs(x),y) if name.startswith("Oxford") else np.zeros(counts)
-        if name=="body": arm=(y<1.1).astype(float)
+        if name=="body": arm=sleeve(abs(x),y)*np.maximum(smooth(.72,.775,y),smooth(.22,.25,abs(x))) if female_fit else (y<1.1).astype(float)
         elbow=smooth(1.085,1.222,y)
         wrist=smooth(.867,.933,y)
         add("upperarm01."+side,arm*elbow)
@@ -246,6 +266,42 @@ def weights(p, src, name):
         panel=.54*trouser_front(src)
         w*=1-panel[:,None]
         w[:,bone["spine05"]]+=panel
+    if female_fit:
+        if name.startswith("Hair"):
+            w[:]=0;w[:,bone["head"]]=1
+        if name=="body":
+            leg=(y<.975) & (abs(x)<.221)
+            w[leg]=0
+            for side,positive in (("L",x>=0),("R",x<0)):
+                take=leg & positive
+                knee=B["lowerleg01."+side][1]
+                thigh=smooth(knee-.026,knee+.038,y[take])
+                shin=smooth(.095,.200,y[take])  # keep the ankle inside the opening through toe-off
+                pelvis=smooth(.82,.975,y[take])
+                w[take,bone["spine05"]]=pelvis
+                w[take,bone["upperleg01."+side]]=thigh*(1-pelvis)
+                w[take,bone["lowerleg01."+side]]=(1-thigh)*shin
+                w[take,bone["foot."+side]]=(1-thigh)*(1-shin)
+            # Covered hip and thigh use the matching panel's hip rotation gradient.
+            interior=smooth(.56,.70,y)*(1-smooth(.972,1.0,y))*(1-smooth(.180,.22,abs(x)))
+            panel_thigh=1-smooth(B["upperleg01.L"][1],.985,y)
+            left=smooth(-.164,.164,x)
+            w*=1-interior[:,None]
+            w[:,bone["upperleg01.L"]]+=interior*panel_thigh*left
+            w[:,bone["upperleg01.R"]]+=interior*panel_thigh*(1-left)
+            w[:,bone["spine05"]]+=interior*(1-panel_thigh)
+        if name=="Charcoal_twill":
+            # The source panel grades both upper legs continuously across the centre.
+            # Use its actual hip/waist interval for the re-cut A-line silhouette.
+            hip=B["upperleg01.L"][1]
+            thigh=1-smooth(hip,.985,y)
+            left=smooth(-.164,.164,x)
+            w[:]=0
+            w[:,bone["upperleg01.L"]]=thigh*left
+            w[:,bone["upperleg01.R"]]=thigh*(1-left)
+            w[:,bone["spine05"]]=1-thigh
+        if name.startswith("Belt"):
+            w[:]=0;w[:,bone["spine05"]]=1
     if name.startswith("Eyes"):
         w[:]=0
         for side,mask in (("L",x>0),("R",x<=0)): w[mask,bone["eye."+side]]=1
@@ -363,13 +419,68 @@ def replace_vec(model, index, value):
     if "min" in a: a.update(min=flat.min(0).tolist(),max=flat.max(0).tolist())
 
 
-def bind(static, output, editable=False):
+def fit_covered_arms(model,raw):
+    """Sample closed sleeve cross-sections to register the covered CC0 arm to the sewn sleeve."""
+    body=model.doc["meshes"][0]["primitives"][0]["attributes"]
+    idx=next(i for i,m in enumerate(model.doc["meshes"]) if m["name"]=="Oxford_blue_grey")
+    shirt=model.doc["meshes"][idx]["primitives"][0]["attributes"]
+    outer=model.array(shirt["POSITION"])
+    sj,sw=(model.array(shirt[k]) for k in ("JOINTS_0","WEIGHTS_0"))
+    p=model.array(body["POSITION"]);rows=model.array(body["JOINTS_0"]);w=model.array(body["WEIGHTS_0"])
+    tree=KDTree(len(outer))
+    for i,v in enumerate(raw[idx]): tree.insert(v,i)
+    tree.balance()
+    # Section centres of the uncuffed sleeve in the static pattern's frame.
+    centers=np.array([[.316,1.015,-.024],[.301,1.08,-.031],[.283,1.144,-.026],
+                      [.253,1.203,-.022],[.219,1.274,-.018],[.191,1.326,-.01],[.142,1.353,0.],[.082,1.355,0.]])
+    radii=[.051,.060,.063,.068,.077,.078,.068,.059]
+    for side in [-1,1]:
+        target=[];field=[]
+        for k,c in enumerate(centers):
+            direction=unit(centers[min(k+1,len(centers)-1)]-centers[max(0,k-1)])
+            sideways=unit(np.cross(direction,[0,0,1]))
+            samples=[]
+            for angle in np.linspace(0,2*np.pi,32,endpoint=False):
+                q=c+radii[k]*(np.cos(angle)*sideways+np.array([0,0,np.sin(angle)]))
+                q[0]*=side
+                samples.append(tree.find(q)[1])
+            target.append(outer[samples].mean(0))
+            dense=np.zeros(163);np.add.at(dense,sj[samples].ravel(),sw[samples].ravel()/len(samples))
+            field.append(dense)
+        for i,v in enumerate(raw[0]):
+            x,y,z=v
+            if x*side<=.075 or not 1.025<y<1.40: continue
+            source=np.array([abs(x),y,z])
+            rel=source-centers[:-1];delta=np.diff(centers,axis=0)
+            t=np.clip((rel*delta).sum(1)/(delta*delta).sum(1),0,1)
+            closest=centers[:-1]+delta*t[:,None]
+            k=int(np.linalg.norm(closest-source,axis=1).argmin())
+            distance=np.linalg.norm(closest[k]-source)
+            blend=(1-smooth(.091,.139,distance))*smooth(1.03,1.105,y)*(1-smooth(1.365,1.415,y))*smooth(.075,.136,abs(x))
+            if blend<=0: continue
+            u=t[k]
+            dest=target[k]*(1-u)+target[k+1]*u
+            # Preserve the arm's cross-section beneath the fabric.
+            p[i]+=blend*.88*(dest-p[i])
+            dense=blend*((1-u)*field[k]+u*field[k+1])
+            np.add.at(dense,rows[i],(1-blend)*w[i])
+            rows[i]=np.argsort(-dense,kind="stable")[:4];w[i]=dense[rows[i]]/dense[rows[i]].sum()
+    replace_vec(model,body["POSITION"],p)
+    for key,data in (("JOINTS_0",rows),("WEIGHTS_0",w)):
+        acc=model.doc["accessors"][body[key]];view=model.doc["bufferViews"][acc["bufferView"]]
+        offset=view.get("byteOffset",0)
+        model.bin[offset:offset+view["byteLength"]]=data.tobytes()
+
+
+def bind(static, output, editable=False, reference=CAST, reference_scale=1.):
+    global female_fit
+    female_fit=reference!=CAST
     global bone, B, names, CHIN, FLOOR, CROWN, sleeve_region, hand_tree, hand_j, hand_w, cloth_tree, cloth_j, cloth_w, twist_prefixes
     global hand_pos, cloth_pos, keys
     OUT=output.parent
     STATIC=static
     OUT.mkdir(exist_ok=True,parents=True)
-    rig,model=Gltf(CAST),Gltf(STATIC)
+    rig,model=Gltf(reference),Gltf(STATIC)
     sk=rig.doc["skins"][0].copy()
     ns=rig.doc["nodes"]
     names=[ns[i]["name"] for i in sk["joints"]]
@@ -381,19 +492,25 @@ def bind(static, output, editable=False):
         assert set(n)<=set(("name","translation","children"))
         B[n["name"]]=parent+np.array(n["translation"])
         for child in n.get("children",[]):visit(child,B[n["name"]])
+    if female_fit:
+        for i in sk["joints"]: ns[i]["translation"]=(np.array(ns[i]["translation"])*reference_scale).tolist()
     visit(sk["skeleton"],np.zeros(3))
     assert len(B)==163 and sorted(sk["joints"])==list(range(163))
-    sk["inverseBindMatrices"]=model.add(rig.array(sk["inverseBindMatrices"]),5126,"MAT4")
+    inverse=rig.array(sk["inverseBindMatrices"])
+    if female_fit: inverse[:,12:15]*=reference_scale
+    sk["inverseBindMatrices"]=model.add(inverse,5126,"MAT4")
     ref=rig.doc["meshes"][0]
     keys=ref["extras"]["targetNames"]
     attr=ref["primitives"][0]["attributes"]
     hand_pos=rig.array(attr["POSITION"]);hand_j=rig.array(attr["JOINTS_0"]);hand_w=rig.array(attr["WEIGHTS_0"])
+    if female_fit: hand_pos*=reference_scale
     hand_tree=KDTree(len(hand_pos))
     for i,p in enumerate(hand_pos):
         if abs(p[0])>.39: hand_tree.insert(p,i)
     hand_tree.balance()
-    cloth=next(m for m in rig.doc["meshes"] if "casualsuit" in m["name"])["primitives"][0]["attributes"]
+    cloth=next(m for m in rig.doc["meshes"] if "suit" in m["name"])["primitives"][0]["attributes"]
     cloth_pos=rig.array(cloth["POSITION"])
+    if female_fit: cloth_pos*=reference_scale
     cloth_j=rig.array(cloth["JOINTS_0"]);cloth_w=rig.array(cloth["WEIGHTS_0"])
     twist_prefixes=("upperarm01.","lowerarm01.","upperleg01.","lowerleg01.")
     cloth_tree=KDTree(len(cloth_pos))
@@ -415,7 +532,7 @@ def bind(static, output, editable=False):
         mesh["name"]=name
         pr=mesh["primitives"][0];attr=pr["attributes"]
         raw=positions[index]
-        sleeve_region=classify_sleeves(raw,model.array(pr['indices']).reshape(-1,3)) if name.startswith('Oxford') else None
+        sleeve_region=classify_sleeves(raw,model.array(pr['indices']).reshape(-1,3)) if name.startswith('Oxford') or female_fit and name=='body' else None
         p=surface(raw,name)
         j,w=weights(p,raw,name)
         norm=transformed_normals(raw,model.array(attr["NORMAL"]),name)
@@ -431,6 +548,7 @@ def bind(static, output, editable=False):
             mesh["extras"]={"targetNames":keys}
             mesh["weights"]=[0.]*len(keys)
     sleeve_region=None
+    if female_fit: fit_covered_arms(model,positions)
     oral_vertices,oral_faces=oral_insert(model)
     triangles+=oral_faces
     model.doc["nodes"]=ns[:163]+nodes

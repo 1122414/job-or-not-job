@@ -54,6 +54,29 @@ class CharacterSkinRepairTest(unittest.TestCase):
                         self.assertGreaterEqual(min(weights), 0)
                         self.assertAlmostEqual(sum(weights), 1, places=5)
 
+    def test_archived_female_rest_pose_and_inverse_binds_match(self):
+        recipe = json.loads((ROOT / 'production/characters/stylized-cast.json').read_text())['lin_lan']
+        reference = recipe['rig_source']
+        def parse(path):
+            raw = path.read_bytes()
+            size = struct.unpack_from('<I', raw, 12)[0]
+            return json.loads(raw[20:20 + size]), raw[28 + size:]
+        archive = ROOT / reference['path']
+        self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), reference['sha256'])
+        old, old_data = parse(archive)
+        new, new_data = parse(ROOT / 'assets/characters/cast/lin_lan.glb')
+        self.assertEqual(old['nodes'], new['nodes'][:163])
+        self.assertEqual(old['skins'][0]['joints'], new['skins'][0]['joints'])
+        def matrices(doc, data):
+            acc = doc['accessors'][doc['skins'][0]['inverseBindMatrices']]
+            view = doc['bufferViews'][acc['bufferView']]
+            offset = view.get('byteOffset', 0) + acc.get('byteOffset', 0)
+            return data[offset:offset + 64 * 163]
+        self.assertEqual(matrices(old, old_data), matrices(new, new_data))
+        self.assertEqual([m['name'] for m in old['meshes']], ['body', 'female_elegantsuit01'])
+        for mesh in old['meshes']:
+            self.assertEqual(set(mesh['primitives'][0]['attributes']), {'POSITION', 'JOINTS_0', 'WEIGHTS_0'})
+
     def test_invalid_numeric_weights_are_rejected(self):
         records = json.loads((ROOT / 'assets/characters/skin_repair_provenance.json').read_text())
         raw = (ROOT / 'assets/characters/casual.glb').read_bytes()

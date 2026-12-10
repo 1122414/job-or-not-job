@@ -121,9 +121,10 @@ func check_visuals(game: Node3D) -> void:
 	check(skin!=null and body.get_surface_override_material(0)==null and skin.albedo_texture!=null and is_equal_approx(skin.roughness,.53),"主角沿用新模型的肤色贴图及粗糙度")
 	var lin: HumanVisual=game.npc_for_role("a_hr").visual
 	var face: StandardMaterial3D=lin.get_node("Model").find_child("body",true,false).get_active_material(0)
-	check(face.albedo_color.b<face.albedo_color.r and face.metallic_specular<.3 and face.subsurf_scatter_enabled==(RenderingServer.get_current_rendering_method()=="forward_plus"),"林岚肤色与分后端散射")
-	var shirt: ShaderMaterial=lin.get_node("Model").find_child("female_elegantsuit01",true,false).get_active_material(0)
-	check(shirt.shader==HumanVisual.STRIPE_SHADER and shirt.get_shader_parameter("normal_strength")<.5,"林岚条纹与法线校准")
+	check(face.albedo_texture!=null and face.albedo_color.b<face.albedo_color.r and is_equal_approx(face.roughness,.53),"林岚原生肤色与皮肤粗糙度")
+	var blouse:MeshInstance3D=lin.get_node("Model").find_child("Oxford_blue_grey",true,false)
+	var shirt:=blouse.get_active_material(0) as StandardMaterial3D
+	check(blouse.get_surface_override_material(0)==null and shirt!=null and shirt.albedo_texture!=null and not shirt.normal_enabled,"林岚的细纹衬衫使用原生材质，保留主次层次")
 	var idle: Animation=lin.animation.get_animation("idle")
 	var original: AnimationLibrary=load("res://assets/animations/cast/lin_lan.res")
 	var hand_path:=NodePath(str(lin.get_path_to(lin.skeleton))+":finger3-2.R")

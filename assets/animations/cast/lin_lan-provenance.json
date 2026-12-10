@@ -42,7 +42,7 @@
 			"tracks": 51
 		}
 	],
-	"library_sha256": "5777ae8465d2758c6cf8ca96b08abd85e09ea0bdc2dc5a19082bcb965cf7c4b4",
+	"library_sha256": "f1384fe41830e6d03c1c29f0fd31d589985ebed8df26f8d0feb2011f43093e42",
 	"license": "CC0-1.0",
 	"sample_rate_hz": 60,
 	"scope": "Authored idle, talk and phase-aligned walking/running upper body; proportion-correct planted legs, root and specialized interactions retained",
@@ -70,6 +70,6 @@
 		}
 	},
 	"target_files": {
-		"cast/lin_lan": "8bb54a7e49bd9d29a95a43c8d3c420be92a6df970665fae036116fb067004144"
+		"cast/lin_lan": "2ac840eb0700ae4b5b41c936725a9a37d1f1be8b0f4d6e90c0d7e8c21108325e"
 	}
 }

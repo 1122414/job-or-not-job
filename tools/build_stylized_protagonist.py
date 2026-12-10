@@ -175,15 +175,21 @@ def face_shape(p):
         y-=.012*smooth(1.456,1.42,z)*smooth(.012,.075,y)
     return (x,y,z)
 
-def head_and_hands(src,x0):
+def head_and_hands(src,x0,female=False):
     vs=[tuple(o) for o in (src.matrix_world@v.co for v in src.data.vertices)]
     points=[(x-x0,y,z) for x,y,z in vs]
-    keep=[f for f in src.data.polygons if all((points[i][2]>1.357 and (points[i][2]>1.456 or abs(points[i][0])<.102)) or
+    keep=[f for f in src.data.polygons if all((points[i][2]>(1.305 if female else 1.357) and (points[i][2]>1.456 or abs(points[i][0])<(.116 if female else .102))) or
                                                (abs(points[i][0])>.26 and points[i][2]<1.053) for i in f.vertices)]
+    if female: keep=list(src.data.polygons)
     indices=sorted({i for f in keep for i in f.vertices})
     index={old:new for new,old in enumerate(indices)}
     skin=material("Skin | apricot undertone",(202,150,121),.53)
     coords=[face_shape(points[i]) if points[i][2]>1.35 else arm_pose(points[i]) for i in indices]
+    if female:
+        # Only the arms rotate about the shoulder; the legs and feet already fit their lasts.
+        for k,i in enumerate(indices):
+            x,y,z=points[i]
+            if z<.775 and abs(x)<.235: coords[k]=points[i]
     head=mesh("01 | Face neck and exposed arms",coords,[[index[i] for i in f.vertices] for f in keep],skin,1,orient=False)
     # Use a dedicated PNG for frontal skin pigment and a neutral atlas margin for arms.
     uv=head.data.uv_layers.new(name="Complexion projection")
@@ -329,6 +335,9 @@ def oxford(head, style="oxford"):
           (1.01,.184,.137,-.021),(1.115,.186,.142,-.024),(1.205,.202,.154,-.022),
           (1.246,.206,.151,-.018),(1.304,.216,.143,-.013),(1.358,.224,.128,-.006),
           (1.401,.218,.095,.005),(1.430,.154,.08,.006),(1.448,.086,.076,.008)]
+    if style=="blouse":
+        spec=[(1.032,.154,.110,-.009),(1.036,.155,.111,-.009),(1.048,.160,.117,-.010),
+              (1.077,.166,.127,-.012),(1.115,.171,.135,-.018),(1.205,.182,.151,-.023)]+spec[6:]
     seg=48
     def point(j,i):
         z,rx,ry,cy=spec[j]
@@ -336,11 +345,11 @@ def oxford(head, style="oxford"):
         a=gap+(TAU-2*gap)*i/seg
         if style!="oxford":
             # Keep the proven armscye; tailor only the front, neckline and hem.
-            cut={"knit":0., "field":.07+.25*smooth(1.26,1.45,z), "blouson":.44}[style]
+            cut={"knit":0., "field":.07+.25*smooth(1.26,1.45,z), "blouson":.44,"blouse":.38*smooth(1.38,1.45,z)}[style]
             edge=min(i,seg-i)/seg
             a+=(cut-gap)*(1-smooth(0,.13,edge))*(1 if i<seg/2 else -1)
             hem=smooth(1.08,.86,z)
-            z+=hem*{"knit":.063,"field":.025,"blouson":.085}[style]
+            z+=hem*{"knit":.063,"field":.025,"blouson":.085,"blouse":0.}[style]
             ry+=.014*max(0,cos(a))
             rx*=1+(-.062 if style=="blouson" else -.025 if style=="knit" else .014)*hem
         tail=(.030 if style=="oxford" else .004)*cos(2*a)*(1-smooth(.86,1.01,z))
@@ -382,7 +391,7 @@ def oxford(head, style="oxford"):
     body_count=len(spec)*(seg+1)
     shaped=[Vector(v).lerp(Vector(arm_pose(v)),smooth(1.20,1.32,v[2])) if i<body_count else arm_pose(v) for i,v in enumerate(vs)]
     shell=mesh("Oxford | integral sleeves and back yoke",shaped,faces,SHIRT,1,.0024)
-    if style=="knit":
+    if style in ("knit","blouse"):
         bm=bmesh.new()
         bm.from_mesh(shell.data)
         bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.00001)
@@ -405,7 +414,7 @@ def oxford(head, style="oxford"):
             zz=z+.012*abs(2*t-1)**1.8*(1-smooth(1.18,1.213,z))
             row.append((x,front_at(cloth_tree,x,zz)-.0021,zz))
         pocket.append(row)
-    if style in ("oxford","field"):
+    if style in ("oxford","field","blouse"):
         grid("Oxford | chest patch pocket",pocket,SHIRT,sub=1,thick=.001)
         piping("Oxford | turned pocket top",pocket[-1],.0009,CUFF)
         if style=="field":
@@ -430,7 +439,7 @@ def oxford(head, style="oxford"):
             p+=Vector((.0026*sin(theta)*f,-.0026*cos(theta)*f,rise))
             row.append(tuple(p))
         collar.append(row)
-    if style=="oxford":
+    if style in ("oxford","blouse"):
         grid("Oxford | continuous turned collar",collar,CUFF,sub=1,thick=.0018)
     else:
         # Bound crew neck, standing work collar or low bomber rib.
@@ -455,13 +464,14 @@ def oxford(head, style="oxford"):
             p.y-=.0017;inner.y-=.0018
             strip.append([tuple(p.lerp(inner,f)) for f in (0,.12,.87,1)])
         grid("Oxford | front placket "+str(side),strip,SHIRT,sub=1,thick=.0018)
-        if style!="oxford": piping("Zip facing", [row[0] for row in strip],.0018,CUFF)
-        if side==1 and style in ("oxford","field"):
+        if style not in ("oxford","blouse"): piping("Zip facing", [row[0] for row in strip],.0018,CUFF)
+        if side==1 and style in ("oxford","field","blouse"):
             centers=[]
             for j in (2,3,4,5,7,9):
                 center=Vector(strip[j][0]).lerp(Vector(strip[j][-1]),.50);center.y-=.002
                 centers.append(center)
             shirt_buttons(centers)
+    if style=="blouse": return  # Closed placket and turned collar are a single garment.
     # A single continuous turned edge avoids intersections between the neckband and jersey.
     def tee_ring(z,rx,ry,cy,drop):
         row=[]
