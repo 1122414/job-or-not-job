@@ -57,7 +57,7 @@ def prepare_source(body, eyes, center):
         obj.data.update()
 
 
-def ponytail(head):
+def ponytail(head,gather="tail"):
     # Tapered continuous locks share a nape root and fall clear of the collar.
     def lock(name,path,material):
         rows=[]
@@ -78,6 +78,18 @@ def ponytail(head):
             w=.002+.010*(1-u)**.65
             rows.append([(x+w*cos(t),y+.003*sin(t),z) for t in np.linspace(0,2*pi,12,endpoint=False)])
         a.grid("Soft temple lock",rows,a.HAIR[2],True,1,cap=True)
+    if gather=="bun":
+        path=[(0,.097,1.632,.026,.022),(.003,.121,1.628,.051,.039),
+              (.006,.139,1.611,.064,.047),(.005,.141,1.584,.060,.045),
+              (.001,.131,1.566,.044,.031),(0,.115,1.561,.014,.012)]
+        lock("Low chignon",path,a.HAIR[0])
+        for k in range(7):
+            twisted=[]
+            for i,(x,y,z,rx,ry) in enumerate(path):
+                theta=2*pi*k/7+.24*i
+                twisted.append((x+.83*rx*cos(theta),y+.82*ry*sin(theta),z,rx*.28,ry*.27))
+            lock("Folded chignon section "+str(k),twisted,a.HAIR[1+k%3])
+        return
     path=[(0,.070,1.628,.046,.030),(0,.098,1.614,.052,.038),(0,.130,1.594,.029,.025),
           (.002,.155,1.569,.038,.033),(.007,.166,1.525,.045,.030),(.015,.164,1.473,.040,.025),
           (.022,.151,1.429,.027,.022),(.027,.133,1.397,.009,.010),(.027,.127,1.393,.002,.002)]
@@ -100,10 +112,16 @@ def lower_body():
          (.94,.173,.128,-.008),(.999,.163,.117,-.01),(1.018,.162,.116,-.01),(1.021,.162,.116,-.01)],a.PANTS)
     band("Tailored leather belt",[(1.004,.171,.128,-.01),(1.006,.172,.128,-.01),(1.037,.169,.128,-.01),(1.039,.168,.127,-.01)],a.BELT)
     a.piping("Brushed buckle",[(x,-.140,z) for x,z in [(-.018,1.008),(-.018,1.034),(.018,1.034),(.018,1.008),(-.018,1.008)]],.002,a.BUTTON)
+    loafers()
+
+
+def loafers(commuter=False,formal=True):
     for side in [-1,1]:
         last=[(.062,.012,.057),(.057,.031,.082),(.039,.044,.092),(.007,.047,.094),(-.018,.048,.094),
               (-.05,.050,.085),(-.082,.052,.068),(-.125,.054,.052),(-.165,.050,.043),(-.196,.037,.037),(-.211,.012,.030)]
-        def pt(x,y,z):return (side*.174+x,y-.035,z)
+        def pt(x,y,z):
+            if commuter: return (side*.102+x*(1.13 if formal else 1.19),y*1.04-.002,z*1.08)
+            return (side*.174+x,y-.035,z)
         outline=[(w,y) for y,w,_ in last]+[(-w,y) for y,w,_ in reversed(last)]
         # Build up from the last to an open top line around the ankle. A closed
         # triangle strip across the instep would run through the leg in every pose.

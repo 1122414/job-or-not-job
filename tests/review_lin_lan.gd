@@ -6,11 +6,11 @@ var source := LIVE
 var preview: PackedScene
 
 func sit_host(person: OfficeNPC,clip: String,phase: float) -> void:
-	place(person,OfficeRooms.point(game,"a","interview_host"),PI,clip,phase)
+	place(person,OfficeRooms.point(game,person.company,"interview_host"),PI,clip,phase)
 	person.fit_office_seat(true)
 	person.visual.position=person.visual.seated_offset+Vector3.UP*person.visual.seat_delta+person.visual.basis*Vector3.FORWARD*person.visual.seat_forward
 
-func sample_female(person: OfficeNPC) -> void:
+func sample_cast(person: OfficeNPC,model_path:String,motion_path:String) -> void:
 	var h:=person.visual
 	var sk:=h.skeleton
 	var motions:={}
@@ -37,9 +37,9 @@ func sample_female(person: OfficeNPC) -> void:
 		var target:=h.global_transform*Transform3D(Basis(Vector3.RIGHT,Vector3.FORWARD,Vector3.UP),Vector3(-.17 if side=="L" else .17,1.05,-.30))
 		h.contacts.reach(side,target)
 		error_m=maxf(error_m,h.contacts.palm(side).origin.distance_to(target.origin))
-	check(error_m<.02 and sk.get_bone_count()==163,"Female palm reach and 163 joints")
-	var data:={"sha256":FileAccess.get_sha256(source),"motions":motions,"offsets":offsets,"palm_error_m":error_m}
-	FileAccess.open(DIR+"lin_lan/motion.json",FileAccess.WRITE).store_string(JSON.stringify(data,"",true,true))
+	check(error_m<.02 and sk.get_bone_count()==163,person.visual.cast_id+" palm reach and 163 joints")
+	var data:={"sha256":FileAccess.get_sha256(model_path),"motions":motions,"offsets":offsets,"palm_error_m":error_m}
+	FileAccess.open(motion_path,FileAccess.WRITE).store_string(JSON.stringify(data,"",true,true))
 
 func write_frame(im:Image,path:String)->void:
 	check(im.get_size()==Vector2i(1920,1200) and im.save_png(DIR+path)==OK,path)
@@ -87,7 +87,7 @@ func run() -> void:
 	var lin:OfficeNPC=game.npc_for_role("a_hr")
 	check(lin.visual.get_node("Model").find_child("Charcoal_twill",true,false)!=null,"Real female skirt")
 	if errors: quit(1);return
-	sample_female(lin)
+	sample_cast(lin,source,DIR+"lin_lan/motion.json")
 	if not only:
 		var center:=OfficeRooms.space(game,"a").to_global(Vector3(0,0,-4))
 		var images:=[]

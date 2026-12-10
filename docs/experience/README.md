@@ -110,3 +110,5 @@
 2026-12-10 Wave 9A 更新[人物比例与运动支撑](patterns/character-proportion-adaptation.md)，记录完整颈部缝份复核、短夹克侧缝与三体型验证，以及宽物件托持平面的检测边界。
 
 2026-12-10 Wave 9B 更新[人物比例与运动支撑](patterns/character-proportion-adaptation.md)，记录全身女体的袖窿注册、真实鞋口与踝部权重，以及裙摆和整裙两种测量范围。
+
+2026-12-10 Wave 10 更新[人物比例与运动支撑](patterns/character-proportion-adaptation.md)，补充三名完整男体的前领连续性、鞋袜分层及跑步裤脚权重，四人 400 帧和实机放大图验证。

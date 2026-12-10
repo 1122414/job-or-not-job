@@ -90,6 +90,10 @@ func run() -> void:
 			adapter.apply_pose(true)
 			for track in range(track_bones.size()):
 				var q := human.skeleton.get_bone_pose_rotation(track_bones[track])
+				if pair[0]=="walk" and cast_id in ["a_cheng","fang_zong","zhao_zong"]:
+					var name:=human.skeleton.get_bone_name(track_bones[track])
+					if name in [&"upperarm01.L",&"upperarm01.R"]:
+						q=Quaternion(Vector3.BACK,.125 if name==&"upperarm01.L" else -.125)*q
 				check(q.is_finite() and is_equal_approx(q.length(),1.0),"Finite unit quaternion")
 				if frame==0: first_rotations.append(q)
 				if frame==frame_count: seam=maxf(seam,q.angle_to(first_rotations[track]))

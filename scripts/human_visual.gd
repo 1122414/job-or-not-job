@@ -9,8 +9,8 @@ static func clear_cache() -> void:
 	material_cache.clear()
 
 var outfit := "casual"
-const STYLIZED_CAST := ["protagonist","lin_lan","xiao_xia","zhou_gong","a_le"]
-const CAST_IDS := ["protagonist","lin_lan","a_cheng","xiao_xia","zhou_gong","a_le"]
+const CAST_IDS := ["protagonist","lin_lan","a_cheng","xiao_xia","zhou_gong","a_le","fang_zong","xu_jie","zhao_zong"]
+const STYLIZED_CAST := CAST_IDS
 
 func is_stylized_cast() -> bool:
 	return cast_id in STYLIZED_CAST
@@ -173,7 +173,10 @@ func relaxed_idle(source: Animation) -> Animation:
 			if bone.begins_with("finger"):
 				rotation=rotation.slerp(Quaternion.IDENTITY,.32 if bone.begins_with("finger1") else .48)
 			else:
-				rotation=Quaternion(Vector3.BACK,side*(.023 if bone.begins_with("clavicle.") else .038))*rotation
+				var angle:=.023 if bone.begins_with("clavicle.") else .038
+				if cast_id in ["a_cheng","fang_zong","zhao_zong","xu_jie"] and bone.begins_with("upperarm01."):
+					angle-=.19 # Leave palm clearance beside the tailored hip.
+				rotation=Quaternion(Vector3.BACK,side*angle)*rotation
 			idle.track_set_key_value(track,key,rotation.normalized())
 	return idle
 

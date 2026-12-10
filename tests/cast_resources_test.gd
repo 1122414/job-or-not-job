@@ -5,6 +5,12 @@ func check(value: bool,message: String) -> void:
 	if not value: push_error(message); failures+=1
 func _initialize() -> void:
 	var manifest: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/cast/provenance.json"))
+	var ids:=[]
+	for person in manifest.characters: ids.append(person.id)
+	ids.sort()
+	var expected:=HumanVisual.CAST_IDS.duplicate()
+	expected.sort()
+	check(ids==expected and ids.size()==9,"Manifest and runtime contain all nine named actors")
 	for person in manifest.characters:
 		var path := "res://assets/characters/cast/"+str(person.id)+".glb"
 		check(FileAccess.get_sha256(path)==person.sha256,"Cast checksum: "+person.id)
@@ -33,7 +39,7 @@ func _initialize() -> void:
 					check(picture.is_compressed() and picture.has_mipmaps(),"Real compressed mip chain: "+texture.resource_path)
 					memory+=picture.get_data_size()
 		if person.id in HumanVisual.STYLIZED_CAST:
-			check(textures.size()==(5 if person.id=="lin_lan" else 6) and model.find_children("*","Skeleton3D",true,false)[0].get_bone_count()==163,"Expected garment maps and complete original rig: "+person.id)
+			check(textures.size()==(5 if person.id in ["lin_lan","xu_jie"] else 6) and model.find_children("*","Skeleton3D",true,false)[0].get_bone_count()==163,"Expected garment maps and complete original rig: "+person.id)
 		check(memory<36*1024*1024,"Per-person texture budget 36 MiB: "+person.id)
 		print("CAST_RESOURCE ",person.id," textures=",textures.size()," texture_bytes=",memory)
 		model.free()

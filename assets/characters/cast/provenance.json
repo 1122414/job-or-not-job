@@ -81,52 +81,44 @@
     },
     {
       "id": "a_cheng",
-      "sha256": "a171e42c1cec660ae8392d8e74c01ab8a659c0641e0fdf7e8d56afffb0fc2907",
-      "bytes": 28954904,
+      "sha256": "f4a959f60b6c340aacbe3389cf60ab6ee17baa1736f824550f8e46a84e4108ab",
+      "bytes": 4003588,
       "bones": 163,
-      "triangles": 36926,
-      "materials": 10,
+      "triangles": 94944,
+      "materials": 19,
       "expressions": [
         "blink",
         "brow_raise",
         "brow_lower",
         "mouth_open"
       ],
-      "covered_triangles_removed": {
-        "male_casualsuit05": 0,
-        "shoes01": 0
+      "height_m": 1.77,
+      "textures": [
+        "complexion_apricot",
+        "iris_umber",
+        "Oxford_reverse",
+        "Oxford_blue_grey",
+        "Cotton_ecru",
+        "Charcoal_twill"
+      ],
+      "source": "Blender Studio Human Base Meshes v1.4.1 / Body Male - Stylized",
+      "license": "CC0-1.0",
+      "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "static_glb_sha256": "c4e48a85a383994e6a5f1a210c3be5b0aa3996d6019db4291cae4ff6c6ecf7be",
+      "rig_source": {
+        "path": "production/characters/cc0-2026-09-29/protagonist-weight-reference.bin",
+        "sha256": "70769757d0aa45eb3a0a9bb89e4acc34f45105025831d812ca4cda5ccdf96c48",
+        "derived_from": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832",
+        "description": "MakeHuman CC0 joint hierarchy, inverse binds and original skin/cloth weight fields"
       },
-      "height_m": 1.7719585000000002,
-      "recipe": {
-        "id": "a_cheng",
-        "name": "阿诚",
-        "intent": "B公司招聘接待；较宽下颌和短发，休闲外套，不沿用主角脸型。",
-        "shape": {
-          "macrodetails/asian-male-young.target": 1.0,
-          "head/head-square.target": 0.25,
-          "chin/chin-width-incr.target": 0.22,
-          "head/head-age-incr.target": 0.12
-        },
-        "scale": 0.109,
-        "outfit": "male_casualsuit05",
-        "shoes": "shoes01",
-        "hair": "short04",
-        "eyebrows": "eyebrow002",
-        "eyelashes": "eyelashes01",
-        "skin": "middleage_lightskinned_male_diffuse2.png",
-        "hair_color": [
-          0.15,
-          0.14,
-          0.13,
-          1
-        ],
-        "clothing_color": [
-          0.8,
-          0.82,
-          0.76,
-          1
-        ]
-      }
+      "recipe_file": "production/characters/stylized-cast.json",
+      "recipe_id": "a_cheng",
+      "build_scripts": [
+        "tools/build_stylized_cast.py",
+        "tools/stylized_female.py",
+        "tools/build_stylized_protagonist.py",
+        "tools/build_rigged_protagonist.py"
+      ]
     },
     {
       "id": "xiao_xia",
@@ -247,10 +239,132 @@
         "tools/build_stylized_protagonist.py",
         "tools/build_rigged_protagonist.py"
       ]
+    },
+    {
+      "id": "fang_zong",
+      "sha256": "b0e5d35c862bca06347a7a33fceecbdd9e6de5cb7be2a25138cb7281f2b6a6af",
+      "bytes": 4050192,
+      "bones": 163,
+      "triangles": 96358,
+      "materials": 20,
+      "expressions": [
+        "blink",
+        "brow_raise",
+        "brow_lower",
+        "mouth_open"
+      ],
+      "height_m": 1.79,
+      "textures": [
+        "complexion_apricot",
+        "iris_umber",
+        "Oxford_reverse",
+        "Oxford_blue_grey",
+        "Cotton_ecru",
+        "Charcoal_twill"
+      ],
+      "source": "Blender Studio Human Base Meshes v1.4.1 / Body Male - Stylized",
+      "license": "CC0-1.0",
+      "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "static_glb_sha256": "52eb6faa3c307e89edd6fa0e95cc25cfa52de9fe89e9ab5f37ad49faa0c10e7b",
+      "rig_source": {
+        "path": "production/characters/cc0-2026-09-29/protagonist-weight-reference.bin",
+        "sha256": "70769757d0aa45eb3a0a9bb89e4acc34f45105025831d812ca4cda5ccdf96c48",
+        "derived_from": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832",
+        "description": "MakeHuman CC0 joint hierarchy, inverse binds and original skin/cloth weight fields"
+      },
+      "recipe_file": "production/characters/stylized-cast.json",
+      "recipe_id": "fang_zong",
+      "build_scripts": [
+        "tools/build_stylized_cast.py",
+        "tools/stylized_female.py",
+        "tools/build_stylized_protagonist.py",
+        "tools/build_rigged_protagonist.py"
+      ]
+    },
+    {
+      "id": "zhao_zong",
+      "sha256": "e71cfea93ed8c02b3a1ddd12b8a09b644dc774192e67d27d42c72a82a82608fa",
+      "bytes": 3976264,
+      "bones": 163,
+      "triangles": 93972,
+      "materials": 19,
+      "expressions": [
+        "blink",
+        "brow_raise",
+        "brow_lower",
+        "mouth_open"
+      ],
+      "height_m": 1.76,
+      "textures": [
+        "complexion_apricot",
+        "iris_umber",
+        "Oxford_reverse",
+        "Oxford_blue_grey",
+        "Cotton_ecru",
+        "Charcoal_twill"
+      ],
+      "source": "Blender Studio Human Base Meshes v1.4.1 / Body Male - Stylized",
+      "license": "CC0-1.0",
+      "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "static_glb_sha256": "9e9e90fc1858558a9e413cfcffaf0373b6990c7c51f000b4d995a16d6c22aa7d",
+      "rig_source": {
+        "path": "production/characters/cc0-2026-09-29/protagonist-weight-reference.bin",
+        "sha256": "70769757d0aa45eb3a0a9bb89e4acc34f45105025831d812ca4cda5ccdf96c48",
+        "derived_from": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832",
+        "description": "MakeHuman CC0 joint hierarchy, inverse binds and original skin/cloth weight fields"
+      },
+      "recipe_file": "production/characters/stylized-cast.json",
+      "recipe_id": "zhao_zong",
+      "build_scripts": [
+        "tools/build_stylized_cast.py",
+        "tools/stylized_female.py",
+        "tools/build_stylized_protagonist.py",
+        "tools/build_rigged_protagonist.py"
+      ]
+    },
+    {
+      "id": "xu_jie",
+      "sha256": "68eeb96ef38890a21122cc57382ccf038ae0e114415e03cbcd09fe998bbd51ef",
+      "bytes": 3605824,
+      "bones": 163,
+      "triangles": 84766,
+      "materials": 16,
+      "expressions": [
+        "blink",
+        "brow_raise",
+        "brow_lower",
+        "mouth_open"
+      ],
+      "height_m": 1.67,
+      "textures": [
+        "complexion_apricot",
+        "iris_umber",
+        "Oxford_reverse",
+        "Oxford_blue_grey",
+        "Charcoal_twill"
+      ],
+      "source": "Blender Studio Human Base Meshes v1.4.1 / Body Female - Stylized",
+      "license": "CC0-1.0",
+      "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "static_glb_sha256": "6a1f13c30b0e7a902c3c08b56064ca9fd8b126feba23cbc99dd62436d8a51670",
+      "rig_source": {
+        "path": "production/characters/cc0-2026-09-29/lin_lan-weight-reference.bin",
+        "sha256": "46f56f65a8df5a801602caf22eb7aa83c5d587f0ba624ec5f24b94ed15c78189",
+        "derived_from": "8bb54a7e49bd9d29a95a43c8d3c420be92a6df970665fae036116fb067004144",
+        "description": "Original female MakeHuman CC0 skeleton, inverse binds, body and female_elegantsuit01 weight fields"
+      },
+      "recipe_file": "production/characters/stylized-cast.json",
+      "recipe_id": "xu_jie",
+      "build_scripts": [
+        "tools/build_stylized_cast.py",
+        "tools/stylized_female.py",
+        "tools/build_stylized_protagonist.py",
+        "tools/build_rigged_protagonist.py"
+      ]
     }
   ],
   "license": "CC0-1.0",
   "source_manifest": "production/characters/cc0-2026-09-29/provenance.json",
   "generator": "tools/build_character_cast.py",
-  "stylized_recipes_sha256": "a14184d9a54d23fb79a200cf8e6b9a0cc6cc3cbd0f35ddc4466c7c0a056a2a12"
+  "stylized_recipes_sha256": "74e15e9ad752dc93546df5ea7474821d55bd7e9f6bcf7b90bd6a7627251f72a8"
 }

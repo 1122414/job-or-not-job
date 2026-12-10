@@ -35,7 +35,7 @@ See COMPANY-MATERIALS.json; editable company architecture is original project ge
 Protagonist: Blender Studio Human Base Meshes v1.4.1, Body Male - Stylized (CC0).
 Project-authored outfit, hair, textures and facial shapes on the original MakeHuman CC0 rig.
 Lin Lan: Blender Studio Human Base Meshes v1.4.1, Body Female - Stylized (CC0). The project supplies the blouse, skirt, loafers, ponytail and facial shapes. The original MakeHuman female rig, body and suit weight fields are archived in production/characters/cc0-2026-09-29/lin_lan-weight-reference.bin.
-A Cheng derives from the selected MakeHuman CC0 assets.
+A Cheng, Fang Zong and Zhao Zong use Body Male - Stylized (CC0). Xu Jie uses Body Female - Stylized (CC0) and the archived female weights. Their tailored outfits, hair, facial adaptation and per-actor animation libraries were made by this project.
 Adaptations: separate body/face recipes, fitted eyebrows and oral meshes, skirt weights,
 runtime expressions, texture import and per-body Quaternius motion baking.
 See CAST-SOURCES.json, CAST-ORIGINALS.json and CAST-MOTION-*.json for source and derived hashes.

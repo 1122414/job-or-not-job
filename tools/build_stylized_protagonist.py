@@ -175,21 +175,23 @@ def face_shape(p):
         y-=.012*smooth(1.456,1.42,z)*smooth(.012,.075,y)
     return (x,y,z)
 
-def head_and_hands(src,x0,female=False):
+def head_and_hands(src,x0,female=False,complete=False):
     vs=[tuple(o) for o in (src.matrix_world@v.co for v in src.data.vertices)]
     points=[(x-x0,y,z) for x,y,z in vs]
     keep=[f for f in src.data.polygons if all((points[i][2]>(1.305 if female else 1.357) and (points[i][2]>1.456 or abs(points[i][0])<(.116 if female else .102))) or
                                                (abs(points[i][0])>.26 and points[i][2]<1.053) for i in f.vertices)]
-    if female: keep=list(src.data.polygons)
+    if female or complete: keep=list(src.data.polygons)
     indices=sorted({i for f in keep for i in f.vertices})
     index={old:new for new,old in enumerate(indices)}
     skin=material("Skin | apricot undertone",(202,150,121),.53)
     coords=[face_shape(points[i]) if points[i][2]>1.35 else arm_pose(points[i]) for i in indices]
-    if female:
+    if female or complete:
         # Only the arms rotate about the shoulder; the legs and feet already fit their lasts.
         for k,i in enumerate(indices):
             x,y,z=points[i]
             if z<.775 and abs(x)<.235: coords[k]=points[i]
+    if complete:
+        coords=[(x,y,z+.018*(1-smooth(.03,.10,z))) for x,y,z in coords]
     head=mesh("01 | Face neck and exposed arms",coords,[[index[i] for i in f.vertices] for f in keep],skin,1,orient=False)
     # Use a dedicated PNG for frontal skin pigment and a neutral atlas margin for arms.
     uv=head.data.uv_layers.new(name="Complexion projection")
@@ -224,7 +226,7 @@ def head_and_hands(src,x0,female=False):
     tree=BVHTree.FromPolygons(coords,[tuple(p.vertices) for p in head.data.polygons])
     return tree
 
-def eyes(srcs,x0,tree):
+def eyes(srcs,x0,tree,brow_mass=1.):
     mat=material("Eyes | warm umber radial iris",(230,219,202),.26)
     size=512
     yy,xx=(np.mgrid[:size,:size]+.5)/size*2-1
@@ -263,7 +265,7 @@ def eyes(srcs,x0,tree):
             row=[]
             for k in range(12):
                 a=k*TAU/12
-                zz=z+w*cos(a)
+                zz=z+w*cos(a)*brow_mass
                 row.append((sign*ax,front_at(tree,sign*ax,zz)-.0009-.0016*sin(a),zz))
             rows.append(row)
         grid("03 | Sculpted brow "+str(sign),rows,BROW,True,1,cap=True)
@@ -286,6 +288,9 @@ def haircut(tree, cut="graduate"):
             height+=.014*math.sin(5*theta+.5)*max(0,cos(theta))-.018*max(0,cos(theta))+.008*math.sin(9*theta)
         elif cut=="part": height+=.022*max(0,cos(theta))+.013*math.sin(theta)
         elif cut=="quiff": height+=.018*max(0,cos(theta-.6))-.009*math.cos(3*theta)
+        elif cut=="executive": height+=.026*max(0,cos(theta+.25))+.017*sin(theta)
+        elif cut=="crew": height+=.032*max(0,cos(theta))+.006*cos(2*theta)
+        elif cut=="taper": height+=.015*max(0,cos(theta))+.007*sin(3*theta)
         low,high=.2,2.8
         for i in range(14):
             mid=(low+high)/2
@@ -298,6 +303,9 @@ def haircut(tree, cut="graduate"):
         if cut=="crop": volume+=.009*sin(pi*clamp(t))**2
         if cut=="quiff": volume+=.026*max(0,cos(theta-.35))*sin(pi*clamp(t))**2-.005*abs(sin(theta))*clamp(t)
         if cut=="part": volume-=.004*sin(pi*clamp(t))
+        if cut=="executive": volume+=.011*max(0,cos(theta-.55))*sin(pi*clamp(t))
+        if cut=="crew": volume-=.011*(1-clamp(t)**2)
+        if cut=="taper": volume-=.005*sin(pi*clamp(t))
         wave=.0014*sin(theta*11+4*t)*sin(pi*clamp(t))
         return p+d*(volume+extra+wave)
     n=100
@@ -317,6 +325,12 @@ def haircut(tree, cut="graduate"):
         locks=[(-e,-s if abs(e)>1.75 else -e-.65,t0,t1,w*.88) for s,e,t0,t1,w in locks]
     elif cut=="quiff":
         locks=[(s+.60,e-.26,t0,max(t0+.25,t1-.09),w*1.24) for s,e,t0,t1,w in locks]
+    elif cut=="crew":
+        locks=[(a+.08,a-.17,.24,.91,.30) for a in np.linspace(-pi,pi,16,endpoint=False)]
+    elif cut=="executive":
+        locks=[(s-.40,e+.33,t0,t1-.035,w*1.13) for s,e,t0,t1,w in locks]
+    elif cut=="taper":
+        locks=[(a-.48,a+.12,.28,.98+.014*sin(i),.32) for i,a in enumerate(np.linspace(-pi,pi,18,endpoint=False))]
     for i,(start,end,t0,t1,width) in enumerate(locks):
         strip=[]
         for u in np.linspace(0,1,20):
@@ -329,7 +343,7 @@ def haircut(tree, cut="graduate"):
                           for s in np.linspace(-1,1,7)])
         grid("05 | Hair sweep %02d"%i,strip,HAIR[1+i%3],sub=1,thick=.0014)
 
-def oxford(head, style="oxford"):
+def oxford(head, style="oxford", armholes=False):
     # Ring rows follow the yoke, bust, hip and curved shirt tail.
     spec=[(.858,.212,.153,-.018),(.863,.212,.153,-.018),(.915,.211,.153,-.018),
           (1.01,.184,.137,-.021),(1.115,.186,.142,-.024),(1.205,.202,.154,-.022),
@@ -491,7 +505,10 @@ def oxford(head, style="oxford"):
              (1.06,.159,.125,-.021,0),(1.21,.153,.134,-.023,0),(1.326,.150,.126,-.014,0),
              (1.40,.161,.101,.001,.010),(1.435,.092,.094,.004,.067),
              (1.438,.091,.093,.004,.067),(1.447,.083,.088,.004,.067),(1.449,.080,.086,.004,.067)]]
-    grid("Tee | tucked ivory jersey",rings,TEE,True,2,.002)
+    tee=grid("Tee | tucked ivory jersey",rings,TEE,True,2,.002)
+    if armholes:
+        # Bind off both underarm openings before subdividing the cotton panels.
+        cut_faces(tee,lambda p: abs(p.x)>.073 and p.z>1.18 and p.y>-.048)
 
 def trousers():
     n=40
@@ -553,6 +570,15 @@ def trousers():
         x=.019*(1-smooth(.66,1,t));z=.952-.113*t
         fly.append((x,front_at(tree,x,z)-.0008,z))
     piping("Trouser | fly topstitch",fly,.0009,seam)
+
+def cut_faces(obj,predicate):
+    bm=bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if predicate(f.calc_center_median())],context="FACES")
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
 
 def sneakers(side, formal=False):
     # Longitudinal last sections run from heel to toe. Eyestays, laces and
@@ -627,7 +653,7 @@ def make_materials(palette=None):
     palette=palette or {}
     SHIRT=weave("Oxford_blue_grey",palette.get("coat",(91,119,143)))
     CUFF=weave("Oxford_reverse",palette.get("rib",(109,133,150)))
-    TEE=weave("Cotton_ecru",(228,219,195))
+    TEE=weave("Cotton_ecru",palette.get("tee",(228,219,195)))
     PANTS=weave("Charcoal_twill",palette.get("pants",(63,67,68)))
     BELT=material("Belt | umber black",(62,53,44))
     BUTTON=material("Smoky corozo",(95,109,112),.36)

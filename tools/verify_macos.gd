@@ -53,7 +53,7 @@ func verify_cast(human: HumanVisual) -> bool:
 				bytes+=picture.get_data_size()
 	if stylized:
 		print("PACKAGED_CAST ",human.cast_id," textures=",mapped.size()," lod_surfaces=",lod_surfaces," texture_bytes=",bytes," face_meshes=",human.face_meshes.size()," bones=",human.skeleton.get_bone_count())
-		return mapped.size()==(5 if human.cast_id=="lin_lan" else 6) and bytes<36*1024*1024 and human.skeleton.get_bone_count()==163
+		return mapped.size()==(5 if human.cast_id in ["lin_lan","xu_jie"] else 6) and bytes<36*1024*1024 and human.skeleton.get_bone_count()==163
 	return true
 
 func run() -> void:
@@ -65,6 +65,7 @@ func run() -> void:
 		root.add_child(scene)
 		await physics_frame
 		var count := 0
+		var cast_seen := {}
 		for node in scene.find_children("*","Node3D",true,false):
 			if node is HumanVisual:
 				if not verify_authored(node): quit(1); return
@@ -72,8 +73,10 @@ func run() -> void:
 					push_error("Packaged character resources: "+node.cast_id)
 					quit(1)
 					return
+				if not node.cast_id.is_empty(): cast_seen[node.cast_id]=true
 				count+=1
-		if count==0: push_error("No packaged characters"); quit(1); return
+		if count!=33 or not HumanVisual.CAST_IDS.all(func(id):return cast_seen.has(id)):
+			push_error("Packaged scene roster differs: %d instances, %s" % [count,cast_seen.keys()]);quit(1);return
 		print("PACKAGED_AUTHORED_MOTION humans=",count," clips_per_human=4")
 		scene.queue_free()
 		await process_frame
@@ -344,7 +347,7 @@ func run() -> void:
 		push_error("Packaged cast identities missing")
 		quit(1)
 		return
-	for entry in [["a_friend","xiao_xia"],["a_lead","zhou_gong"],["b_friend","a_le"]]:
+	for entry in [["a_friend","xiao_xia"],["a_lead","zhou_gong"],["b_friend","a_le"],["a_boss","fang_zong"],["a_group","xu_jie"],["b_boss","zhao_zong"]]:
 		if game.npc_for_role(entry[0]).visual.cast_id!=entry[1]:
 			push_error("Packaged cast identity missing: "+entry[1]);quit(1);return
 	for firm in ["A","B"]:

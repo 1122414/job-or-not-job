@@ -111,7 +111,8 @@ def build():
     shutil.copy2(ROOT / 'assets/vehicles/city_bus/production.json', resources / 'BUS-PRODUCTION.json')
     shutil.copy2(ROOT / 'assets/vehicles/city_car/production.json', resources / 'CAR-PRODUCTION.json')
     shutil.copy2(ROOT / 'production/characters/cc0-2026-09-29/provenance.json', resources / 'CAST-ORIGINALS.json')
-    for person in ('protagonist', 'lin_lan', 'a_cheng'):
+    for row in json.loads((resources / 'CAST-SOURCES.json').read_text())['characters']:
+        person = row['id']
         shutil.copy2(ROOT / f'assets/animations/cast/{person}-provenance.json',
                      resources / f'CAST-MOTION-{person}.json')
     identity['pck_sha256'] = sha256(resources / 'game.pck')

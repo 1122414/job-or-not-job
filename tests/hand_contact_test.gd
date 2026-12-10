@@ -91,6 +91,8 @@ func run() -> void:
 	for action in ["interview_lead","interview_boss","interview_b"]:
 		var firm := "b" if action=="interview_b" else "a"
 		var host: OfficeNPC=game.npc_for_role(InterviewFlow.HOSTS[action])
+		var expected_cast={"interview_lead":"zhou_gong","interview_boss":"fang_zong","interview_b":"a_cheng"}
+		check(host.visual.cast_id==expected_cast[action],"Measured original host for "+action)
 		game.interviews.schedule(action)
 		var session: Dictionary=game.interviews.sessions[firm]
 		session.call_stage="room";session.status="active";session.step=2 if action=="interview_boss" else 1

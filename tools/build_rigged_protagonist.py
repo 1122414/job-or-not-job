@@ -419,7 +419,7 @@ def replace_vec(model, index, value):
     if "min" in a: a.update(min=flat.min(0).tolist(),max=flat.max(0).tolist())
 
 
-def fit_covered_arms(model,raw):
+def fit_covered_arms(model,raw,complete_male=False):
     """Sample closed sleeve cross-sections to register the covered CC0 arm to the sewn sleeve."""
     body=model.doc["meshes"][0]["primitives"][0]["attributes"]
     idx=next(i for i,m in enumerate(model.doc["meshes"]) if m["name"]=="Oxford_blue_grey")
@@ -434,6 +434,7 @@ def fit_covered_arms(model,raw):
     centers=np.array([[.316,1.015,-.024],[.301,1.08,-.031],[.283,1.144,-.026],
                       [.253,1.203,-.022],[.219,1.274,-.018],[.191,1.326,-.01],[.142,1.353,0.],[.082,1.355,0.]])
     radii=[.051,.060,.063,.068,.077,.078,.068,.059]
+    arm_mask=classify_sleeves(raw[0],model.array(model.doc["meshes"][0]["primitives"][0]["indices"]).reshape(-1,3)) if complete_male else None
     for side in [-1,1]:
         target=[];field=[]
         for k,c in enumerate(centers):
@@ -457,6 +458,7 @@ def fit_covered_arms(model,raw):
             k=int(np.linalg.norm(closest-source,axis=1).argmin())
             distance=np.linalg.norm(closest[k]-source)
             blend=(1-smooth(.091,.139,distance))*smooth(1.03,1.105,y)*(1-smooth(1.365,1.415,y))*smooth(.075,.136,abs(x))
+            if arm_mask is not None: blend*=max(arm_mask[i],smooth(1.235,1.31,y))
             if blend<=0: continue
             u=t[k]
             dest=target[k]*(1-u)+target[k+1]*u
@@ -472,7 +474,108 @@ def fit_covered_arms(model,raw):
         model.bin[offset:offset+view["byteLength"]]=data.tobytes()
 
 
-def bind(static, output, editable=False, reference=CAST, reference_scale=1.):
+
+
+def trouser_joints(p):
+    """Use one continuous bend field on both trouser panels and their enclosed legs."""
+    x,y,z=p.T
+    thigh=smooth(.31,.66,y)
+    shin=smooth(.10,.32,y)
+    hip=smooth(.745,.963,y)
+    half=np.where(x>=0,1.,0.)
+    saddle=smooth(.60,.745,y)
+    half=half*(1-saddle)+smooth(-.115,.115,x)*saddle
+    dense=np.zeros((len(p),163))
+    for suffix,share in (("L",half),("R",1-half)):
+        for joint,amount in (("foot",1-shin),("lowerleg01",shin*(1-thigh)),("upperleg01",thigh*(1-hip))):
+            dense[:,bone[joint+"."+suffix]]=share*amount
+    dense[:,bone["spine05"]]=hip
+    idx=np.argsort(-dense,axis=1,kind="stable")[:,:4]
+    weights4=np.take_along_axis(dense,idx,axis=1)
+    return idx,weights4/weights4.sum(1)[:,None]
+
+
+def register_sleeve_inside(model,patterns):
+    """Guide the axilla above the sewn opening into the centre of the sleeve cap."""
+    m=model.doc["meshes"][0]["primitives"][0]["attributes"]
+    p=model.array(m["POSITION"]);idx=model.array(m["JOINTS_0"]);w=model.array(m["WEIGHTS_0"])
+    sleeve_node=next(k for k in model.doc["meshes"] if k["name"]=="Oxford_blue_grey")
+    a=sleeve_node["primitives"][0]["attributes"]
+    shell=model.array(a["POSITION"]);sj=model.array(a["JOINTS_0"]);sw=model.array(a["WEIGHTS_0"])
+    for sign in [-1,1]:
+        axis=np.array([.065,.10,.14,.18,.22,.26,.30,.34,.38,.40])
+        heights=np.array([1.376,1.373,1.369,1.359,1.329,1.300,1.274,1.25,1.213,1.187])
+        section=[]
+        for x,y in zip(axis,heights):
+            region=(abs(shell[:,0]*sign-x)<.012)&(abs(shell[:,1]-y)<.095)&(abs(shell[:,2])<.12)
+            dense=np.zeros(163)
+            np.add.at(dense,sj[region].ravel(),sw[region].ravel())
+            if not dense.sum(): dense[bone["spine02"]]=1.
+            section.append(dense/dense.sum())
+        section=np.array(section)
+        for i,(x,y,z) in enumerate(patterns):
+            if sign*x<.065 or not 1.05<y<1.43: continue
+            # Chest joins the sleeve near the collarbone, above the underside seam.
+            ax=sign*p[i,0]
+            blend=smooth(.065,.12,abs(x))*smooth(1.09,1.195,y)*(1-smooth(1.374,1.43,y))
+            if not blend: continue
+            cy=np.interp(ax,axis,heights)
+            pos=[p[i,0],cy+.14*(p[i,1]-cy),.007+.28*(p[i,2]-.007)]
+            p[i]=p[i]*(1-blend)+np.array(pos)*blend
+            k=np.clip(np.searchsorted(axis,ax)-1,0,len(axis)-2)
+            u=np.clip((ax-axis[k])/(axis[k+1]-axis[k]),0,1)
+            dense=blend*((1-u)*section[k]+u*section[k+1])
+            np.add.at(dense,idx[i],(1-blend)*w[i])
+            idx[i]=np.argsort(-dense,kind="stable")[:4];w[i]=dense[idx[i]]/dense[idx[i]].sum()
+    replace_vec(model,m["POSITION"],p)
+    for key,data in (("JOINTS_0",idx),("WEIGHTS_0",w)):
+        v=model.doc["bufferViews"][model.doc["accessors"][m[key]]["bufferView"]]
+        offset=v.get("byteOffset",0);model.bin[offset:offset+v["byteLength"]]=data.tobytes()
+
+def covered_male_skin(raw):
+    """Register the complete CC0 legs and trunk inside the tailored trouser/tee.
+    Preserve the hand topology and existing four-weight palm sampling."""
+    x,y,z=raw.T
+    ax=np.abs(x)
+    arm=sleeve(ax,y)
+    arm=np.where(y<1.145,sleeve_region,arm)
+    # Fit the foot to the last and leave clearance above the sole and at toe-off.
+    foot=1-smooth(.055,.17,y)
+    leg=raw.copy()
+    center=np.interp(y,[0,.12,.48,.76,.88],[.118,.101,.094,.09,.07])
+    leg[:,0]=signed(x)*(.102+(ax-center)*(.56-.18*foot))
+    leg[:,2]=z*(.54-.25*foot)+.025*foot
+    leg[:,1]=np.interp(y,[.008,.028,.06,.10,.155,1.80],[.031,.037,.048,.088,.155,1.80])
+    # Match the trouser's resting leg spread and skinning field at each level.
+    lower=surface(leg,"Charcoal_twill")
+    lower[:,2]*=1-.15*(1-smooth(.09,.20,lower[:,1]))
+    lower[:,2]+=.012*np.exp(-((y-.41)/.095)**2)
+    lj,lw=trouser_joints(lower)
+    lap=smooth(.50,.64,y)*(1-smooth(.84,.96,y))
+    lower[:,2]*=1-.55*lap
+    trunk=surface(raw,"Cotton_ecru")
+    neck=smooth(1.35,1.488,y)
+    trunk[:,0]*=.65+.20*neck
+    trunk[:,2]*=.58+.26*neck
+    upper=mix(trunk,surface(raw,"body"),smooth(1.42,CHIN,y))
+    tj,tw=weights(upper,raw,"Cotton_ecru")
+    shoulder=surface(raw,"body")
+    # Register the free arm using the same geometric field as the sleeve.
+    distal=surface(raw,"Oxford_blue_grey")
+    hand=(y<1.10)&(arm>.99)
+    distal[hand]=shoulder[hand]
+    aj,aw=weights(distal,raw,"Oxford_blue_grey")
+    if np.any(hand): aj[hand],aw[hand]=weights(distal[hand],raw[hand],"body")
+    waist=smooth(.765,.93,y)
+    p=mix(mix(lower,upper,waist),distal,arm)
+    dense=np.zeros((len(raw),163));rows=np.arange(len(raw))[:,None]
+    for js,ws,blend in [(lj,lw,(1-waist)*(1-arm)),(tj,tw,waist*(1-arm)),(aj,aw,arm)]:
+        np.add.at(dense,(rows,js),ws*blend[:,None])
+    joints=np.argsort(-dense,axis=1,kind="stable")[:,:4]
+    w=np.take_along_axis(dense,joints,axis=1)
+    return p,joints,(w/w.sum(1)[:,None]).astype("<f4")
+
+def bind(static, output, editable=False, reference=CAST, reference_scale=1., complete_male=False):
     global female_fit
     female_fit=reference!=CAST
     global bone, B, names, CHIN, FLOOR, CROWN, sleeve_region, hand_tree, hand_j, hand_w, cloth_tree, cloth_j, cloth_w, twist_prefixes
@@ -532,9 +635,13 @@ def bind(static, output, editable=False, reference=CAST, reference_scale=1.):
         mesh["name"]=name
         pr=mesh["primitives"][0];attr=pr["attributes"]
         raw=positions[index]
-        sleeve_region=classify_sleeves(raw,model.array(pr['indices']).reshape(-1,3)) if name.startswith('Oxford') or female_fit and name=='body' else None
-        p=surface(raw,name)
+        sleeve_region=classify_sleeves(raw,model.array(pr['indices']).reshape(-1,3)) if name.startswith('Oxford') or (female_fit or complete_male) and name=='body' else None
+        sock=name.startswith("Dress sock_")
+        p=surface(raw,"Charcoal_twill" if sock else name)
         j,w=weights(p,raw,name)
+        if complete_male and name=="body": p,j,w=covered_male_skin(raw)
+        if complete_male and name=="Charcoal_twill": p[:,1]+=.042*(1-smooth(.10,.25,p[:,1]))
+        if complete_male and (sock or name=="Charcoal_twill" or name.startswith(("Trouser","Belt","Buckle"))): j,w=trouser_joints(p)
         norm=transformed_normals(raw,model.array(attr["NORMAL"]),name)
         if name=="Oxford_blue_grey":
             p,norm,j,w=ease_armhole(raw,p,norm,model.array(pr["indices"]).reshape(-1,3),j,w)
@@ -548,7 +655,8 @@ def bind(static, output, editable=False, reference=CAST, reference_scale=1.):
             mesh["extras"]={"targetNames":keys}
             mesh["weights"]=[0.]*len(keys)
     sleeve_region=None
-    if female_fit: fit_covered_arms(model,positions)
+    if female_fit or complete_male: fit_covered_arms(model,positions,complete_male)
+    if complete_male: register_sleeve_inside(model,positions[0])
     oral_vertices,oral_faces=oral_insert(model)
     triangles+=oral_faces
     model.doc["nodes"]=ns[:163]+nodes

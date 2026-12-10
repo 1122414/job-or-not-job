@@ -1,10 +1,10 @@
 # 关键人物运行资源
 
-主角、小夏、周工、阿乐采用 Blender Studio Human Base Meshes v1.4.1 的 CC0 男性半风格化基体。林岚采用同包的 CC0 女性半风格化基体，阿诚沿用 MakeHuman 派生模型。来源、指纹、骨架参考、尺寸及贴图名见 [provenance.json](provenance.json)。随 GLB 保留提取的 PNG 和 Godot 的 `.import`，以复现压缩、mipmap、各向异性过滤和按表面生成的 LOD。
+主角、小夏、周工、阿乐、阿诚、方总及赵总使用 Blender Studio Human Base Meshes v1.4.1 的 CC0 男性半风格化基体。林岚与许姐使用同包的女性基体。来源、指纹、骨架参考、尺寸及贴图名见 [provenance.json](provenance.json)。随 GLB 保留提取的 PNG 和 Godot 的 `.import`，以复现压缩、mipmap、各向异性过滤和按表面生成的 LOD。
 
 ## 按配方重建
 
-在仓库根目录，用 Blender 4.5.9、固定三个工作线程执行下列命令。省略 `--install` 时产物写入 `build/wave9a-core-male-cast/<角色>/`，林岚使用 `build/wave9b-lin-lan/lin_lan/`。将 `xiao_xia` 替换为 `zhou_gong`、`a_le` 或 `lin_lan` 即可重建对应角色。加入多个角色时，先部署全部 GLB，再执行一次导入并分别烘焙。
+在仓库根目录，用 Blender 4.5.9、固定三个工作线程执行下列命令。省略 `--install` 时产物写入 `build/wave9a-core-male-cast/<角色>/`，林岚使用 `build/wave9b-lin-lan/lin_lan/`。`--cast` 接受配方清单中的八位同事。阿诚、方总、赵总、许姐的默认输出在 `build/wave10-full-office-cast/<角色>/`。加入多个角色时，先部署全部 GLB，再执行一次导入并分别烘焙。
 
 ```sh
 build/tools/Blender-4.5.9.app/Contents/MacOS/Blender -b --disable-autoexec -t 3 --python-exit-code 1 --python tools/build_stylized_cast.py -- --cast xiao_xia --install
@@ -24,5 +24,7 @@ build/tools/Blender-4.5.9.app/Contents/MacOS/Blender -b -t 3 --python-exit-code 
 ```
 
 林岚的审图入口为 `tests/review_lin_lan.gd`，随后执行 `tools/audit_stylized_cast.py -- --cast lin_lan`。每个动作取 20 帧，以实际加载的完整皮肤检查裙装、衬衫及翻领。鞋面、鞋袢、鞋底同时对完整足部作相交检查。另用 `tests/cast_deformation_test.gd` 独立检查五个动作各 129 相位的裙摆边长。
+
+Wave 10 使用 `tests/review_full_office_cast.gd` 采集两家公司实景与四人的五种动作。同样的 Blender 命令追加 `-- --cast <角色> --output build/wave10-full-office-cast` 即可用对应 GLB 指纹复查。`tests/hand_contact_test.gd` 另以面试动作 257 个相位检查手机侧缘到实际蒙皮的距离。
 
 `tests/cast_resources_test.gd` 在导入后的网格上检查实际递减的 LOD 索引和压缩 mip 链，36 MiB 按每人去重后的贴图数据计算。网格、骨架、驱动开销另计。独立动作库从 60 Hz 上身动作烘焙，支撑腿、坐姿和手部接触在运行时求解。旧角色裙片及面部验收资料仍见[制作源](../../../production/characters/cc0-2026-09-29/README.md)。

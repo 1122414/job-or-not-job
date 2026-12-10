@@ -189,5 +189,223 @@
       "derived_from": "8bb54a7e49bd9d29a95a43c8d3c420be92a6df970665fae036116fb067004144",
       "description": "Original female MakeHuman CC0 skeleton, inverse binds, body and female_elegantsuit01 weight fields"
     }
+  },
+  "a_cheng": {
+    "base": "male",
+    "height": 1.77,
+    "width": 1.022,
+    "jaw": 0.165,
+    "cheek": 0.048,
+    "nose": -0.002,
+    "brow": 0.002,
+    "hair": "taper",
+    "style": "blouson",
+    "coat": [
+      176,
+      156,
+      133
+    ],
+    "rib": [
+      151,
+      132,
+      113
+    ],
+    "pants": [
+      75,
+      72,
+      70
+    ],
+    "shoe": [
+      83,
+      61,
+      48
+    ],
+    "trim": [
+      63,
+      51,
+      45
+    ],
+    "hair_rgb": [
+      51,
+      39,
+      33
+    ],
+    "skin": [
+      1,
+      0.962,
+      0.923
+    ],
+    "tee": [
+      87,
+      78,
+      73
+    ],
+    "face_length": 0.012,
+    "brow_mass": 0.89,
+    "complete_body": true
+  },
+  "fang_zong": {
+    "base": "male",
+    "height": 1.79,
+    "width": 0.984,
+    "jaw": 0.21,
+    "cheek": -0.14,
+    "nose": 0.01,
+    "brow": -0.004,
+    "hair": "executive",
+    "style": "field",
+    "coat": [
+      57,
+      59,
+      64
+    ],
+    "rib": [
+      70,
+      72,
+      77
+    ],
+    "pants": [
+      47,
+      49,
+      53
+    ],
+    "shoe": [
+      43,
+      42,
+      43
+    ],
+    "trim": [
+      35,
+      35,
+      37
+    ],
+    "hair_rgb": [
+      32,
+      32,
+      35
+    ],
+    "skin": [
+      0.973,
+      0.951,
+      0.933
+    ],
+    "tee": [
+      227,
+      231,
+      232
+    ],
+    "face_length": 0.037,
+    "brow_mass": 1.15,
+    "complete_body": true
+  },
+  "zhao_zong": {
+    "base": "male",
+    "height": 1.76,
+    "width": 1.105,
+    "jaw": 0.28,
+    "cheek": 0.055,
+    "nose": 0.005,
+    "brow": -0.006,
+    "hair": "crew",
+    "style": "blouson",
+    "coat": [
+      100,
+      64,
+      59
+    ],
+    "rib": [
+      85,
+      57,
+      54
+    ],
+    "pants": [
+      72,
+      64,
+      60
+    ],
+    "shoe": [
+      76,
+      50,
+      41
+    ],
+    "trim": [
+      59,
+      42,
+      37
+    ],
+    "hair_rgb": [
+      43,
+      34,
+      33
+    ],
+    "skin": [
+      0.985,
+      0.925,
+      0.87
+    ],
+    "tee": [
+      193,
+      183,
+      171
+    ],
+    "face_length": -0.018,
+    "brow_mass": 1.35,
+    "formal_shoes": true,
+    "complete_body": true
+  },
+  "xu_jie": {
+    "base": "female",
+    "height": 1.67,
+    "width": 1.009,
+    "jaw": 0.083,
+    "cheek": -0.074,
+    "nose": 0.002,
+    "brow": -0.002,
+    "hair": "executive",
+    "style": "blouse",
+    "coat": [
+      76,
+      108,
+      95
+    ],
+    "rib": [
+      65,
+      96,
+      83
+    ],
+    "pants": [
+      74,
+      64,
+      61
+    ],
+    "shoe": [
+      70,
+      48,
+      42
+    ],
+    "trim": [
+      55,
+      40,
+      36
+    ],
+    "hair_rgb": [
+      45,
+      34,
+      31
+    ],
+    "skin": [
+      0.986,
+      0.958,
+      0.933
+    ],
+    "rig_source": {
+      "path": "production/characters/cc0-2026-09-29/lin_lan-weight-reference.bin",
+      "sha256": "46f56f65a8df5a801602caf22eb7aa83c5d587f0ba624ec5f24b94ed15c78189",
+      "derived_from": "8bb54a7e49bd9d29a95a43c8d3c420be92a6df970665fae036116fb067004144",
+      "description": "Original female MakeHuman CC0 skeleton, inverse binds, body and female_elegantsuit01 weight fields"
+    },
+    "gather": "bun",
+    "face_length": 0.024,
+    "brow_mass": 1.1
   }
 }

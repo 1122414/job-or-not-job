@@ -177,6 +177,9 @@ func _physics_process(delta: float) -> void:
 		var id: int=actor.get_instance_id(); alive[id]=true
 		var point: Vector3=actor.global_position
 		var anim: AnimationPlayer=actor.visual.animation
+		if anim.current_animation.is_empty():
+			tracked.erase(id)
+			continue
 		var phase := int(floor(anim.current_animation_position/maxf(anim.current_animation_length,.001)*2))
 		var old: Dictionary=tracked.get(id,{})
 		tracked[id]={"point":point,"phase":phase,"clip":actor.visual.current}

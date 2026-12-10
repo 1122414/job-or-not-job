@@ -62,7 +62,7 @@ func _ready() -> void:
 	visual.variation=absi(stable_id.hash())
 	visual.outfit="office" if role in ["boss","hr","group","guard"] else "casual"
 	if role_id in ["a_hr","a_group"]: visual.outfit="office_female"
-	visual.cast_id={"a_hr":"lin_lan","b_hr":"a_cheng","a_friend":"xiao_xia","a_lead":"zhou_gong","b_friend":"a_le"}.get(stable_id,"")
+	visual.cast_id={"a_hr":"lin_lan","b_hr":"a_cheng","a_friend":"xiao_xia","a_lead":"zhou_gong","b_friend":"a_le","a_boss":"fang_zong","a_group":"xu_jie","b_boss":"zhao_zong"}.get(stable_id,"")
 	add_child(visual)
 	visual.animation.mixer_applied.connect(func(): game.interviews.update_phone_contact(self))
 	visual.animation.mixer_applied.connect(func(): game.handover.contact(self);game.friend_handover.contact(self))

@@ -6,14 +6,14 @@ func run():
 	var output := ""
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--output="): output=argument.trim_prefix("--output=")
-	for person in ["lin_lan","office_female"]:
+	for person in ["lin_lan","xu_jie","office_female"]:
 		var h=HumanVisual.new()
-		if person=="lin_lan":h.cast_id=person
+		if person!="office_female":h.cast_id=person
 		else:h.outfit=person
 		root.add_child(h);h.set_process(false)
 		report[person]={}
 		h.animation.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-		var m=h.find_children("Charcoal_twill" if person=="lin_lan" else "female_elegantsuit01","MeshInstance3D",true,false)[0]
+		var m=h.find_children("Charcoal_twill" if person!="office_female" else "female_elegantsuit01","MeshInstance3D",true,false)[0]
 		var a=m.mesh.surface_get_arrays(0);var v=a[Mesh.ARRAY_VERTEX];var ids=a[Mesh.ARRAY_INDEX];var b=a[Mesh.ARRAY_BONES];var w=a[Mesh.ARRAY_WEIGHTS]
 		for clip in ["walk","run","work","sit","strike"]:
 			var max_ratio=0.0

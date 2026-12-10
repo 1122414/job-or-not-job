@@ -13,7 +13,7 @@
 		},
 		{
 			"frames": 177,
-			"max_loop_seam_radians": 0.0,
+			"max_loop_seam_radians": 0.000690533954184502,
 			"name": "talk",
 			"seconds": 2.91666674613953,
 			"source": "Idle_Talking_Loop",
@@ -42,7 +42,7 @@
 			"tracks": 51
 		}
 	],
-	"library_sha256": "35fc74c087d511a1b2cc6e72795a82581d334227dda0b15dae39eeb7d1907599",
+	"library_sha256": "64c15ae698d9b2ed28a267cfe7db1491690473ebb8c2a7ab9a12ffb758fd6fe9",
 	"license": "CC0-1.0",
 	"sample_rate_hz": 60,
 	"scope": "Authored idle, talk and phase-aligned walking/running upper body; proportion-correct planted legs, root and specialized interactions retained",
@@ -70,6 +70,6 @@
 		}
 	},
 	"target_files": {
-		"cast/a_cheng": "a171e42c1cec660ae8392d8e74c01ab8a659c0641e0fdf7e8d56afffb0fc2907"
+		"cast/a_cheng": "f4a959f60b6c340aacbe3389cf60ab6ee17baa1736f824550f8e46a84e4108ab"
 	}
 }
