@@ -1,0 +1,230 @@
+{
+  "baseline": "60b228d",
+  "shipped": {
+    "sha256": "7f111ce46884970ba50b33bd34c0f458735d03eac0243d44adeab03cd2a12665",
+    "bytes": 3404712,
+    "triangles": 88828,
+    "meshes": 22,
+    "materials": 22,
+    "bones": 163,
+    "images": 6
+  },
+  "graduate": {
+    "sha256": "aa9a2e579221f42fd3a1cc6ecc5f93e0227b9ce531a7e76f4f3eb56d64c47ddd",
+    "bytes": 19086028,
+    "triangles": 168284,
+    "meshes": 41,
+    "materials": 22,
+    "bones": 163,
+    "images": 6
+  },
+  "inputs": {
+    "portrait.png": "57d6acd24ac96a24957cd06fc82854d7d5a221ac8f29463148f29157a2cbb908",
+    "skin.png": "675f70fb03328b16c10cb70770f492de8825ad807aaf957356dd409e552ec17f",
+    "protagonist.res": "7e9859553490f13efc4566ade1f896bb38b7b114ec010674f774c613d868606d"
+  },
+  "hand_stretch": {
+    "shipped": {
+      "idle": {
+        "phases": 25,
+        "edges": 6880,
+        "peak_length_ratio": 20.0456,
+        "max_edges_over_2x": 456,
+        "peak_wrist_displacement_mm": 39.5
+      },
+      "walk": {
+        "phases": 25,
+        "edges": 6880,
+        "peak_length_ratio": 27.6705,
+        "max_edges_over_2x": 716,
+        "peak_wrist_displacement_mm": 334.7
+      },
+      "run": {
+        "phases": 25,
+        "edges": 6880,
+        "peak_length_ratio": 27.6698,
+        "max_edges_over_2x": 716,
+        "peak_wrist_displacement_mm": 670.2
+      }
+    },
+    "same_game_clips": {
+      "idle": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.3664,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 39.5
+      },
+      "walk": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.9247,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 334.7
+      },
+      "run": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.9247,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 670.2
+      }
+    },
+    "sample": {
+      "Portrait": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.3188,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 2.6
+      },
+      "idle": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.1909,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 40.0
+      },
+      "walk": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.2459,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 340.7
+      },
+      "run": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.1931,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 670.2
+      },
+      "sit": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.6326,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 0.0
+      },
+      "work": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.6418,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 3.8
+      }
+    }
+  },
+  "blender_poses": {
+    "Portrait": {
+      "samples": 96,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.3189,
+        "Charcoal_twill": 1.102,
+        "Jersey": 1.0344,
+        "Oxford": 1.1869,
+        "Sleeves": 1.5286,
+        "Rolled cuffs": 1.5172,
+        "Face": 1.0897
+      }
+    },
+    "idle": {
+      "samples": 96,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.1909,
+        "Charcoal_twill": 1.1124,
+        "Jersey": 1.136,
+        "Oxford": 1.3557,
+        "Sleeves": 1.8546,
+        "Rolled cuffs": 1.3855,
+        "Face": 1.281
+      }
+    },
+    "walk": {
+      "samples": 96,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.3519,
+        "Charcoal_twill": 1.5875,
+        "Jersey": 1.5025,
+        "Oxford": 1.4082,
+        "Sleeves": 1.8821,
+        "Rolled cuffs": 1.3822,
+        "Face": 1.2191
+      }
+    },
+    "run": {
+      "samples": 96,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.2958,
+        "Charcoal_twill": 1.972,
+        "Jersey": 1.97,
+        "Oxford": 1.6826,
+        "Sleeves": 1.9841,
+        "Rolled cuffs": 1.5021,
+        "Face": 1.8593
+      }
+    },
+    "sit": {
+      "samples": 96,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.6326,
+        "Charcoal_twill": 1.7552,
+        "Jersey": 1.2254,
+        "Oxford": 1.8378,
+        "Sleeves": 1.882,
+        "Rolled cuffs": 1.7459,
+        "Face": 1.0291
+      },
+      "pelvis_mm_min_max": [
+        0.212,
+        0.223
+      ],
+      "thigh_mm_min_max": [
+        0.296,
+        0.62
+      ],
+      "hand_clearance_mm_min_max": [
+        0.429,
+        1.024
+      ]
+    },
+    "work": {
+      "samples": 96,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.642,
+        "Charcoal_twill": 1.7552,
+        "Jersey": 1.2254,
+        "Oxford": 1.8378,
+        "Sleeves": 1.9546,
+        "Rolled cuffs": 1.7472,
+        "Face": 1.0291
+      },
+      "pelvis_mm_min_max": [
+        0.212,
+        0.223
+      ],
+      "thigh_mm_min_max": [
+        0.296,
+        0.62
+      ]
+    }
+  },
+  "office_cushion": {
+    "penetration_m": 3.15904617e-06,
+    "gap_m": 0.00068953633308
+  },
+  "screenshots": {
+    "01_office_desk.png": "a6fdeb30d3626a54dc46bc90fefcea17203c597b979b2809ac2b4d3f36a6a28b",
+    "02_home_sofa.png": "7eedf07d4f6b758c5ba9a2a4166546f865b8b6978a1497a191c60cebc6e8de8d",
+    "03_street_walk.png": "c5dbe3731ba44d2f0662f87db333abac00905f6074d65f3b4faa9956d0d7c0b5",
+    "04_closeup_talk.png": "768245a67ec2f8390cd94adde9441d67fb998b492f8509553d9a0757ffaeb6c0",
+    "bust.png": "ae035b09c7d9d48fc1018b117b6cd5e8b85eb6fb8d225923f3178ad880b899c0",
+    "sheet.png": "513905c699ed4f66c505b3137cbec73e8665c4bd5a2b983e29672130eff73a09"
+  }
+}

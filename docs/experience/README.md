@@ -114,3 +114,5 @@
 2026-12-10 Wave 10 更新[人物比例与运动支撑](patterns/character-proportion-adaptation.md)，补充三名完整男体的前领连续性、鞋袜分层及跑步裤脚权重，四人 400 帧和实机放大图验证。
 
 2026-12-29　CH1-A 在[人物比例与运动支撑](patterns/character-proportion-adaptation.md)补记手指邻近采样错绑、源权重反算与动作对照。七名男角同轮复现，尚未修复。[OW-13 公告首访](unresolved.md)记录了与书屋存档断言重叠的计时状态，触发时序待确认。
+
+2026-12-29　CH1-A、CH1-C 的[毕业生样板复核](patterns/character-proportion-adaptation.md)补充了沿手指拓扑传递权重、按左右臀腿分区检查坐垫和动态贴图过滤。单个样板通过原动作对比和 576 帧主衣片检查，原七名男角未替换。
