@@ -120,3 +120,5 @@
 2026-12-29　CH1-A、CH1-B、CH1-C [第二版人物接触与表情检查](patterns/character-proportion-adaptation.md)记录隔帧漏检、切镜首帧、闭嘴露牙、眼皮闭合和实际键帽测量。两次独立复建的指定动作通过，分镜逐帧验证一次。
 
 2026-12-29　CH1-C [后台窗口与动作取样](patterns/background-window-state.md)补充了窗口禁用输入后仍能轮询到的按键、动画更新与绘制时机的差异。开关自动渲染及合成移动键对照通过。
+
+2026-12-29　CH1-A 至 CH1-D [第三版毕业生动作与导入](patterns/character-proportion-adaptation.md)补充手指自交、起身后前臂残留扭转、斜向口腔与转眼检测、纯色附件缺 UV。两轮独立复建与实机采样一致，默认编辑器导入用故障与修正文件对照。

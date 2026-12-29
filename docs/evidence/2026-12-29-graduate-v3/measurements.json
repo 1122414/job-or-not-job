@@ -1,0 +1,1474 @@
+{
+  "baseline": "b2353ed",
+  "shipped": {
+    "sha256": "7f111ce46884970ba50b33bd34c0f458735d03eac0243d44adeab03cd2a12665",
+    "bytes": 3404712,
+    "triangles": 88828,
+    "meshes": 22,
+    "materials": 22,
+    "bones": 163,
+    "images": 6
+  },
+  "v1": {
+    "sha256": "aa9a2e579221f42fd3a1cc6ecc5f93e0227b9ce531a7e76f4f3eb56d64c47ddd",
+    "bytes": 19086028,
+    "triangles": 168284,
+    "meshes": 41,
+    "materials": 22,
+    "bones": 163,
+    "images": 6
+  },
+  "v2": {
+    "sha256": "ee62eba262b78812a3edc8fa85f66117d4c8b76ca7cdf4bd5abb44b8176c0f15",
+    "bytes": 33877296,
+    "triangles": 264886,
+    "meshes": 48,
+    "materials": 27,
+    "bones": 163,
+    "images": 19
+  },
+  "graduate": {
+    "sha256": "6d20d33394d1ce841da14d463518e2234dba51ef0b89aa79fb75f877c6a94365",
+    "bytes": 41120716,
+    "triangles": 320426,
+    "meshes": 49,
+    "materials": 28,
+    "bones": 163,
+    "images": 22
+  },
+  "inputs": {
+    "portrait.png": "57d6acd24ac96a24957cd06fc82854d7d5a221ac8f29463148f29157a2cbb908",
+    "skin-v2.png": "8845bfcdac1bd13b0aadd6c1bfb172f59d87b0d5b64a93f97b225789d3707c7c",
+    "protagonist.res": "7e9859553490f13efc4566ade1f896bb38b7b114ec010674f774c613d868606d"
+  },
+  "capture_modes": [
+    "Godot 4.7.1 Metal Forward+ 60 Hz minimized, unfocused, manual draw, two identical runs per mode",
+    "--surfaces (five fixed shots)",
+    "--motion-cycles (separate, five full animation cycles in-game)"
+  ],
+  "editor_import": {
+    "intermediate_sha256": "390f578b50ee81e81bb2c93811de31e7f08f3de643d8e85791e154a6239b29f2",
+    "intermediate_tangent_errors": 29,
+    "final_errors": 0,
+    "mode": "Godot 4.7.1 default editor import, reload PackedScene",
+    "vertices": 232024,
+    "surfaces": 49,
+    "meshes_with_invalid_or_missing_uv_or_tangent": 0,
+    "rigs": 1,
+    "joints": 163,
+    "clips": 6,
+    "intermediate_invalid_surfaces": 28
+  },
+  "same_tests": {
+    "v2": {
+      "per_clip": {
+        "Portrait": {
+          "frames": 120,
+          "affected": {
+            "Face/Jersey neckline": 120,
+            "Sleeves/Oxford": 120,
+            "body/body": 120
+          },
+          "peak_triangle_pairs": {
+            "Face/Jersey neckline": 13,
+            "Sleeves/Oxford": 358,
+            "body/body": 40
+          },
+          "peak_shirt_length_ratio": 1.199,
+          "collar_tips_at_start_mm": [
+            49.539,
+            49.441
+          ],
+          "collar_tips_max_mm": [
+            49.539,
+            49.441
+          ]
+        },
+        "idle": {
+          "frames": 120,
+          "affected": {
+            "Face/Jersey neckline": 120,
+            "Rolled cuffs/Oxford": 17,
+            "Sleeves/Oxford": 120,
+            "body/body": 120
+          },
+          "peak_triangle_pairs": {
+            "Face/Jersey neckline": 11,
+            "Rolled cuffs/Oxford": 12,
+            "Sleeves/Oxford": 242,
+            "body/body": 40
+          },
+          "peak_shirt_length_ratio": 1.2521,
+          "collar_tips_at_start_mm": [
+            49.267,
+            49.075
+          ],
+          "collar_tips_max_mm": [
+            49.267,
+            49.075
+          ]
+        },
+        "walk": {
+          "frames": 120,
+          "affected": {
+            "Face/Jersey neckline": 120,
+            "Sleeves/Oxford": 46,
+            "body/body": 120
+          },
+          "peak_triangle_pairs": {
+            "Face/Jersey neckline": 12,
+            "Sleeves/Oxford": 44,
+            "body/body": 44
+          },
+          "peak_shirt_length_ratio": 1.423,
+          "collar_tips_at_start_mm": [
+            49.185,
+            49.189
+          ],
+          "collar_tips_max_mm": [
+            49.256,
+            49.189
+          ]
+        },
+        "run": {
+          "frames": 120,
+          "affected": {
+            "Face/Jersey neckline": 120,
+            "body/body": 120
+          },
+          "peak_triangle_pairs": {
+            "Face/Jersey neckline": 12,
+            "body/body": 36
+          },
+          "peak_shirt_length_ratio": 1.3673,
+          "collar_tips_at_start_mm": [
+            49.113,
+            49.11
+          ],
+          "collar_tips_max_mm": [
+            49.191,
+            49.113
+          ]
+        },
+        "sit": {
+          "frames": 120,
+          "affected": {
+            "body/body": 120
+          },
+          "peak_triangle_pairs": {
+            "body/body": 44
+          },
+          "peak_shirt_length_ratio": 1.9919,
+          "collar_tips_at_start_mm": [
+            49.539,
+            49.441
+          ],
+          "collar_tips_max_mm": [
+            49.539,
+            49.441
+          ]
+        },
+        "work": {
+          "frames": 120,
+          "affected": {
+            "Sleeves/Oxford": 120
+          },
+          "peak_triangle_pairs": {
+            "Sleeves/Oxford": 114
+          },
+          "peak_shirt_length_ratio": 1.9919,
+          "collar_tips_at_start_mm": [
+            49.539,
+            49.441
+          ],
+          "collar_tips_max_mm": [
+            49.539,
+            49.441
+          ]
+        }
+      },
+      "affected_nonexclusive": {
+        "Face/Jersey neckline": 480,
+        "Sleeves/Oxford": 406,
+        "body/body": 600,
+        "Rolled cuffs/Oxford": 17
+      },
+      "lower_teeth_ray_hits": 782,
+      "angles_with_lower_teeth": 4,
+      "mouth_samples": [
+        {
+          "opening": 0.0,
+          "horizontal": -0.25,
+          "vertical": 0.14,
+          "upper_hits": 0,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.0,
+          "horizontal": 0.0,
+          "vertical": 0.0,
+          "upper_hits": 0,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.0,
+          "horizontal": 0.23,
+          "vertical": -0.04,
+          "upper_hits": 0,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.48,
+          "horizontal": -0.261,
+          "vertical": 0.143,
+          "upper_hits": 209,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.48,
+          "horizontal": -0.28,
+          "vertical": -0.02,
+          "upper_hits": 736,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.48,
+          "horizontal": 0.26,
+          "vertical": 0.13,
+          "upper_hits": 237,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.48,
+          "horizontal": 0.0,
+          "vertical": 0.08,
+          "upper_hits": 402,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.48,
+          "horizontal": 0.05,
+          "vertical": 0.25,
+          "upper_hits": 153,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.625,
+          "horizontal": 0.05,
+          "vertical": 0.25,
+          "upper_hits": 206,
+          "lower_hits": 45
+        },
+        {
+          "opening": 0.806,
+          "horizontal": 0.05,
+          "vertical": 0.25,
+          "upper_hits": 244,
+          "lower_hits": 221
+        },
+        {
+          "opening": 1.0,
+          "horizontal": -0.26,
+          "vertical": 0.14,
+          "upper_hits": 242,
+          "lower_hits": 0
+        },
+        {
+          "opening": 1.0,
+          "horizontal": 0.0,
+          "vertical": 0.0,
+          "upper_hits": 670,
+          "lower_hits": 0
+        },
+        {
+          "opening": 1.0,
+          "horizontal": 0.05,
+          "vertical": 0.25,
+          "upper_hits": 294,
+          "lower_hits": 498
+        },
+        {
+          "opening": 1.0,
+          "horizontal": 0.23,
+          "vertical": 0.18,
+          "upper_hits": 1036,
+          "lower_hits": 18
+        }
+      ]
+    },
+    "v3": {
+      "per_clip": {
+        "Portrait": {
+          "frames": 120,
+          "affected": {},
+          "peak_triangle_pairs": {},
+          "peak_shirt_length_ratio": 1.2042,
+          "collar_tips_at_start_mm": [
+            11.304,
+            8.378
+          ],
+          "collar_tips_max_mm": [
+            11.306,
+            8.379
+          ]
+        },
+        "idle": {
+          "frames": 120,
+          "affected": {},
+          "peak_triangle_pairs": {},
+          "peak_shirt_length_ratio": 1.2558,
+          "collar_tips_at_start_mm": [
+            11.413,
+            8.312
+          ],
+          "collar_tips_max_mm": [
+            11.413,
+            8.312
+          ]
+        },
+        "walk": {
+          "frames": 120,
+          "affected": {},
+          "peak_triangle_pairs": {},
+          "peak_shirt_length_ratio": 1.4217,
+          "collar_tips_at_start_mm": [
+            11.44,
+            8.327
+          ],
+          "collar_tips_max_mm": [
+            11.44,
+            8.327
+          ]
+        },
+        "run": {
+          "frames": 120,
+          "affected": {},
+          "peak_triangle_pairs": {},
+          "peak_shirt_length_ratio": 1.3845,
+          "collar_tips_at_start_mm": [
+            11.447,
+            8.318
+          ],
+          "collar_tips_max_mm": [
+            11.447,
+            8.318
+          ]
+        },
+        "sit": {
+          "frames": 120,
+          "affected": {},
+          "peak_triangle_pairs": {},
+          "peak_shirt_length_ratio": 1.7843,
+          "collar_tips_at_start_mm": [
+            11.326,
+            8.387
+          ],
+          "collar_tips_max_mm": [
+            11.326,
+            8.387
+          ]
+        },
+        "work": {
+          "frames": 120,
+          "affected": {},
+          "peak_triangle_pairs": {},
+          "peak_shirt_length_ratio": 1.7843,
+          "collar_tips_at_start_mm": [
+            11.326,
+            8.387
+          ],
+          "collar_tips_max_mm": [
+            11.326,
+            8.387
+          ]
+        }
+      },
+      "affected_nonexclusive": {},
+      "lower_teeth_ray_hits": 0,
+      "angles_with_lower_teeth": 0,
+      "mouth_samples": [
+        {
+          "opening": 0.0,
+          "horizontal": -0.25,
+          "vertical": 0.14,
+          "upper_hits": 0,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.0,
+          "horizontal": 0.0,
+          "vertical": 0.0,
+          "upper_hits": 0,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.0,
+          "horizontal": 0.23,
+          "vertical": -0.04,
+          "upper_hits": 0,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.48,
+          "horizontal": -0.261,
+          "vertical": 0.143,
+          "upper_hits": 205,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.48,
+          "horizontal": -0.28,
+          "vertical": -0.02,
+          "upper_hits": 749,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.48,
+          "horizontal": 0.26,
+          "vertical": 0.13,
+          "upper_hits": 232,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.48,
+          "horizontal": 0.0,
+          "vertical": 0.08,
+          "upper_hits": 394,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.48,
+          "horizontal": 0.05,
+          "vertical": 0.25,
+          "upper_hits": 166,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.625,
+          "horizontal": 0.05,
+          "vertical": 0.25,
+          "upper_hits": 194,
+          "lower_hits": 0
+        },
+        {
+          "opening": 0.806,
+          "horizontal": 0.05,
+          "vertical": 0.25,
+          "upper_hits": 250,
+          "lower_hits": 0
+        },
+        {
+          "opening": 1.0,
+          "horizontal": -0.26,
+          "vertical": 0.14,
+          "upper_hits": 235,
+          "lower_hits": 0
+        },
+        {
+          "opening": 1.0,
+          "horizontal": 0.0,
+          "vertical": 0.0,
+          "upper_hits": 656,
+          "lower_hits": 0
+        },
+        {
+          "opening": 1.0,
+          "horizontal": 0.05,
+          "vertical": 0.25,
+          "upper_hits": 287,
+          "lower_hits": 0
+        },
+        {
+          "opening": 1.0,
+          "horizontal": 0.23,
+          "vertical": 0.18,
+          "upper_hits": 1028,
+          "lower_hits": 0
+        }
+      ]
+    }
+  },
+  "hand_stretch": {
+    "shipped": {
+      "idle": {
+        "phases": 25,
+        "edges": 6880,
+        "peak_length_ratio": 20.0456,
+        "max_edges_over_2x": 456,
+        "peak_wrist_displacement_mm": 39.5
+      },
+      "walk": {
+        "phases": 25,
+        "edges": 6880,
+        "peak_length_ratio": 27.6705,
+        "max_edges_over_2x": 716,
+        "peak_wrist_displacement_mm": 334.7
+      },
+      "run": {
+        "phases": 25,
+        "edges": 6880,
+        "peak_length_ratio": 27.6698,
+        "max_edges_over_2x": 716,
+        "peak_wrist_displacement_mm": 670.2
+      }
+    },
+    "same_game_clips": {
+      "idle": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.3664,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 39.5
+      },
+      "walk": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.9247,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 334.7
+      },
+      "run": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.9247,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 670.2
+      }
+    },
+    "sample": {
+      "Portrait": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.3182,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 1.1
+      },
+      "idle": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.2553,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 40.6
+      },
+      "walk": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.2945,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 329.8
+      },
+      "run": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.2413,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 454.6
+      },
+      "sit": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.5791,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 0.0
+      },
+      "work": {
+        "phases": 25,
+        "edges": 9870,
+        "peak_length_ratio": 1.2993,
+        "max_edges_over_2x": 0,
+        "peak_wrist_displacement_mm": 0.0
+      }
+    }
+  },
+  "blender_poses": {
+    "Portrait": {
+      "samples": 120,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.3183,
+        "Charcoal_twill": 1.1231,
+        "Jersey": 1.0353,
+        "Oxford": 1.2042,
+        "Sleeves": 1.5187,
+        "Rolled cuffs": 1.3699,
+        "Face": 1.4037,
+        "Collar": 1.0086,
+        "Jersey neckline": 1.0
+      },
+      "planted": {
+        "keys": 97,
+        "low_mm": 5e-05,
+        "high_mm": 6e-05,
+        "drift_mm": 0.0
+      }
+    },
+    "idle": {
+      "samples": 120,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.2569,
+        "Charcoal_twill": 1.1282,
+        "Jersey": 1.0824,
+        "Oxford": 1.2558,
+        "Sleeves": 1.4451,
+        "Rolled cuffs": 1.3149,
+        "Face": 1.2886,
+        "Collar": 1.0521,
+        "Jersey neckline": 1.0
+      },
+      "planted": {
+        "keys": 61,
+        "low_mm": -0.00012,
+        "high_mm": 0.00014,
+        "drift_mm": 0.00021
+      }
+    },
+    "walk": {
+      "samples": 120,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.2946,
+        "Charcoal_twill": 1.5097,
+        "Jersey": 1.6214,
+        "Oxford": 1.4217,
+        "Sleeves": 1.6649,
+        "Rolled cuffs": 1.5851,
+        "Face": 1.3116,
+        "Collar": 1.0541,
+        "Jersey neckline": 1.0
+      },
+      "footwork": {
+        "L": {
+          "low_mm": -0.143,
+          "high_mm": 0.0062,
+          "lift_mm": 54.0031,
+          "travel_error_mm": 0.051
+        },
+        "R": {
+          "low_mm": -0.143,
+          "high_mm": 0.0062,
+          "lift_mm": 54.0031,
+          "travel_error_mm": 0.051
+        }
+      }
+    },
+    "run": {
+      "samples": 120,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.2413,
+        "Charcoal_twill": 1.6778,
+        "Jersey": 1.8278,
+        "Oxford": 1.3845,
+        "Sleeves": 1.9613,
+        "Rolled cuffs": 1.4749,
+        "Face": 1.6896,
+        "Collar": 1.056,
+        "Jersey neckline": 1.0
+      },
+      "footwork": {
+        "L": {
+          "low_mm": -0.0624,
+          "high_mm": 0.0071,
+          "lift_mm": 168.0038,
+          "travel_error_mm": 0.0618
+        },
+        "R": {
+          "low_mm": -0.0624,
+          "high_mm": 0.0071,
+          "lift_mm": 168.0038,
+          "travel_error_mm": 0.0617
+        }
+      }
+    },
+    "sit": {
+      "samples": 120,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.5842,
+        "Charcoal_twill": 1.7623,
+        "Jersey": 1.3666,
+        "Oxford": 1.7843,
+        "Sleeves": 1.8931,
+        "Rolled cuffs": 1.7848,
+        "Face": 1.0347,
+        "Collar": 1.0001,
+        "Jersey neckline": 1.0001
+      },
+      "pelvis_mm_min_max": [
+        0.208,
+        0.211
+      ],
+      "thigh_mm_min_max": [
+        0.296,
+        0.362
+      ],
+      "hand_clearance_mm_min_max": [
+        0.312,
+        1.019
+      ],
+      "planted": {
+        "keys": 97,
+        "low_mm": -9e-05,
+        "high_mm": -9e-05,
+        "drift_mm": 0.0
+      }
+    },
+    "work": {
+      "samples": 120,
+      "overlapping_pairs": 0,
+      "peak_length_ratio": {
+        "body": 1.2993,
+        "Charcoal_twill": 1.7623,
+        "Jersey": 1.3107,
+        "Oxford": 1.7843,
+        "Sleeves": 1.9457,
+        "Rolled cuffs": 1.7548,
+        "Face": 1.0347,
+        "Collar": 1.0001,
+        "Jersey neckline": 1.0
+      },
+      "pelvis_mm_min_max": [
+        0.208,
+        0.211
+      ],
+      "thigh_mm_min_max": [
+        0.296,
+        0.362
+      ],
+      "planted": {
+        "keys": 25,
+        "low_mm": -9e-05,
+        "high_mm": -9e-05,
+        "drift_mm": 0.0
+      }
+    }
+  },
+  "office_cushion": {
+    "penetration_m": 0.00125091895461,
+    "gap_m": 0.00064343959093
+  },
+  "screenshots": {
+    "01_office_desk.png": "19c38c4ef3d6ab1eebfac795613b91ef100aaac7c5182c7fba424173ca7fa768",
+    "02_home_sofa.png": "697ace4918e0aa92eef0d227e64b7122a17d13a0a726e365d624bf7d0a368a11",
+    "03_street_walk.png": "3d91680568da4500e0e1c5615501316cc734e61efa2823c2cfcb92aa377c5d6d",
+    "04_closeup_talk.png": "59b0502fac07d1216c9c2878f083eab15a919e8e10c072a27b1fc9d3eb34fdcc",
+    "05_keyboard.png": "003dd6c70657246ef2c1a15db023b6448001011d1a2d138666910b7669b06fb3",
+    "blink.png": "a05cb54465cf7d2f6d5a88f3ccca56d2242a9d3eb68b63c67360aa7ea50bb6fc",
+    "bust.png": "ed6c99b7be6d33d195e74b5b63c1a71a03db39558e2a25ff7e4631c677494b0b",
+    "hand.png": "a53ddc9c15004b11ff3e5281a7fed26f6549173693d513f795138bf1731e24f2",
+    "head.png": "4282a776dcf32c1e5a2ce8c5e55e361bba3e7cd1fbd01efd9cbfbb32161ba371",
+    "match.png": "63d0a6bc50de6d08f2c00e35535ec9b24d179580b3f3d20db2b885da4c6c270e",
+    "nape.png": "96e5b4a78873beb26250f11e27dda210abd74f16d944f1abdf35297329c4ee02",
+    "neck.png": "24bf66fb4ca58bb66d3326354a30b77c6858dba244167a96b4a27f1d38525d80",
+    "sheet.png": "fbeedb8d74be61708d4fadd36940b62905ffd1dac6821f99772ec6565e5655c5",
+    "side.png": "132ef094e909c28e99f974d94a697ab6f2049881051ad0ac49ea6e412c3877bc",
+    "study.png": "1695563dddf62130be92dc33f81ec386c113a13647605011f574dded9b4d7ce2"
+  },
+  "blink_visibility": [
+    {
+      "blink": 0.0,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "visible": [
+        1055,
+        1087
+      ]
+    },
+    {
+      "blink": 0.0,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "visible": [
+        992,
+        984
+      ]
+    },
+    {
+      "blink": 0.0,
+      "horizontal": 0.3,
+      "vertical": -0.12,
+      "visible": [
+        972,
+        1031
+      ]
+    },
+    {
+      "blink": 0.0,
+      "horizontal": 0.56,
+      "vertical": 0.24,
+      "visible": [
+        762,
+        905
+      ]
+    },
+    {
+      "blink": 0.25,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "visible": [
+        769,
+        808
+      ]
+    },
+    {
+      "blink": 0.25,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "visible": [
+        711,
+        692
+      ]
+    },
+    {
+      "blink": 0.25,
+      "horizontal": 0.3,
+      "vertical": -0.12,
+      "visible": [
+        721,
+        761
+      ]
+    },
+    {
+      "blink": 0.25,
+      "horizontal": 0.56,
+      "vertical": 0.24,
+      "visible": [
+        513,
+        631
+      ]
+    },
+    {
+      "blink": 0.5,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "visible": [
+        452,
+        476
+      ]
+    },
+    {
+      "blink": 0.5,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "visible": [
+        394,
+        369
+      ]
+    },
+    {
+      "blink": 0.5,
+      "horizontal": 0.3,
+      "vertical": -0.12,
+      "visible": [
+        430,
+        469
+      ]
+    },
+    {
+      "blink": 0.5,
+      "horizontal": 0.56,
+      "vertical": 0.24,
+      "visible": [
+        253,
+        336
+      ]
+    },
+    {
+      "blink": 0.75,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "visible": [
+        128,
+        133
+      ]
+    },
+    {
+      "blink": 0.75,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "visible": [
+        88,
+        67
+      ]
+    },
+    {
+      "blink": 0.75,
+      "horizontal": 0.3,
+      "vertical": -0.12,
+      "visible": [
+        138,
+        159
+      ]
+    },
+    {
+      "blink": 0.75,
+      "horizontal": 0.56,
+      "vertical": 0.24,
+      "visible": [
+        29,
+        53
+      ]
+    },
+    {
+      "blink": 1.0,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "visible": [
+        0,
+        0
+      ]
+    },
+    {
+      "blink": 1.0,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "visible": [
+        0,
+        0
+      ]
+    },
+    {
+      "blink": 1.0,
+      "horizontal": 0.3,
+      "vertical": -0.12,
+      "visible": [
+        0,
+        0
+      ]
+    },
+    {
+      "blink": 1.0,
+      "horizontal": 0.56,
+      "vertical": 0.24,
+      "visible": [
+        0,
+        0
+      ]
+    }
+  ],
+  "mouth_visibility": [
+    {
+      "opening": 0.0,
+      "horizontal": -0.25,
+      "vertical": 0.14,
+      "upper_hits": 0,
+      "lower_hits": 0
+    },
+    {
+      "opening": 0.0,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "upper_hits": 0,
+      "lower_hits": 0
+    },
+    {
+      "opening": 0.0,
+      "horizontal": 0.23,
+      "vertical": -0.04,
+      "upper_hits": 0,
+      "lower_hits": 0
+    },
+    {
+      "opening": 0.48,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "upper_hits": 205,
+      "lower_hits": 0
+    },
+    {
+      "opening": 0.48,
+      "horizontal": -0.28,
+      "vertical": -0.02,
+      "upper_hits": 749,
+      "lower_hits": 0
+    },
+    {
+      "opening": 0.48,
+      "horizontal": 0.26,
+      "vertical": 0.13,
+      "upper_hits": 232,
+      "lower_hits": 0
+    },
+    {
+      "opening": 0.48,
+      "horizontal": 0.0,
+      "vertical": 0.08,
+      "upper_hits": 394,
+      "lower_hits": 0
+    },
+    {
+      "opening": 0.48,
+      "horizontal": 0.05,
+      "vertical": 0.25,
+      "upper_hits": 166,
+      "lower_hits": 0
+    },
+    {
+      "opening": 0.625,
+      "horizontal": 0.05,
+      "vertical": 0.25,
+      "upper_hits": 194,
+      "lower_hits": 0
+    },
+    {
+      "opening": 0.806,
+      "horizontal": 0.05,
+      "vertical": 0.25,
+      "upper_hits": 250,
+      "lower_hits": 0
+    },
+    {
+      "opening": 1.0,
+      "horizontal": -0.26,
+      "vertical": 0.14,
+      "upper_hits": 235,
+      "lower_hits": 0
+    },
+    {
+      "opening": 1.0,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "upper_hits": 656,
+      "lower_hits": 0
+    },
+    {
+      "opening": 1.0,
+      "horizontal": 0.05,
+      "vertical": 0.25,
+      "upper_hits": 287,
+      "lower_hits": 0
+    },
+    {
+      "opening": 1.0,
+      "horizontal": 0.23,
+      "vertical": 0.18,
+      "upper_hits": 1028,
+      "lower_hits": 0
+    }
+  ],
+  "glance_visibility": [
+    {
+      "blink": 0.0,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "visible": [
+        1052,
+        1088
+      ]
+    },
+    {
+      "blink": 0.0,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "visible": [
+        990,
+        984
+      ]
+    },
+    {
+      "blink": 0.0,
+      "horizontal": 0.3,
+      "vertical": -0.12,
+      "visible": [
+        972,
+        1035
+      ]
+    },
+    {
+      "blink": 0.0,
+      "horizontal": 0.56,
+      "vertical": 0.24,
+      "visible": [
+        771,
+        908
+      ]
+    },
+    {
+      "blink": 0.25,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "visible": [
+        767,
+        809
+      ]
+    },
+    {
+      "blink": 0.25,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "visible": [
+        710,
+        691
+      ]
+    },
+    {
+      "blink": 0.25,
+      "horizontal": 0.3,
+      "vertical": -0.12,
+      "visible": [
+        721,
+        765
+      ]
+    },
+    {
+      "blink": 0.25,
+      "horizontal": 0.56,
+      "vertical": 0.24,
+      "visible": [
+        522,
+        635
+      ]
+    },
+    {
+      "blink": 0.5,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "visible": [
+        451,
+        477
+      ]
+    },
+    {
+      "blink": 0.5,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "visible": [
+        394,
+        368
+      ]
+    },
+    {
+      "blink": 0.5,
+      "horizontal": 0.3,
+      "vertical": -0.12,
+      "visible": [
+        430,
+        469
+      ]
+    },
+    {
+      "blink": 0.5,
+      "horizontal": 0.56,
+      "vertical": 0.24,
+      "visible": [
+        259,
+        338
+      ]
+    },
+    {
+      "blink": 0.75,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "visible": [
+        128,
+        133
+      ]
+    },
+    {
+      "blink": 0.75,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "visible": [
+        88,
+        66
+      ]
+    },
+    {
+      "blink": 0.75,
+      "horizontal": 0.3,
+      "vertical": -0.12,
+      "visible": [
+        138,
+        159
+      ]
+    },
+    {
+      "blink": 0.75,
+      "horizontal": 0.56,
+      "vertical": 0.24,
+      "visible": [
+        31,
+        53
+      ]
+    },
+    {
+      "blink": 1.0,
+      "horizontal": 0.0,
+      "vertical": 0.0,
+      "visible": [
+        0,
+        0
+      ]
+    },
+    {
+      "blink": 1.0,
+      "horizontal": -0.261,
+      "vertical": 0.143,
+      "visible": [
+        0,
+        0
+      ]
+    },
+    {
+      "blink": 1.0,
+      "horizontal": 0.3,
+      "vertical": -0.12,
+      "visible": [
+        0,
+        0
+      ]
+    },
+    {
+      "blink": 1.0,
+      "horizontal": 0.56,
+      "vertical": 0.24,
+      "visible": [
+        0,
+        0
+      ]
+    }
+  ],
+  "portrait": [
+    {
+      "phase": 0.0,
+      "eye_yaw": 0.00264830468222,
+      "head_tilt": 0.00400000065565
+    },
+    {
+      "phase": 0.5,
+      "eye_yaw": 0.1503516882658,
+      "head_tilt": 0.11299999803305
+    }
+  ],
+  "reel": {
+    "frames": 252,
+    "fps": 24,
+    "markers": {
+      "portrait": 0,
+      "walk": 48,
+      "run": 96,
+      "seated": 144,
+      "desk": 180,
+      "typing": 216
+    },
+    "bones": 163,
+    "shapes": 36,
+    "blink_surfaces": 4,
+    "max_bone_matrix_component_error": 0.0,
+    "max_shape_error": 0.0,
+    "max_blink_error": 1.2331995424830211e-08,
+    "max_camera_and_backdrop_error": 5.794712708994973e-07
+  },
+  "blend": {
+    "skinned_meshes": 49,
+    "bones": 163,
+    "packed_images": 22,
+    "actions": [
+      "Portrait",
+      "idle",
+      "run",
+      "sit",
+      "walk",
+      "work"
+    ],
+    "view": "02 Three quarter"
+  },
+  "live_poses": {
+    "01": {
+      "overlap": {},
+      "collar_tips_mm": [
+        11.325,
+        8.387
+      ]
+    },
+    "02": {
+      "overlap": {},
+      "collar_tips_mm": [
+        11.325,
+        8.387
+      ],
+      "hand_clearance_mm": [
+        0.834,
+        2.536
+      ]
+    },
+    "03": {
+      "overlap": {},
+      "collar_tips_mm": [
+        11.432,
+        8.31
+      ]
+    },
+    "04": {
+      "overlap": {},
+      "collar_tips_mm": [
+        11.408,
+        8.309
+      ]
+    },
+    "05": {
+      "overlap": {},
+      "collar_tips_mm": [
+        11.325,
+        8.387
+      ]
+    }
+  },
+  "sofa_clearance_mm": [
+    2.96244025230408,
+    2.76768207550049
+  ],
+  "rug_clearance_mm": {
+    "L": -1.490116119e-05,
+    "R": -1.490116119e-05
+  },
+  "typing": {
+    "keys": 48,
+    "frames": 72,
+    "cycle": 1.0058333615462,
+    "nearest_mm": {
+      "L1": 12.9285892471671,
+      "L2": 0.334267504513264,
+      "L3": 0.321452505886555,
+      "L4": 0.582440756261349,
+      "L5": 9.80680715292692,
+      "R1": 12.9286525771022,
+      "R2": 0.369506888091564,
+      "R3": 0.33979956060648,
+      "R4": 0.568966381251812,
+      "R5": 8.80889501422644,
+      "other": 13.8895055279136
+    },
+    "closest_frame": {
+      "L2": 65,
+      "L3": 30,
+      "L4": 12,
+      "R2": 3,
+      "R3": 39,
+      "R4": 21
+    },
+    "closest_phase": {
+      "L2": 0.997500056028363,
+      "L3": 0.501666708787281,
+      "L4": 0.246666701634723,
+      "R2": 0.119166698058444,
+      "R3": 0.629166712363559,
+      "R4": 0.374166705211002
+    }
+  },
+  "in_game_cycles": {
+    "work": {
+      "samples": 31,
+      "cycle": 1.0058333615462,
+      "crossings": [],
+      "peak_collar_gap_mm": 11.325
+    },
+    "sit": {
+      "samples": 31,
+      "cycle": 1.00229169478019,
+      "crossings": [],
+      "peak_collar_gap_mm": 11.325,
+      "knee_gap_mm_by_hand": [
+        [
+          0.834,
+          0.855
+        ],
+        [
+          2.536,
+          2.548
+        ]
+      ]
+    },
+    "idle": {
+      "samples": 31,
+      "cycle": 1.00300002813339,
+      "crossings": [],
+      "peak_collar_gap_mm": 11.413
+    },
+    "walk": {
+      "samples": 31,
+      "cycle": 1.01013511419296,
+      "crossings": [],
+      "peak_collar_gap_mm": 11.439
+    },
+    "run": {
+      "samples": 31,
+      "cycle": 1.01259692907333,
+      "crossings": [],
+      "peak_collar_gap_mm": 11.446
+    }
+  },
+  "development_walk_after_seating": {
+    "intermediate_model": "da32467a39bc9189ab6f8fa20f8c29c9c9e8fe70df8a9ec75f3721eddb655911",
+    "before_release_of_twist": [
+      [
+        28,
+        0.83896392583847,
+        {
+          "body/Charcoal_twill": 64
+        }
+      ],
+      [
+        29,
+        0.864864826202393,
+        {
+          "body/Charcoal_twill": 20
+        }
+      ]
+    ],
+    "after_releasing_twist": []
+  },
+  "loop_check": {
+    "trial": {
+      "walk": {
+        "peak_degrees": 16.80164,
+        "bone": "wrist.L",
+        "active_rotations": 52
+      },
+      "run": {
+        "peak_degrees": 1.35841,
+        "bone": "wrist.R",
+        "active_rotations": 52
+      }
+    },
+    "graduate": {
+      "walk": {
+        "peak_degrees": 0.0,
+        "bone": null,
+        "active_rotations": 52
+      },
+      "run": {
+        "peak_degrees": 0.0,
+        "bone": null,
+        "active_rotations": 52
+      }
+    }
+  },
+  "repeat_checks": {
+    "identical_model_and_motion_files": 2,
+    "identical_pose_reports": 4,
+    "identical_stills": 5,
+    "identical_still_surfaces": 45,
+    "identical_sweep_surfaces_including_stills": 1440
+  },
+  "checks": {
+    "godot": [
+      "cast_resources",
+      "cast_face",
+      "cast_deformation",
+      "hand_contact",
+      "seating",
+      "body_support",
+      "authored_motion"
+    ],
+    "character_unittests": 20
+  },
+  "motion_video": {
+    "sha256": "672e79fc6ff4137dedb84644b2ba61bb367180de67f5c9b788a152f3636f19b5",
+    "width": 672,
+    "height": 896,
+    "frames": 252,
+    "fps": 24
+  }
+}

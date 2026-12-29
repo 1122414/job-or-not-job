@@ -1,8 +1,14 @@
 # 毕业生 · 男性主角三维样板
 
-[第二版模型](graduate-v2.glb) · [第二版实测与镜头](../../../docs/evidence/2026-12-29-graduate-v2/README.md) · [第一版模型](graduate.glb) · [造型参考](../../../docs/evidence/2026-10-01-protagonist-concept/male-graduate-v1.png) · [第一版检查](../../../docs/evidence/2026-12-29-graduate/README.md)
+[第三版可动模型](graduate-v3.glb) · [第三版实拍与实测](../../../docs/evidence/2026-12-29-graduate-v3/README.md) · [第二版模型](graduate-v2.glb) · [第二版实测与镜头](../../../docs/evidence/2026-12-29-graduate-v2/README.md) · [第一版模型](graduate.glb) · [造型参考](../../../docs/evidence/2026-10-01-protagonist-concept/male-graduate-v1.png) · [第一版检查](../../../docs/evidence/2026-12-29-graduate/README.md)
 
 依据[已经选定的形象](../../../docs/2026-10-01_男性主角视觉样板与制作计划.md)制作一名刚毕业的年轻求职者，姓名留给玩家。黑色分缝短发，浅蓝灰敞襟衬衫配米白圆领内搭，袖口卷起，深灰直筒裤配米灰系带鞋。样板在制作目录内，`.gdignore` 将其排除于自动导入。启动原游戏仍是原主角。
+
+## 第三版
+
+先看 [近景](../../../docs/evidence/2026-12-29-graduate-v3/study.png) 与 [同机位的两版对照](../../../docs/evidence/2026-12-29-graduate-v3/README.md#造型对照)。第三版调整发旋、额角与后颈的发流，发根投到头部的实际三角面。重塑眼裂、鼻梁、唇缘、下颌和耳轮，面颊、额头和嘴唇分别控制粗糙度。衬衫翻领更贴身，袖子和裤腿在关节附近留出活动空间。十指保留原骨骼，放松、摆臂、跑步、坐姿和敲键各有自己的指节姿势。
+
+`graduate-v3.glb` 与前两版并存。复建第二版请使用 `c3bf084` 对应的脚本和说明。当前工程中的 [review.gd](../../../tools/graduate/review.gd) 和 [office.gd](../../../tools/graduate/office.gd) 默认选第三版，均可用 `--model=` 指定文件。正式游戏的资源引用保持不变。
 
 ## 第二版
 
@@ -10,25 +16,29 @@
 
 ## 文件和来源
 
-- `graduate-v2.glb` 含 264,886 个三角形、48 个网格、19 张内嵌贴图、163 根骨骼和 6 段动作。默认绑定姿势用于换动作，查看自然站姿请选择 `Portrait`。第 0 秒是放松站姿，第 2 秒轻转头看向镜头，4 秒回到原位。另有 `idle`、`walk`、`run`、`sit` 和 `work`。表情通过 `blink`、`brow_raise`、`brow_lower`、`mouth_open` 控制。表情要同时驱动所有具有同名形态键的网格，包括眼睑上的毛发和口腔附件。
+- `graduate-v3.glb` 共 41,120,716 字节，含 320,426 个三角形、49 个蒙皮网格、28 个材质、22 张内嵌图像、163 根骨骼和 6 段动作。默认绑定姿势用于换动作，查看自然站姿请选择 `Portrait`。第 0 秒是放松站姿，第 2 秒轻转头看向镜头，4 秒回到原位。另有 `idle`、`walk`、`run`、`sit` 和 `work`。表情通过 `blink`、`brow_raise`、`brow_lower`、`mouth_open` 控制。表情要同时驱动所有具有同名形态键的网格，包括眼睑上的毛发和口腔附件。
 - 人体、皮肤底色、口腔附件、脸部形变和骨架取自项目已有的 [MakeHuman 系统资产](../cc0-2026-09-29/README.md)，依据 [CC0](../cc0-2026-09-29/source/LICENSE.ASSETS.md) 使用。[来源和校验值](../cc0-2026-09-29/provenance.json)可追溯。按原主角的骨骼静置矩阵调整颅面和眼睑，保留原手指拓扑，裤子基于 `male_casualsuit01` 的裤片改制。衣物遮挡部分只保留需要的皮肤，不能直接脱衣换装。
 - [制作脚本](../../../tools/graduate/)生成发束、发丝、眉毛、上睫毛、球形眼球、虹膜、两层上装、袖口、领口、胸袋、扣眼、缝线、鞋底与鞋带。手指使用原生顶点权重，平滑只沿相连网格传播，保留掌心接触面。鞋跟随脚骨，未做单独的鞋底弯折。
 - [项目主角动作库](../../../assets/animations/cast/README.md)中待机与走跑上身来自 Quaternius Universal Animation Library Standard（[来源](../../quaternius/standard-2025-06-10/provenance.json)和 [CC0](../../quaternius/standard-2025-06-10/LICENSE)）。下肢支撑、坐姿和触物沿用项目计算。[motions.gd](../../../tools/graduate/motions.gd)另作站姿、手指收拢和前臂旋转分配，为较宽的外衣调整待机和走路摆臂。没有替换正式动作库。
 - [正脸色彩参考](portrait.png)来自内置 imagegen，以已选定的虚构人物概念板为输入。[bake_skin.py](../../../tools/graduate/bake_skin.py)在 Blender Cycles 中将它与耳后、颈部等处的 MakeHuman 肤色按面部区域混合，烘焙成 [第二版 2048 像素肤色图](skin-v2.png)。后续建模、表情和镜头使用三维几何。未使用 2XKO 的网格、贴图或动画。
 - 织物、皮肤、发束和鞋面的细节通过切线空间法线贴图表现。按 [glTF 2.0 的顶点属性与材质规范](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) 写入切线、法线和图像，在 Godot 动态加载时按 [StandardMaterial3D 的纹理过滤和透明设置](https://docs.godotengine.org/en/stable/tutorials/3d/standard_material_3d.html) 补齐缩放层级。
 
-## 在项目根复建第二版
+- 第三版沿用第二版的肤色图，并生成新的 2048 × 2048 皮肤微表面法线和 512 × 512 粗糙度贴图。绿色通道控制粗糙度，蓝色通道控制金属度，见 [glTF 的金属度与粗糙度定义](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#metallic-roughness-material)和 [Godot BaseMaterial3D](https://docs.godotengine.org/en/stable/classes/class_basematerial3d.html)。13 种纯色辅料共用一张 256 × 16 的 `Detail colours` 色板。这样眉睫等部件在默认编辑器导入时也有生成切线所需的 UV。骨骼索引与顶点色使用 8 位存储，权重和表情位移仍为浮点数。
 
-本次使用 Godot 4.7.1、Python 3.12.7、NumPy 2.4.6、Blender 4.5.9 LTS。命令中的 `blender` 可替换为项目已有 Blender 可执行文件的绝对路径。先在完成导入的项目副本中执行。输出均在 `build/graduate-20261229-v2/`。
+## 在项目根复建第三版
+
+本次使用 Godot 4.7.1、Python 3.12.7、NumPy 2.4.6、Blender 4.5.9 LTS。命令中的 `blender` 可替换为项目已有 Blender 可执行文件的绝对路径。先在完成导入的项目副本中执行。输出均在 `build/graduate-20261229-v3/`。若是新副本，在首次打开 Godot 前先建立 `build/.gdignore`，避免重复导入构建产物。
 
 ```sh
-out="$PWD/build/graduate-20261229-v2"
+mkdir -p build
+test -e build/.gdignore || touch build/.gdignore
+out="$PWD/build/graduate-20261229-v3"
 godot --headless --path . --script tools/graduate/motions.gd -- --isolated-startup --no-mouse-capture
 python3 tools/graduate/build.py --motion "$out/motion.json"
-cmp "$out/graduate.glb" production/characters/graduate/graduate-v2.glb
+cmp "$out/graduate.glb" production/characters/graduate/graduate-v3.glb
 godot --headless --path . --script tools/graduate/review.gd -- --isolated-startup --no-mouse-capture --model="$out/graduate.glb"
 blender --background --factory-startup --disable-autoexec --threads 7 --python-exit-code 1 --python tools/graduate/audit.py -- "$out" 120
-blender --background --factory-startup --disable-autoexec --threads 7 --python-exit-code 1 --python tools/graduate/studio.py -- "$out" save front three profile back head bust neck shoes face hand match sheet turn
+blender --background --factory-startup --disable-autoexec --threads 7 --python-exit-code 1 --python tools/graduate/studio.py -- "$out" save front three profile back head bust neck shoes face hand match study side nape sheet turn
 ```
 
 `studio.py` 支持在最后加 `--metal`，用于本机的 Metal 渲染。保存的 Blender 工程使用默认设备。`build.py` 默认读取仓库中的 `skin-v2.png`。若修改了面部 UV 或颜色参考，可在模型构建前运行以下两步。不同烘焙环境可能改变像素，比较字节时以仓库的肤色图为准。
@@ -38,7 +48,20 @@ blender --background --factory-startup --disable-autoexec --threads 7 --python-e
 python3 tools/graduate/build.py --motion "$out/motion.json" --atlas "$out/skin.png"
 ```
 
-单独运行 `studio.py -- "$out" save` 即能生成 `graduate.blend`。贴图已内嵌，摄影棚和角色分组。默认隐藏骨架并关闭视图叠加，默认使用三分之四侧面相机。`bust` 复用第一版半身机位和布光。`match` 在第 48 帧使用参考图方向的主光和略低的机位，单独查看脸部轮廓。编辑时在大纲视图显示骨架，再开启叠加。切换坐姿动作时，骨架与衣物的形态键需要使用同一段动作的对应槽位，见 [audit.py](../../../tools/graduate/audit.py) 中的 `choose_take`。三维预览工具能同时切换这些轨道。
+单独运行 `studio.py -- "$out" save` 即能生成 `graduate.blend`。贴图已内嵌，摄影棚和角色分组。默认隐藏骨架并关闭视图叠加，默认使用三分之四侧面相机。`bust` 复用第一版半身机位和布光。`match` 在第 48 帧使用参考图方向的主光和略低的机位，与第二版相同。`study` 是同一帧的近景，`side` 与 `nape` 展示耳廓和后脑。编辑时在大纲视图显示骨架，再开启叠加。切换坐姿动作时，骨架与衣物的形态键需要使用同一段动作的对应槽位，见 [audit.py](../../../tools/graduate/audit.py) 中的 `choose_take`。三维预览工具能同时切换这些轨道。
+
+### 验证独立导入
+
+[check_import.gd](../../../tools/graduate/check_import.gd) 只依赖 Godot 和待测文件。新建临时项目，按默认配置导入，再重新加载生成的场景。导入日志应无 `ERROR:`，检查末行应有 `GRADUATE_IMPORT` 及 `failures=0`。此步骤可以识别动态加载会遗漏的 UV、切线和皮肤绑定问题。
+
+```sh
+trial="$(mktemp -d)"
+printf '%s\n' 'config_version=5' '[application]' 'config/name="Graduate import check"' > "$trial/project.godot"
+cp production/characters/graduate/graduate-v3.glb "$trial/graduate.glb"
+cp tools/graduate/check_import.gd "$trial/"
+godot --headless --path "$trial" --import
+godot --headless --path "$trial" --script check_import.gd
+```
 
 ### 一键播放的动作工程
 
@@ -66,9 +89,17 @@ godot --path . --minimized --disable-render-loop --fixed-fps 60 --script tools/g
 blender --background --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python tools/graduate/audit.py -- "$out" --live
 ```
 
+为检查换动作后残留的前臂扭转，再采集工位、沙发、待机、步行和跑步五个完整周期。此检查会推进时间，另存一份输出以保留前面的固定时刻。使用相同的 GLB，检查结果在 `$sweep/game/live-cycles.json`。
+
+```sh
+sweep="$out/sweep"
+godot --path . --minimized --disable-render-loop --fixed-fps 60 --script tools/graduate/office.gd -- --isolated-startup --no-mouse-capture --model="$out/graduate.glb" --output="$sweep/game" --motion-cycles
+blender --background --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python tools/graduate/audit.py -- "$sweep" --live --motion-cycles
+```
+
 独立文件的坐姿、打字按 460 mm 座面和虚拟键盘制作，`seated_fold` 负责衣摆，`seated_support` 补偿裤装臀腿体积。实机复用游戏动作与座椅高度求解。[sample_pose.gd](../../../tools/graduate/sample_pose.gd) 以实际键盘位置为基准调整肘腕和指节，低沙发另用 `low_seat` 和室内地毯的真实高度。11 片衣摆的两种修形互斥。固定座高的裤装修形会在较高的办公椅上产生穿插，因此在实机检查中关闭。动态读取 GLB 后为纹理补充多级贴图，发丝使用透明裁切与覆盖抗锯齿。
 
-`blink.json` 记录双眼在 4 个方向、5 档闭合程度下的可见采样点数。`mouth.json` 记录三个嘴部开合量和不同视线方向下的牙齿可见性。对照时先看 `fit.json` 的独立动作，再看 `game/live-fit.json` 的五个实机时刻和 `game/keyboard.json` 的完整打字周期。两条路径的座高和手部目标不同。独立文件的走跑为原地循环，演示平地支撑时需同步匀速前移，行走 1.48 m/s，跑步 3.44 m/s。
+`blink.json` 记录双眼在 4 个方向、5 档闭合程度下的可见采样点数。`glance.json` 在眼球转动最大时重复这 20 组测量。`mouth.json` 记录 14 组嘴部开合与视角组合的牙齿可见性。对照时先看 `fit.json` 的独立动作，再看 `game/live-fit.json` 的五个实机时刻和 `game/keyboard.json` 的完整打字周期。两条路径的座高和手部目标不同。独立文件的走跑为原地循环，演示平地支撑时需同步匀速前移，行走 1.48 m/s，跑步 3.44 m/s。
 
 本样板以单人近看为目标。批量应用前需做细节层级、材质合并和目标设备性能测试，并在全部交互动作下复查手指、衣物和坐具。
 

@@ -24,6 +24,10 @@ def add_motions(model, clips):
             data = np.array(samples)
             if key=='rotation':
                 data /= np.linalg.norm(data,axis=1,keepdims=True)
+                # A twist bone left over from the last pose can make the wrist
+                # snap on the next stride. Opposite quaternion signs are equivalent.
+                if clip['name'] in ('walk','run') and abs(data[0]@data[-1])<1.-1.e-8:
+                    raise ValueError(f"{clip['name']} does not loop at {name}")
                 # Consecutive unit quaternions must stay in the same hemisphere.
                 flips = np.sum(data[1:]*data[:-1],axis=1)<0
                 data[1:] *= np.cumprod(np.where(flips,-1.,1.))[:,None]
@@ -59,8 +63,8 @@ def add_motions(model, clips):
 def build(destination, motion, atlas):
     fitted = configure()
     model = Model()
-    add_human(model,fitted,atlas)
-    add_hair(model)
+    head = add_human(model,fitted,atlas)
+    add_hair(model,*head)
     wardrobe(model)
     add_shoes(model)
     clips = json.loads(motion.read_text()) if motion else []

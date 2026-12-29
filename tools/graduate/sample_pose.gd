@@ -28,6 +28,99 @@ func fingers(side: String, curl: float, weight: float=1.) -> void:
 	elif not at_desk():
 		super.fingers(side,curl,weight)
 
+# Share the relaxed finger poses between the portable takes and the live
+# sample. Active grips and keyboard strokes use their own targets.
+func shape_fingers(side: String, palm: Basis, grip: float) -> void:
+	# The rest hand is already cupped. Aim the first two segments of each
+	# finger in the palm frame instead of adding the same curl to every joint.
+	var ext := "."+side
+	var spread := signf((rest("finger2-1"+ext)-rest("finger5-1"+ext)).dot(palm.x))
+	for finger in range(1,6):
+		var accumulated := Quaternion.IDENTITY
+		for joint in range(1,3):
+			var key := "finger%d-%d%s"%[finger,joint,ext]
+			var end := "finger%d-%d%s"%[finger,joint+1,ext]
+			var section := accumulated*(rest(end)-rest(key)).normalized()
+			var target: Vector3
+			if finger==1:
+				# Leave room for the web between the first metacarpal and the thumb.
+				target=palm*Vector3(.624*spread,.82,.552) if joint==1 else palm*Vector3((.021+.369*grip)*spread,.876,.438-.105*grip)
+			else:
+				var yaw: float = [.0,.0,.051,.003,-.028,-.051][finger]*spread
+				var bend: float = [.0,.0,.242,.323,.381,.425][finger]
+				if joint==2: bend+=[.0,.0,.683,.746,.824,.894][finger]
+				if side=="R": bend+=.031
+				bend+=grip*(1. if joint==1 else 1.49)
+				target=palm*Vector3(yaw,cos(bend),sin(bend))
+			var turn := Quaternion(section,target.normalized())
+			var rot := accumulated.inverse()*turn*accumulated
+			skeleton.set_bone_pose_rotation(skeleton.find_bone(key),rot.normalized())
+			accumulated=(turn*accumulated).normalized()
+		var outer := skeleton.find_bone("finger%d-3%s"%[finger,ext])
+		skeleton.set_bone_pose_rotation(outer,Quaternion(palm.x,.144 if finger==1 else .29+grip*.67))
+
+# Let the palm follow the forearm on the backswing, keeping the thumb
+# forward. A runner bends the elbow earlier and makes a loose fist.
+func swing_arm(ext: String, palm: Basis, run: bool) -> void:
+	var s := 1. if ext==".L" else -1.
+	var elbow := skeleton.find_bone("lowerarm01"+ext)
+	var arm := skeleton.get_bone_global_pose(elbow)
+	var pitch := .299
+	var draw := -.009*s
+	if run:
+		var drive := smoothstep(-.075,.171,arm.origin.z)
+		pitch=lerpf(.255,-.102,drive)
+		draw=-.093*s*(1.-drive)
+	var basis := Basis(Vector3.BACK,draw)*Basis(Vector3.RIGHT,pitch)*arm.basis
+	orient_bone("lowerarm01"+ext,basis)
+	var along := (skeleton.get_bone_global_pose(skeleton.find_bone("wrist"+ext)).origin-arm.origin).normalized()
+	along = Basis(Vector3.RIGHT,.022 if run else .107)*along
+	if not run:
+		along.x*=.42
+		along=along.normalized()
+	var normal := Vector3(-s,-.035 if run else 0.,-.28 if run else -.49)
+	var across := along.cross(normal).normalized()
+	orient_bone("wrist"+ext,Basis(across,along,across.cross(along))*palm.inverse())
+	distribute_twist(ext)
+
+func relaxed_hands(clip: String, phase: float) -> void:
+	if clip=="work": return
+	for side in ["L","R"]:
+		var ext: String = "."+side
+		var palm: Basis = palms[side].basis
+		if clip!="sit":
+			# The locomotion tracks do not key the twist segment. Start from
+			# rest after a reach and before solving each new arm swing.
+			if clip in ["idle","walk","run"]:
+				skeleton.reset_bone_pose(skeleton.find_bone("lowerarm02"+ext))
+			var grip := 0.
+			if clip in ["walk","run"]:
+				swing_arm(ext,palm,clip=="run")
+				grip=(.432 if clip=="run" else .04)+.026*sin(TAU*phase)
+			shape_fingers(side,palm,grip)
+			continue
+		for finger in range(1,6):
+			var curl: float = [.0,.0,.071,.128,.175,.216][finger]
+			for joint in range(1,4):
+				var key := "finger%d-%d%s"%[finger,joint,ext]
+				var id := skeleton.find_bone(key)
+				var flex: float = curl*[.0,.52,1.,.58][joint]
+				var rot := Quaternion(palm.x,flex)
+				if joint==1 and finger>=2:
+					var segment := (rest("finger%d-2%s"%[finger,ext])-rest(key)).normalized()
+					var angle := atan2(segment.dot(palm.x),segment.dot(palm.y))
+					rot=Quaternion(palm.z,angle*.66)*rot
+				if finger==1:
+					if joint==1:
+						var direction := (rest("finger1-2"+ext)-rest(key)).normalized()
+						var spread := signf(direction.dot(palm.x))
+						var target := (palm.y*.82+palm.x*spread*.604+palm.z*.548).normalized()
+						rot=Quaternion(direction,target)
+					else:
+						var amount := .105 if joint==2 else .092
+						rot=Quaternion(palm.x,amount)
+				skeleton.set_bone_pose_rotation(id,rot.normalized())
+
 func type_at(side: String, keyboard: Transform3D, phase: float) -> void:
 	var left := side=="L"
 	var ext := "."+side
@@ -104,7 +197,7 @@ func rest_on_lap(side: String) -> void:
 	var basis := Basis(Vector3.RIGHT,incline+(.060 if low else .01775))*Basis(Vector3.RIGHT,Vector3.BACK,Vector3.DOWN)
 	skeleton.set_bone_pose_rotation(skeleton.find_bone("lowerarm02"+ext),Quaternion.IDENTITY)
 	super.reach(side,skeleton.global_transform*Transform3D(basis,contact))
-	if low: guide_elbow(ext,basis*palms[side].basis.inverse(),.765)
+	if low: guide_elbow(ext,basis*palms[side].basis.inverse(),1.07)
 	else: distribute_twist(ext)
 
 func fit_rug(height: float) -> void:

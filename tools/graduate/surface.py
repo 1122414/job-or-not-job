@@ -13,7 +13,7 @@ import build_characters as mh
 
 SOURCE = ROOT / "production/characters/cc0-2026-09-29"
 DESIGN = ROOT / "production/characters/graduate"
-OUT = ROOT / "build/graduate-20261229-v2"
+OUT = ROOT / "build/graduate-20261229-v3"
 
 
 def unit(a):
@@ -170,10 +170,11 @@ def native(ids, skin):
 class Model(mh.GLTF):
     def __init__(self):
         super().__init__()
-        self.doc['asset']['generator'] = 'Today Off | Graduate study 02'
+        self.doc['asset']['generator'] = 'Today Off | Graduate study 03'
         self.doc['asset']['copyright'] = 'Original overshirt, tee, groom and sneakers. MakeHuman hm08 CC0 base, rig and adapted trousers.'
         self.parts = defaultdict(list)
         self.materials = {}
+        self.swatches = {}
 
     def accessor(self, values, fmt, kind, component):
         size = {'VEC3':3,'VEC4':4,'MAT4':16,'VEC2':2,'SCALAR':1}[kind]
@@ -192,13 +193,17 @@ class Model(mh.GLTF):
         self.doc['textures'].append(dict(source=image))
         return len(self.doc['textures'])-1
 
-    def mat(self,name,color,rough=.67,tex=None,normal=None,mask=None,two=False,metal=0.):
+    def mat(self,name,color,rough=.67,tex=None,normal=None,mask=None,two=False,metal=0.,finish=None):
         i = self.material(name,color=[*linear(color),1.],roughness=rough,double_sided=two)
         item = self.doc['materials'][i]
         pbr = item['pbrMetallicRoughness']
         pbr['metallicFactor'] = metal
         if tex is not None:
             pbr['baseColorTexture'] = {'index':tex}
+        elif normal is None and finish is None:
+            self.swatches[name] = color
+        if finish is not None:
+            pbr['metallicRoughnessTexture'] = {'index':finish}
         if normal is not None:
             item['normalTexture'] = {'index':normal}
         if mask is not None:
@@ -238,6 +243,19 @@ class Model(mh.GLTF):
         self.grid(name,mat,grid,skin,wrap=True,color=color,n=offset)
 
     def assemble(self):
+        # The editor generates missing tangents even on solid trims. Give
+        # those surfaces UVs in one editable sRGB palette. Keep samples away
+        # from cell boundaries when the texture is filtered or compressed.
+        slots = {name:i for i,name in enumerate(self.swatches)}
+        if slots:
+            width = 1 << (len(slots)-1).bit_length()
+            strip = np.array(list(self.swatches.values()))[None]
+            strip = np.pad(strip,((0,0),(0,width-len(slots)),(0,0)),mode='edge')
+            palette = self.tile("Detail colours",strip.repeat(16,0).repeat(16,1))
+            for material in slots:
+                pbr = self.doc['materials'][self.materials[material]]['pbrMetallicRoughness']
+                pbr['baseColorFactor'] = [1.,1.,1.,1.]
+                pbr['baseColorTexture'] = {'index':palette}
         for (name,material),parts in self.parts.items():
             vertices,faces,joints,skin,uv,color,n,morphs = zip(*parts)
             offsets = np.cumsum([0]+[len(p) for p in vertices])
@@ -253,19 +271,32 @@ class Model(mh.GLTF):
                 normal = normals(v[unique],inverse[tri])[inverse]
             # UVs are a separate chart from position and normal, including cloth panels.
             surface = self.doc['materials'][self.materials[material]]
-            textured = 'baseColorTexture' in surface['pbrMetallicRoughness'] or 'normalTexture' in surface
+            if material in slots:
+                t = .48+.04*(t-t.min(0))/np.maximum(np.ptp(t,axis=0),1.e-6)
+                t[:,0] = (slots[material]+t[:,0])/width
             attrs = {}
             for key,data,kind in [('POSITION',v*.001,'VEC3'),('NORMAL',normal,'VEC3'),('TEXCOORD_0',t,'VEC2'),
                                   ('JOINTS_0',j,'VEC4'),('WEIGHTS_0',w,'VEC4')]:
-                if key=='TEXCOORD_0' and not textured:
-                    continue
-                attrs[key] = self.accessor(data,'H' if key=='JOINTS_0' else 'f',kind,5123 if key=='JOINTS_0' else 5126)
+                if key=='TEXCOORD_0' and material in slots:
+                    attrs[key] = self.accessor(np.rint(data*65535),'H',kind,5123)
+                    self.doc['accessors'][attrs[key]]['normalized'] = True
+                elif key=='JOINTS_0':
+                    compact = data.max()<=255
+                    attrs[key] = self.accessor(data,'B' if compact else 'H',kind,5121 if compact else 5123)
+                else:
+                    attrs[key] = self.accessor(data,'f',kind,5126)
             if 'normalTexture' in surface:
                 tangent = tangent_basis(v,tri,t,normal)
                 attrs['TANGENT'] = self.accessor(tangent,'f','VEC4',5126)
             if not np.allclose(c,1):
-                attrs['COLOR_0'] = self.accessor(np.clip(c,0,1),'f','VEC3',5126)
-            primitive = dict(indices=self.accessor(tri,'I','SCALAR',5125),attributes=attrs,material=self.materials[material])
+                # Normalized RGBA8 keeps vertex elements aligned to four bytes.
+                rgba = np.column_stack((np.rint(np.clip(c,0,1)*255),np.full(len(c),255)))
+                attrs['COLOR_0'] = self.accessor(rgba,'B','VEC4',5121)
+                self.doc['accessors'][attrs['COLOR_0']]['normalized'] = True
+            # The largest representable index is reserved for primitive restart.
+            small = tri.max()<65535
+            indices = self.accessor(tri,'H' if small else 'I','SCALAR',5123 if small else 5125)
+            primitive = dict(indices=indices,attributes=attrs,material=self.materials[material])
             mesh = dict(name=name,primitives=[primitive])
             keys = list(morphs[0])
             if keys:

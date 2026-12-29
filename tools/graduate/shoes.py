@@ -22,8 +22,8 @@ def add_shoes(model):
     shadow = model.mat("Sneaker seams",(97,87,76),.85,two=True)
     thread = model.mat("Waxed thread",(207,198,179),.88,two=True)
     metal = model.mat("Eyelets | pewter",(157,149,135),.47,metal=.48,two=True)
-    calf = model.mat("Leather | chalk",(234,230,219),.64,tex=speckle,normal=pebble,two=True)
-    suede = model.mat("Suede | pebble",(174,165,155),.9,tex=mottled,normal=raised,two=True)
+    calf = model.mat("Leather | chalk",(234,231,224),.64,tex=speckle,normal=pebble,two=True)
+    suede = model.mat("Suede | pebble",(159,151,145),.9,tex=mottled,normal=raised,two=True)
     lace = model.mat("Laces | cotton",(232,227,218),.88,tex=speckle,normal=raised,two=True)
     for side in [-1,1]:
         bone = "foot.L" if side>0 else "foot.R"
@@ -101,7 +101,7 @@ def add_shoes(model):
         surface(main,calf,True,shade.reshape(-1,1))
         # Suede toe guard and rear counter.
         u,v = np.meshgrid(np.linspace(-1.,1.,29),np.linspace(0,1,14))
-        edge = 204-46*np.abs(u)**1.52+1.2*np.cos(7*u+side*.51)
+        edge = 212.-57.*np.abs(u)**1.64+1.2*np.cos(7*u+side*.51)
         toe = last(u,mix(edge,222.96,v),1.78)
         surface(toe,suede,True,(.982-.23*v**2-.08*np.cos(14*u+side)*v).reshape(-1,1))
         trim(toe[0],rubber,.63)
@@ -115,7 +115,7 @@ def add_shoes(model):
         surface(tongue,calf,True,.85)
         trim(tongue[-1],calf,1.17)
         for k in [-1,1]:
-            u,z = np.meshgrid(np.linspace(.207,.504,10),np.linspace(43,161,23))
+            u,z = np.meshgrid(np.linspace(.192,.531,10),np.linspace(43,161,23))
             u = u-.017*np.cos(.068*z)-.065*gauss(z,66,26)+.042*gauss(z,150,14)
             facing = last(k*u,z,3.4)
             surface(facing,suede,k>0)
@@ -137,7 +137,7 @@ def add_shoes(model):
         def hole(k,z):
             return last(.256*k,z,4.7)
 
-        def tape(line,radius=2.55):
+        def tape(line,radius=2.92):
             tangent = unit(np.gradient(line,axis=0))
             transverse = unit(np.cross(tangent,[0.,1.,.39]))
             s = np.linspace(-1.,1.,5)
@@ -169,9 +169,9 @@ def add_shoes(model):
             def tie(points,count):
                 u,z,lift = path(points,np.linspace(0,1,count)).T
                 return last(k*u,z,lift)
-            bow = tie([[.01,91,15],[.19,89,17],[.396,92+b*4,15],[.512,97+b*6,12],
-                       [.437,105+b*6,10],[.269,106+b*4,9.3],[.13,99,13],[.019,92,14]],29)
-            tape(bow,2.12)
+            bow = tie([[.01,91,15],[.19,89,17],[.408,92+b*4,18],[.58,97+b*6,14],
+                       [.52,105+b*6,11],[.29,106+b*4,10.3],[.13,99,13],[.019,92,14]],29)
+            tape(bow,2.42)
             end = tie([[.015,92,13],[.135,101,14],[.289,111,11],[.39,121+4*b,7.],
                        [.46,134+9*b,6.],[.51,143+11*b,5.]],24)
             tape(end,1.88)

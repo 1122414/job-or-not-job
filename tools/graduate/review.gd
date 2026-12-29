@@ -124,7 +124,7 @@ func sample(label: String, player: AnimationPlayer, sk: Skeleton3D, body: MeshIn
 	sk.reset_bone_poses()
 
 func run() -> void:
-	var file := "res://production/characters/graduate/graduate-v2.glb"
+	var file := "res://production/characters/graduate/graduate-v3.glb"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--model="): file=arg.trim_prefix("--model=")
 	var doc := GLTFDocument.new()

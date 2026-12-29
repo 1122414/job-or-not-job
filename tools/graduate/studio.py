@@ -116,8 +116,14 @@ def setup():
     for mat in bpy.data.materials:
         if not mat.use_nodes: continue
         for n in mat.node_tree.nodes:
-            if n.type=='BSDF_PRINCIPLED' and mat.name.startswith('Hair'):
-                n.inputs['Specular IOR Level'].default_value=.24
+            if n.type!='BSDF_PRINCIPLED':
+                continue
+            if mat.name.startswith('Hair'):
+                n.inputs['Specular IOR Level'].default_value=.19
+            if mat.name.startswith('Iris'):
+                # The small catchlight in the iris travels with the eyes.
+                # Keep a second softbox from bleaching out the pupil.
+                n.inputs['Specular IOR Level'].default_value=.091
     for obj in scene.objects:
         obj.select_set(False)
     rig.hide_set(True)
@@ -138,13 +144,17 @@ views = {
     "shoes":(camera("07 Shoes",(0,-.063,.143),-28,1.375,.36,104),1060,680),
     "face":(camera("09 Straight face",(0,-.091,1.60),0,1.57,.015,137),750,840),
     "hand":(camera("10 Hand",(.254,-.059,.791),38,1.06,.102,101),666,844),
+    "side":(camera("12 Side detail",(0,-.037,1.596),87,1.49,.052,127),854,900),
+    "nape":(camera("13 Back detail",(0,-.014,1.575),151,1.49,.05,122),812,900),
+    "study":(camera("14 Close portrait",(.007,-.071,1.518),14.5,1.756,-.043,120),606,1030),
     "match":(camera("11 Reference angle",(-.005,-.071,1.504),14.5,1.863,-.038,120),606,1030),
 }
 
 def set_view(key):
     cam,w,h = views[key]
-    scene.frame_set(48 if key=="match" else 0)
-    portrait_lighting(key=="match")
+    posed = key in ("match","study")
+    scene.frame_set(48 if posed else 0)
+    portrait_lighting(posed)
     scene.camera = cam
     scene.render.resolution_x = w
     scene.render.resolution_y = h

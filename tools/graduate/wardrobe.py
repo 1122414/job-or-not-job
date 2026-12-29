@@ -38,30 +38,30 @@ def dye(model):
     twill = np.sin((x+y)*PI*.5)
     thread = grain(511)
     fleck = grain(208)+grain(84)*.72+grain(43)*.45
-    variation = 1.48*grain(7)+1.79*grain(18)+2.3*grain(31)
+    variation = 1.35*grain(7)+1.32*grain(18)+1.91*grain(31)
     weave = 1.14*np.sin(PI*x*.75)*np.cos(PI*y*.875)+thread*.75+weft*.46+warp*.55
-    cloth = 218.+weave*5.1+weft*3.5+warp*5.05+variation+fleck*5.3
+    cloth = 218.+weave*5.8+weft*2.63+warp*2.95+variation+fleck*4.76
     woven = shades('Indigo yarn and undyed weft',cloth)
-    cotton = model.tile('Oxford weave',relief(.64*weave+.61*fleck+.68*warp,.098))
+    cotton = model.tile('Oxford weave',relief(.77*weave+.67*fleck+.48*warp,.127))
     knit = grain((36,354))*.71+.54*thread+.36*fleck
     jersey = shades('Combed jersey',235.+knit*6.7+variation*.64)
     loops = model.tile('Cotton stitch',relief(knit,.106))
-    rib = np.cos(TAU*x*92/n+.15*grain(14))+.38*knit
-    ribbing = shades('Neck ribbing',226+rib*14.+5.*knit)
-    ribbed = model.tile('Rib columns',relief(rib,.23))
+    rib = np.cos(TAU*x*101/n+.15*grain(14))+.49*knit
+    ribbing = shades('Neck ribbing',230+rib*10.+5.*knit)
+    ribbed = model.tile('Rib columns',relief(rib,.136))
     wool = .71*thread+.67*twill+.74*fleck+.54*weft
     slacks = shades('Graphite melange',219+wool*8.83+variation*1.36+grain(9)*2.85)
     diagonal = model.tile('Diagonal twill',relief(wool,.132))
     return {
-        "oxford":model.mat("Oxford | mist blue",(151,159,183),.89,tex=woven,normal=cotton,two=True),
-        "edge":model.mat("Rolled seams",(125,135,156),.9,two=True),
-        "stitch":model.mat("Sewing thread",(148,158,176),.89),
+        "oxford":model.mat("Oxford | mist blue",(153,158,179),.89,tex=woven,normal=cotton,two=True),
+        "edge":model.mat("Rolled seams",(133,140,161),.9,two=True),
+        "stitch":model.mat("Sewing thread",(153,160,178),.89),
         "jersey":model.mat("T-shirt | ecru",(232,227,218),.89,tex=jersey,normal=loops,two=True),
         "rib":model.mat("Crew neck | cotton",(233,227,218),.88,tex=ribbing,normal=ribbed,two=True),
         "button":model.mat("Trocas shell",(208,201,185),.41,two=True),
         "hole":model.mat("Button perforations",(101,91,79),.74,two=True),
         "welt":model.mat("Tonal stitching | smoke",(53,51,55),.945,two=True),
-        "twill":model.mat("Slacks | graphite",(71,69,72),.89,tex=slacks,normal=diagonal,two=True),
+        "twill":model.mat("Slacks | graphite",(69,67,69),.89,tex=slacks,normal=diagonal,two=True),
     }
 
 
@@ -100,8 +100,8 @@ def throat(t, front):
 
 
 def placket(h, sign):
-    opening = np.interp(h,[796,869,980,1110,1210,1290,1390,1425],[61,60,56,48,43,39,45,54])
-    return opening+sign*(1.9*np.sin(h*.023)+2.5*np.cos(h*.008))
+    opening = np.interp(h,[796,869,980,1110,1210,1290,1390,1425],[64,59,54,46,41,34,39,53])
+    return opening+sign*(2.94*np.sin(h*.022)+2.7*np.cos(h*.008))
 
 
 def torso(s, h, front, sign, tee=False):
@@ -109,7 +109,7 @@ def torso(s, h, front, sign, tee=False):
     s,h = np.broadcast_arrays(s,h)
     w,front_z,back_z = np.moveaxis(sample([
         [790,840,905,960,1035,1120,1190,1240],
-        [202,200,193,185,180,178,178,180],
+        [201,202,195,190,184,181,179,180],
         [148,151,154,158,149,141,145,149],
         [-137,-134,-133,-124,-110,-101,-102,-108]],h),-1,0)
     gap = placket(h,sign) if front and not tee else np.zeros_like(s)
@@ -137,11 +137,21 @@ def torso(s, h, front, sign, tee=False):
     # These are paired peaks and valleys, not a repeating ripple.
     tuck = 1035.+sign*23+70*s+71*s*s+12*np.sin(4*s+sign)
     crease = gauss(h,tuck,20)-1.16*gauss(h,tuck+19,15)
-    wrinkle += crease*(4.4+1.5*sign)*gauss(s,.72,.23)
-    wrinkle += 4.4*(gauss(h,916-45*s,15)-.85*gauss(h,927-47*s,10))*gauss(s,.42,.24)
+    wrinkle += crease*(5.8+1.6*sign)*gauss(s,.72,.23)
+    wrinkle += 4.83*(gauss(h,916-45*s,15)-.85*gauss(h,927-47*s,10))*gauss(s,.42,.24)
     wrinkle += (1.8*np.sin(44*phi+h*.013)+1.55*np.sin(26*phi-h*.009))*gauss(h,950,202)
     wrinkle += .69*np.sin(h*.181+4*np.cos(7*phi))*gauss(h,1010,132)
+    wrinkle += 2.2*(gauss(h,1078.-114.*s+15.*sign,16.)-.81*gauss(h,1094.-114.*s+15.*sign,13.))*gauss(s,.4,.25)
+    # Folds change direction as the armhole pulls against the open hem.
+    drag = 1116.+sign*34.-103.*s+15.*np.sin(5.*s+sign)
+    wrinkle += (4.3*gauss(h,drag,14.)-2.95*gauss(h,drag+18.,10.))*gauss(s,.44,.22)
+    wrinkle += (5.3*gauss(s,.167+.046*sign+.0007*(h-975.),.034)
+                -3.4*gauss(s,.218+.046*sign+.00078*(h-975.),.034))*gauss(h,957.,101.)
     wrinkle *= below*(.59+.51*smooth(0,.4,s))*smooth(1.,.943,s)
+    if front and not tee:
+        # The fabric bordering the placket is flatter than the relaxed
+        # panel below the pocket. It catches a narrow shadow along the seam.
+        wrinkle += 3.62*gauss(s,.156+.015*np.sin(h*.03),.042)*gauss(h,1100.,119.)
     if not front:
         wrinkle *= smooth(0,.16,s)
         wrinkle += (5.2*gauss(s,.19,.043)-4.6*gauss(s,.247,.04))*smooth(918,1190,h)*smooth(1.,.82,s)
@@ -155,7 +165,15 @@ def torso(s, h, front, sign, tee=False):
         wrinkle += (6.5*gauss(h,sit,11)-4.9*gauss(h,sit+13,8))*gauss(phi,.12,.41)
         wrinkle += 3.9*gauss(h,916.-41*phi,12)*np.cos(5*phi)
         wrinkle += 1.8*np.sin(.116*h-3*phi+np.cos(7*phi))*gauss(h,1081,126)
+        bunch = 1012.+39.*phi+9.*np.sin(11.*phi)
+        wrinkle += 6.7*(gauss(h,bunch,15.)-gauss(h,bunch+17.,11.))*gauss(phi,-.05,.26)
+        wrinkle += (4.1*gauss(h,934.+27.*phi,10.)-3.2*gauss(h,946.+27.*phi,6.))*gauss(phi,.15,.25)
     x = (w+wrinkle)*f
+    if not tee:
+        # A shallow side dart below the armhole. Keep the front panels
+        # out of the sleeve through the forward reach at the desk.
+        tuck = smooth(963.,1088.,h)*smooth(1240.,1173.,h)
+        x -= 7.9*smooth(.645,.946,f)*tuck
     z = 11+(1 if front else -1)*(dz+wrinkle)*c*(1+.23*f*f)
     return xyz(x,h,z)
 
@@ -164,7 +182,7 @@ def upper(s, r, front, sign):
     s,r = np.broadcast_arrays(s,r)
     waist = torso(s,1240,front,sign)
     joint = throat(s/(13/38),front)
-    shoulder = path([[82,1446,6],[115,1442,5],[144,1436,3],[173,1428,4],[197,1419,6]],(38*s-13)/25)
+    shoulder = path([[82,1446,6],[115,1440,5],[144,1433,3],[173,1424,4],[197,1419,6]],(38*s-13)/25)
     top = np.where((s<13/38)[...,None],joint,shoulder)
     side = shirt_sides(PI*r*(1 if front else -1))
     # The shoulder cap has a rounded top while the placket is almost straight.
@@ -190,6 +208,14 @@ def upper(s, r, front, sign):
         fold += 3.4*np.sin(46*s+sign*2+r*.9)*gauss(r,.41,.32)*opening*np.sin(PI*r)
         fold += (5.2*gauss(s,.19,.043)-4.6*gauss(s,.247,.04))*opening
         fold += (3.*gauss(r,.55,.031)-2.6*gauss(r,.487,.021))*smooth(.02,.12,s)*smooth(.97,.86,r)
+    if front:
+        # The exposed placket curls outward at the collar button and
+        # falls back onto the chest after the first buttonhole.
+        edge = smooth(.211,.0,s)
+        roll = gauss(r,.802+.042*sign,.125)
+        x += edge*(8.2*roll-5.98*gauss(r,.514,.143))*np.sin(PI*r)
+        z += edge*(11.7*roll-3.25*gauss(r,.626,.092))*smooth(1.,.886,r)
+        fold += 5.96*gauss(s,.079+.025*sign,.044)*gauss(r,.765,.17)*np.sin(PI*r)
     z += fold*(1-s**2)*(-smooth(0,.18,s) if not front else 1)
     return xyz(x,y,z)
 
@@ -197,7 +223,7 @@ def upper(s, r, front, sign):
 def panel(s, t, front, sign):
     s,t = np.broadcast_arrays(s,t)
     # t=0 at the armpit. A slightly longer back with side vents.
-    hem = (837-4*np.sin(s*PI)+48*s**4 if front else 811+74*s**3)
+    hem = (833-2*np.sin(s*PI)+52*s**4 if front else 807+78*s**3)
     hem += 4*sign*np.sin(PI*s)
     h = 1240+np.minimum(t,0)*(1240-hem)
     base = torso(s,h,front,sign)
@@ -219,8 +245,10 @@ def panel(s, t, front, sign):
 
 
 def crew(a):
-    lift = 1400+37*(1-np.cos(a))-29*smooth(1.65,PI,abs(a))
-    return xyz(68*np.sin(a),lift,67*np.cos(a)+11)
+    lift = 1396+42*(1-np.cos(a))-34*smooth(1.65,PI,abs(a))
+    # Leave room for the asymmetric neck weights beside the tendons.
+    ease = 7.2*gauss(abs(a),.98,.34)
+    return xyz((70+ease)*np.sin(a),lift,(69+ease)*np.cos(a)+11)
 
 
 def undershirt(model, mats):
@@ -228,7 +256,7 @@ def undershirt(model, mats):
     angle = np.linspace(-1.32,1.32,45)
     t = np.r_[np.linspace(-1,0,40),np.linspace(.05,1,20)]
     a,r = np.meshgrid(angle,t)
-    edge = 877+1.7*np.sin(5*a)-2*np.cos(2*a)
+    edge = 875+1.3*np.sin(5*a)-1.5*np.cos(2*a)
     h = 1240+np.minimum(0,r)*(1240-edge)
     # Narrow the hidden return near the belt. A full-width flat bib cuts
     # through the waistband during long strides, even behind the blue shirt.
@@ -246,9 +274,10 @@ def undershirt(model, mats):
     p[...,2] += 1.55*np.sin(16*a+3.*w)*gauss(w,.94,.092)
     p[...,1] += (1.3*np.sin(5*a-1.7*w)+.35*np.sin(22*a))*gauss(w,.98,.086)
     p[...,2] += 1.36*np.sin(23*a-1.35*w)*gauss(w,.85,.12)*np.sin(PI*w)
-    p[...,2] -= 1.35*gauss(w,.873,.027)
+    p[...,2] -= 1.85*gauss(w,.873,.027)
+    p[...,2] += (2.9*np.sin(5.3*a+1.13*w)+2.4*np.sin(11.7*a-3.13*w))*gauss(w,.76,.23)
     p[...,2] += (1.55*gauss(t,-.986,.014)-.73*gauss(t,-.94,.018))[:,None]
-    shade = .985-.26*smooth(.19,.41,abs(a))-.12*gauss(w,.9,.025)
+    shade = .985-.26*smooth(.23,.41,abs(a))-.089*gauss(w,.9,.025)
     uv = p[...,:2]*[.004,-.004]
     model.grid("Jersey",mats["jersey"],p,shirt_skin,uv=uv,color=shade.reshape(-1,1))
     # Close the round neck with an inward return. It meets the skin below the
@@ -264,7 +293,13 @@ def undershirt(model, mats):
     model.grid("Jersey",mats["jersey"],np.stack([border,inner]),shirt_skin,color=.68)
     for k in [0,2]:
         model.cord("Jersey",mats["jersey"],p[k]+[0,0,.45],.72,shirt_skin)
-    strip = np.array([p[-1]+[0,0,1.],p[-2]+[0,0,1.43],p[-3]+[0,0,.73]])
+    # Roll the ribbing into the neckline. Tuck both ends underneath
+    # the collar stand so that no undershirt tab crosses its front edge.
+    offset = smooth(1.21,.72,abs(angle))
+    strip = p[[-1,-2,-3]].copy()
+    strip[1] = mix(strip[0],strip[1],.86)
+    strip[2] = mix(strip[0],strip[2],.87)
+    strip[...,2] += offset*np.array([.85,1.71,.81])[:,None]
     u,v = np.meshgrid(np.linspace(0,1.51,len(strip[0])),[0,.035,.07])
     model.grid("Jersey neckline",mats["rib"],strip,shirt_skin,flip=True,uv=np.stack([u,v],2))
     # Carry the upper seam around the nape. Tuck both ends of the lower
@@ -315,10 +350,11 @@ def straighten_hem(p, faces):
     press = 2.9*np.cos(angle*5+y*.009)+1.9*np.sin(angle*8+y*.015)
     press += 2.6*np.sin(angle*3+y*.087)*gauss(y,145,48)
     press += 2.8*gauss(angle,0,.103)
-    radial = mix(radius,69.+press,.79*h)
+    radial = mix(radius,66.9+press,.81*h)
     x[:] = mix(x,np.sign(x)*(center+radial*np.sin(angle)),h)
     z[:] = mix(z,along+(radial+8*h)*np.cos(angle),h)
-    y += (88.+7*np.cos(angle)-y)*smooth(130,76,y)*.57
+    y += (84.+11*np.cos(angle)-y)*smooth(130,76,y)*.57
+    y += (3.7*np.sin(angle+.44)+2.5*np.cos(2*angle))*h
     return v[ids]
 
 
@@ -360,23 +396,27 @@ def drape(p,faces):
     # shoe. Keep the two legs slightly different and leave seated contact alone.
     anterior = smooth(-57,43,dz)
     outside = smooth(-72,34,dx)
-    fold = (4.2+.94*side)*crease(459+dx*.38*side-8*side,18)*anterior
-    fold += 3.5*crease(402-.55*dx+15*side,19)*gauss(angle,.41,1.17)
+    fold = (6.6+1.45*side)*crease(459+dx*.38*side-8*side,18)*anterior
+    fold += 5.25*crease(402-.55*dx+17*side,16)*gauss(angle,.41,1.17)
     fold += 3.9*crease(552+.37*dz+13*side,13)*outside
     fold += 5.9*crease(471-23*np.sin(angle+side*.74),13)*(1-anterior)
     fold += 4.3*crease(512+26*np.sin(angle-side*.9),15)*(1-anterior)
     fold += 3.2*crease(422+.34*dx,16)*(1-anterior)
-    fold += 5.1*crease(125+side*9+13*np.cos(angle-1.14*side),9.)*(.52+.53*anterior)
-    fold += (4.6-side)*crease(165+26*np.sin(angle-.43*side),11.)*anterior
-    fold += 5.4*crease(185-32*np.cos(angle+.83*side),13.)*(1.-anterior)
-    fold += 4.6*crease(219+dx*.61+side*11.,16.)*outside
+    fold += 4.68*crease(138+side*12+21*np.cos(angle-1.14*side),13.)*(.52+.53*anterior)
+    fold += (4.35-side)*crease(172+28*np.sin(angle-.43*side),16.)*anterior
+    fold += 4.8*crease(182-37*np.cos(angle+.83*side),14.)*(1.-anterior)
+    fold += 3.86*crease(224+dx*.69+side*11.,18.)*outside
     fold += (1.8*np.cos(5*angle-y*.017)+1.36*np.sin(8*angle+y*.014))*gauss(y,291,178)
     fold += 2.6*gauss(angle,.06*side,.081)*gauss(y,312,207)
     fold += (2.3*gauss(y,110,6.2)-1.73*gauss(y,119,5.7))*gauss(angle,0.,2.76)
     fold *= smooth(605,542,y)*smooth(82,103,y)
+    fold += 3.7*crease(377.+.73*dx+side*19.,21.)*gauss(angle,-.61,.61)
+    # Let the pressed line fade before the area supporting the palms.
+    fold += (2.5*gauss(angle,.047*side,.117)-1.28*gauss(angle,-.13,.14))*gauss(y,496.,90.)*smooth(576.,496.,y)
+    fold += gauss(y,293.,146.)*(3.66*gauss(angle,.28-.0011*y,.164)-2.5*gauss(angle,.58-.0011*y,.27))
     # The outseam and the concealed front zip interrupt the diffuse cloth.
     line = gauss(angle,1.575,.063)*smooth(838,720,y)
-    width = 2.35*gauss(y,261,135)-2.12*gauss(y,394,89)
+    width = 1.52*gauss(y,251,115)+1.02*gauss(y,395,85)+2.18*gauss(y,471,75)
     x += (fold+width-line*1.48)*side*np.sin(angle)
     z += fold*np.cos(angle)
     z += (2.1*gauss(x,-5,7)-2.6*gauss(x,4,4))*smooth(777,815,y)*smooth(25,107,z)
@@ -467,6 +507,7 @@ def sleeve(model, mats, sign):
     center += (v-u)*gauss(d,length,37)[...,None]*6.
     fold = np.sin(7*a+.011*d+sign)*1.6+np.sin(5*a-.024*d)*1.4
     fold += 1.5*np.sin(3*a+d*.02)
+    fold += 2.5*np.sin(11*a+.029*d+sign)*gauss(d,163.,82.)
     fold += (2.46*np.cos(13*a+.021*d+sign)+2*np.sin(9*a-.033*d))*gauss(d,128,86)
     # Longitudinal tension above the elbow, then diagonal folds at different
     # heights on the outside and the inside of the rolled sleeve.
@@ -477,18 +518,23 @@ def sleeve(model, mats, sign):
         fold += depth*shape*(.84+.41*np.sin(3*a-4.*phase+sign))
     fold += 3.4*np.sin(d*.112+2*np.cos(a)-3.*np.sin(a*2)+sign)*gauss(d,224,82)
     fold *= 1-.89*smooth(length+22,length+51,d)
-    radius = np.interp(d,[107,161,195,226,length,length+32,length+77],[57,58,59,62,63,58,47])+fold
+    radius = np.interp(d,[107,161,195,226,length,length+32,length+77],[59,59,60,62,63,58,47])+fold
     # Avoid excessive compression at the inner elbow in the authored A-pose.
-    radius -= gauss(d,length,46)*smooth(.0,1.,np.sin(a))*6
+    radius -= gauss(d,length,46)*smooth(.0,1.,np.sin(a))*5.46
+    # Flatten the cloth under the arm, with the most ease at the back.
+    contact = smooth(.08,.94,np.cos(a))
+    radius -= 13.8*contact*smooth(78,length-88,d)*smooth(length+31,length-10,d)
+    radius -= 7.9*gauss(a,TAU-.83,.54)*gauss(d,198,53)
+    radius -= 2.7*contact*gauss(d,187.,38.)
     tube = center+radial*radius[...,None]
     # The crown blends from the inset armhole to the freer upper sleeve. A bias
     # at the top reproduces the slight outward bow of tailored cotton.
     q = np.linspace(0,1,13)[:-1,None]
     bulb = np.sin(PI*q)*(.5-.5*np.cos(a))**.56
     cap = mix(ring,tube[0],q[...,None])
-    cap += xyz(-4*bulb,5.4*bulb,1.8*np.sin(a)*bulb)
+    cap += xyz(-2.8*bulb,2.55*bulb,2.32*np.sin(a)*bulb)
     folds = 2.9*np.sin(12*a+sign+1.64*q)+1.6*np.cos(17*a-2.21*q+sign)
-    cap += ((1-np.cos(a))*np.sin(PI*q)*folds*.66)[...,None]*radial[0]
+    cap += ((1-np.cos(a))*np.sin(PI*q)*folds*.89)[...,None]*radial[0]
     p = np.concatenate([cap,tube])
     p[...,0] *= sign
 
@@ -535,7 +581,8 @@ def sleeve(model, mats, sign):
         j[slot],w[slot] = lower,saved[i]
         w /= w.sum()
     shade = np.concatenate([.99-.19*(np.cos(a)*.5+.5)*np.ones_like(q),
-                            .961+np.minimum(fold*.017,.039)])
+                            .961+np.minimum(fold*.021,.052)])
+    shade *= 1.-.126*smooth(.33,.99,np.cos(a))*smooth(155.,221.,np.r_[q[:,0]*107.,d[:,0]])[:,None]
     shade[0] *= .78
     uv = np.stack(np.meshgrid(np.linspace(0,1.78,len(a[0])),np.linspace(0,1.56,len(p))),2)
     model.grid("Sleeves",mats["oxford"],p,body,flip=sign>0,uv=uv,color=shade.reshape(-1,1))
@@ -544,14 +591,15 @@ def sleeve(model, mats, sign):
     end_radial = radial[-1]
     # A cuff is a folded strip with visible wall thickness, a lower return and
     # a second, slightly uneven roll tucked underneath.
-    axial = np.array([32,29,30,36,54,65,75,78,79,78,73,69])[:,None]
-    radii = np.array([56,61,63,62,59,58.8,57,56,54,52,51,52])[:,None]
-    lift = 7.2*np.sin(a+sign*.9)+2.9*np.cos(3*a)+2.*sign
+    axial = np.array([35,31,32,37,54,65,74,77,78,77,73,67])[:,None]
+    radii = np.array([54,59,61.7,60,57,56.7,54,53.2,52,50,49,50])[:,None]
+    lift = 4.6*np.sin(a+sign*.65)+3.4*np.cos(3*a)+.86*sign
     lift = lift+7.1*np.cos(a-.8*sign)*smooth(66,32,axial)
     radii = radii+2.45*np.sin(4*a+sign+axial*.052)+1.42*np.cos(7*a)
     radii += (4.2*np.sin(3*a+.149*axial)-2.81*np.cos(2*a+.097*axial+sign))*gauss(axial,52,16)
     radii += 2.5*gauss(axial,32,19)*np.cos(4*a+sign)
-    radii[8:] = np.maximum(radii[8:],50.3)
+    radii -= 2.17*smooth(.23,.91,np.cos(a))*gauss(axial,36.,14.)
+    radii[8:] = np.maximum(radii[8:],48.7)
     cuff = elbow+(axial+lift+sign*2.4)[...,None]*v+end_radial*radii[...,None]
     cuff[...,0] *= sign
     color = np.broadcast_to(np.array([.51,.78,.91,.93,.965,.92,.87,.84,.68,.51,.46,.51])[:,None],
@@ -564,7 +612,7 @@ def sleeve(model, mats, sign):
 
     # Expose a sliver of the folded-back sleeve above one side of the roll.
     t = np.linspace(0,1,6)[:,None]
-    rise = 10.3+8.*np.sin(a+.66*sign)+4.8*np.cos(2*a)
+    rise = 11.5+8.3*np.sin(a+.66*sign)+5.1*np.cos(2*a)
     roll = (axial[2]+lift[2]+sign*2.4)-(1-t)*rise+t*8.
     depth = radii[2]-.8+2.3*np.sin(PI*t)-3.9*(1.-t)**3-4.9*t**3
     overlap = elbow+roll[...,None]*v+end_radial*depth[...,None]
@@ -579,9 +627,11 @@ def collar(model, mats, sign):
     # rolls over it, then falls outwards to a point just above the chest.
     a = np.linspace(0,2,39)
     base = np.where((a<=1)[:,None],throat(a,True),throat(2-a,False))
-    rim = path([[49,1421,95],[54,1444,71],[66,1470,38],[66,1479,6],
-                [62,1480,-27],[35,1481,-49],[0,1481,-54]],a*.5)
-    rim[:,1] += sign*1.55*smooth(1.4,0,a)
+    rim = path([[49,1419,92],[58,1450,66],[67,1475,37],[67,1484,9],
+                [58,1492,-20],[34,1496,-38],[0,1497,-43]],a*.5)
+    rim[:,1] += sign*2.85*smooth(1.4,0,a)
+    rim[:,0] -= sign*2.27*gauss(a,.155,.22)+4.41*gauss(a,.42,.35)
+    rim[:,1] += 3.15*gauss(a,.27,.22)+5.6*gauss(a,.87,.57)
     w = np.linspace(0,1,7)[:,None]
     stand = mix(base,rim,w[...,None])
     stand[...,2] += 4.14*np.sin(PI*w)*gauss(a,0,.21)
@@ -591,14 +641,14 @@ def collar(model, mats, sign):
     for i,radius in [(0,1.),(1,.41)]:
         model.cord("Collar",mats["edge" if i==0 else "stitch"],stand[:,i],radius,shirt_skin)
     # The inner shoulder of the T-shirt closes the gap between crew and stand.
-    inner = crew(np.interp(a,[0.,.4,1.,2.],[.71,1.08,1.65,PI]))
+    inner = crew(np.interp(a,[0.,.4,1.,2.],[1.13,1.22,1.65,PI]))
     shoulder = mix(inner,base,w[...,None])
     shoulder[...,1] -= np.sin(w*PI)*1.48
     # Roll the front end down into the crew neck instead of leaving a
     # cut edge over the opening where the bib meets the collar stand.
     turn = (1-smooth(.0,.41,a))*np.sin(w*PI)
     shoulder[...,1] -= 7.8*turn
-    shoulder[...,2] -= 3.4*turn
+    shoulder[...,2] -= 5.1*turn
     shoulder[...,0] *= sign
     model.grid("Jersey",mats["jersey"],shoulder,shirt_skin,flip=sign>0,color=.83,
                uv=xyz(a*.55,w*.21,0)[...,:2])
@@ -611,18 +661,26 @@ def collar(model, mats, sign):
     model.grid("Jersey",mats["jersey"],fold,shirt_skin,flip=sign>0,color=.89,
                uv=fold[...,:2]*[.004,-.004])
     r,f = np.meshgrid(a,np.linspace(0,1,12))
-    skirt = path([[115,1386,121],[107,1404,104],[102,1424,80],[98,1439,43],
-                  [95,1442,9],[87,1444,-32],[65,1447,-55],[34,1451,-67],[0,1452,-72]],a*.5)
+    skirt = path([[99.3,1387,70],[102,1399,62],[104,1416,48],[100,1434,34],
+                  [94,1448,6],[82,1445,-25],[61,1449,-49],[34,1454,-62],[0,1457,-68]],a*.5)
     skirt[:,1] += 3.8*sign*gauss(a,.08,.36)
     skirt[:,0] -= 3.*sign*gauss(a,.08,.32)
     out = unit(xyz(np.sin(.71+1.216*r),0,np.cos(.71+1.216*r)))
     flap = mix(rim,skirt,f[...,None])
-    flap += out*(np.sin(PI*f)*8+2.1+1.45*np.sin(14*r+4.*f)*np.sin(PI*f))[...,None]
+    flap += out*(np.sin(PI*f)*(3.36+2.63*gauss(r,.36,.45))+1.9+1.21*np.sin(14*r+4.*f)*np.sin(PI*f))[...,None]
     flap[...,1] += 3.1*np.sin(PI*f)*np.exp(-r**2)+.77*np.cos(13*r+sign)*f**3
-    flap[...,2] += 4.9*f*gauss(r,.0,.24)
-    flap[...,1] -= 4.9*np.sin(PI*f)*gauss(r,0,.16)
+    flap[...,2] += 3.1*f*gauss(r,.0,.24)
+    flap[...,1] -= 5.1*np.sin(PI*f)*gauss(r,0,.16)
+    twist = gauss(r,.0,.25)*np.sin(PI*f)
+    flap[...,0] += twist*(-5.2+4.21*sign)
+    flap[...,1] += twist*(1.8*sign+2.5*np.sin(1.38*PI*f))
+    flap[...,2] += 4.15*np.sin(PI*r*2.81+sign*.73)*np.sin(PI*f)*gauss(r,.051,.38)
     flap[...,0] *= sign
-    flap[:,0,2] += np.sin(PI*f[:,0])*2.85
+    # Round the two exposed corners and turn the tip into the shirt.
+    tip = gauss(r,0.,.093)*gauss(f,1.,.164)
+    flap[...,0] -= sign*tip*2.52
+    flap[...,1] += tip*1.96
+    flap[:,0,2] += np.sin(PI*f[:,0])*3.14
     tones = (.965+.03*gauss(f,.135,.19)-.13*gauss(f,1,.063)-.062*gauss(f,.91,.04))
     uv = np.stack([r*.591,f*.242],2)
     model.grid("Collar",mats["oxford"],flap,shirt_skin,flip=sign>0,uv=uv,color=tones.reshape(-1,1))
@@ -693,13 +751,15 @@ def details(model, mats, sign):
 def pocket(model, mats):
     # The point of the patch pocket sits on the wearer's left chest.
     a,b = np.meshgrid(np.linspace(0,1,16),np.linspace(0,1,18))
-    s = .185+.417*a
+    s = .206+.424*a
     lower = -.164-.057*(1-abs(2*a-1))
     h = mix(lower*376.,38.+a*5.,b)
     t = np.where(h<0,h/403,h/189)
     pts = panel(s,t,True,1)
     pts[...,0] += 2.*a
-    pts[...,2] += 2.38+np.sin(PI*a)*(2.1*gauss(b,.94,.18)+1.5*np.sin(PI*b))
+    pts[...,2] += 2.38+np.sin(PI*a)*(2.94*gauss(b,.93,.18)+1.91*np.sin(PI*b))
+    pts[...,2] += 2.15*np.sin(PI*a)*np.sin(PI*b)*np.sin(10.*a-2.4*b)
+    pts[...,1] -= 1.57*np.sin(PI*a)*b**3
     shade = .952-.11*gauss(b,.875,.041)-.106*gauss(b,0,.07)-.09*gauss(a,.011,.055)
     uv = np.stack([a*.385,b*.546],2)
     model.grid("Breast pocket",mats["oxford"],pts,shirt_skin,uv=uv,color=shade.reshape(-1,1))
@@ -762,7 +822,7 @@ def fold_pattern(x,y,z,hip,influence,c,s,tee,low):
     # Desired profiles are defined on a seated body, then unskinned.
     # The lower cushion tips the thighs upward towards the torso.
     cth = smooth(1150 if low else 1110,1005 if low else 963,y)
-    lap = cth*smooth(-28,106,z)
+    lap = cth*smooth(-38,127,z)
     travel = (1000-y)/170
     drape = smooth(40,160,abs(x))
     column = smooth(12,75,abs(x))

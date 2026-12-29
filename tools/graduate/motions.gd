@@ -32,11 +32,11 @@ func portrait(phase: float) -> void:
 	var glance := .5-.5*cos(TAU*phase)
 	var attention := .5-.5*cos(TAU*(phase+.042))
 	sk.set_bone_pose_rotation(sk.find_bone("spine01"),Quaternion(Vector3.RIGHT,breath*.006))
-	sk.set_bone_pose_rotation(sk.find_bone("neck01"),Quaternion(Vector3.RIGHT,-.109))
+	sk.set_bone_pose_rotation(sk.find_bone("neck01"),Quaternion(Vector3.RIGHT,-.084))
 	sk.set_bone_pose_rotation(sk.find_bone("neck02"),Quaternion(Vector3.UP,turn))
-	sk.set_bone_pose_rotation(sk.find_bone("head"),Quaternion.from_euler(Vector3(.096+breath*.004,turn+.018+.037*glance,.005+.114*glance)))
+	sk.set_bone_pose_rotation(sk.find_bone("head"),Quaternion.from_euler(Vector3(.079+breath*.004,turn+.007+.057*glance,.004+.109*glance)))
 	for side in ["L","R"]:
-		var gaze := Quaternion.from_euler(Vector3(.041*attention,.167*attention,0))
+		var gaze := Quaternion.from_euler(Vector3(.048*attention,.153*attention,0))
 		sk.set_bone_pose_rotation(sk.find_bone("eye."+side),gaze)
 	for s in [-1,1]:
 		var side := "L" if s==1 else "R"
@@ -51,11 +51,13 @@ func portrait(phase: float) -> void:
 		aim("upperleg01"+ext,"lowerleg01"+ext,hip)
 		aim("lowerleg01"+ext,"foot"+ext,Vector3(s*.027,-drop,-dz))
 		orient("foot"+ext,Basis(Vector3.UP,s*(.374+.018*s)))
-		aim("upperarm01"+ext,"lowerarm01"+ext,Vector3(s*(.229+.004*s+.005*breath),-1,-.127+s*.042))
-		var arm := aim("lowerarm01"+ext,"wrist"+ext,Vector3(s*(.128-.021*s),-1,.253-s*.018))
+		# Lower the shoulder and let the forearm return towards the hip.
+		orient("clavicle"+ext,Basis(Vector3.BACK,-s*(.057+.008*s)))
+		aim("upperarm01"+ext,"lowerarm01"+ext,Vector3(s*(.224+.004*s+.003*breath),-1,-.19+s*.027))
+		var arm := aim("lowerarm01"+ext,"wrist"+ext,Vector3(s*(.125-.013*s),-1,.376-s*.016))
 		var palm: Basis = human.contacts.palms[side].basis
-		var along := Vector3(s*(.067+.035*s),-1,.009+s*.042).normalized()
-		var facing := Vector3(-s,0,-1.147+s*.091)
+		var along := Vector3(s*(.045+.004*s),-1,.08+s*.017).normalized()
+		var facing := Vector3(-s,0,-.774+s*.068)
 		var across := along.cross(facing).normalized()
 		var hand := Basis(across,along,across.cross(along))*palm.inverse()
 		# Split pronation over the forearm so the wrist does not twist into a knot.
@@ -73,65 +75,6 @@ func portrait(phase: float) -> void:
 	var delta := rest("foot.L").y-sk.get_bone_global_pose(sk.find_bone("foot.L")).origin.y
 	sk.set_bone_pose_position(root_id,rest("root")+Vector3.UP*delta)
 
-func portrait_fingers(side: String, palm: Basis) -> void:
-	# The rest hand is already cupped. Aim the first two segments of each
-	# finger in the palm frame instead of adding the same curl to every joint.
-	var ext := "."+side
-	var spread := signf((rest("finger2-1"+ext)-rest("finger5-1"+ext)).dot(palm.x))
-	for finger in range(1,6):
-		var accumulated := Quaternion.IDENTITY
-		for joint in range(1,3):
-			var key := "finger%d-%d%s"%[finger,joint,ext]
-			var end := "finger%d-%d%s"%[finger,joint+1,ext]
-			var section := accumulated*(rest(end)-rest(key)).normalized()
-			var target: Vector3
-			if finger==1:
-				target=palm*Vector3(.52*spread,.825,.298) if joint==1 else palm*Vector3(.212*spread,.881,.384)
-			else:
-				var yaw: float = [.0,.0,.098,.017,-.039,-.073][finger]*spread
-				var bend: float = [.0,.0,.221,.264,.328,.375][finger]
-				if joint==2: bend+=[.0,.0,.576,.671,.768,.843][finger]
-				if side=="R": bend+=.031
-				target=palm*Vector3(yaw,cos(bend),sin(bend))
-			var turn := Quaternion(section,target.normalized())
-			var rot := accumulated.inverse()*turn*accumulated
-			sk.set_bone_pose_rotation(sk.find_bone(key),rot.normalized())
-			accumulated=(turn*accumulated).normalized()
-		var outer := sk.find_bone("finger%d-3%s"%[finger,ext])
-		sk.set_bone_pose_rotation(outer,Quaternion(palm.x,.172 if finger==1 else .308))
-
-func fingers(clip: String, phase: float) -> void:
-	if clip=="work": return
-	for side in ["L","R"]:
-		var ext: String = "."+side
-		var palm: Basis = human.contacts.palms[side].basis
-		if clip in ["Portrait","idle"]:
-			portrait_fingers(side,palm)
-			continue
-		for finger in range(1,6):
-			var curl: float = [.0,.0,.071,.128,.175,.216][finger]
-			if clip=="run": curl+=.51
-			if clip=="walk": curl+=.034+.03*sin(TAU*phase)
-			for joint in range(1,4):
-				var key := "finger%d-%d%s"%[finger,joint,ext]
-				var id := sk.find_bone(key)
-				var flex: float = curl*[.0,.52,1.,.58][joint]
-				var rot := Quaternion(palm.x,flex)
-				if joint==1 and finger>=2:
-					var segment := (rest("finger%d-2%s"%[finger,ext])-rest(key)).normalized()
-					var angle := atan2(segment.dot(palm.x),segment.dot(palm.y))
-					rot=Quaternion(palm.z,angle*.66)*rot
-				if finger==1:
-					if joint==1:
-						var direction := (rest("finger1-2"+ext)-rest(key)).normalized()
-						var spread := signf(direction.dot(palm.x))
-						var target := (palm.y*.76+palm.x*spread*.42+palm.z*.46).normalized()
-						rot=Quaternion(direction,target)
-					else:
-						var amount := .105 if joint==2 else .092
-						rot=Quaternion(palm.x,amount)
-				sk.set_bone_pose_rotation(id,rot.normalized())
-
 func seated_hands(clip: String, phase: float) -> void:
 	# Same palm basis and reach solver as the live player, in skeleton space.
 	# The portable file has no desk object, so use a virtual keyboard plane.
@@ -147,7 +90,7 @@ func seated_hands(clip: String, phase: float) -> void:
 		contact_solver.rest_on_lap(side)
 
 func sample() -> void:
-	var output := "res://build/graduate-20261229-v2/motion.json"
+	var output := "res://build/graduate-20261229-v3/motion.json"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): output=arg.trim_prefix("--output=")
 	human=HumanVisual.new()
@@ -183,7 +126,7 @@ func sample() -> void:
 			contact_solver.align_upper_body(key)
 			contact_solver.stride(key,phase)
 			if seated: seated_hands(key,phase)
-			fingers(key,phase)
+			contact_solver.relaxed_hands(key,phase)
 			for id in sk.get_bone_count():
 				var q := sk.get_bone_pose_rotation(id).normalized()
 				tracks[sk.get_bone_name(id)].append([q.x,q.y,q.z,q.w])

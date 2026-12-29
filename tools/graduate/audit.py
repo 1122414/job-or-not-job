@@ -15,9 +15,11 @@ import numpy as np
 
 
 CLIPS = ('Portrait','idle','walk','run','sit','work')
-PANELS = ('body','Charcoal_twill','Jersey','Oxford','Sleeves','Rolled cuffs','Face')
+PANELS = ('body','Charcoal_twill','Jersey','Oxford','Sleeves','Rolled cuffs','Face','Collar','Jersey neckline')
 PAIRS = (
     ('body','Charcoal_twill'), ('body','Oxford'), ('body','Jersey'), ('body','Sleeves'), ('body','Rolled cuffs'),
+    ('Face','Collar'), ('Face','Jersey neckline'),
+    ('Sleeves','Oxford'), ('Rolled cuffs','Oxford'),
     ('Oxford','Charcoal_twill'), ('Jersey','Charcoal_twill'), ('Face','Oxford'), ('Oxford','Jersey'),
 )
 
@@ -79,17 +81,48 @@ class Panel:
                     rest_mm=location.round().astype(int).tolist())
 
 
+def hand_intersections(body):
+    # A stretch limit cannot detect a thumb folding through the palm.
+    # Triangles touching along a common vertex (including UV duplicates)
+    # are neighbours, not a second surface.
+    if not hasattr(body,'corners'):
+        ids = np.unique(body.rest,axis=0,return_inverse=True)[1].ravel()
+        body.corners = [set(face) for face in ids[body.tri]]
+    return sum(1 for i,j in body.tree.overlap(body.tree)
+               if i<j and body.corners[i].isdisjoint(body.corners[j]))
+
+
+def collar_gaps(panels, up):
+    # The two lowest points on the free collar leaves are the front
+    # tips. Pick in rest space and measure in the current deformed frame.
+    collar = panels['Collar']
+    shirt = panels['Oxford'].tree
+    result = []
+    for sign in (1,-1):
+        half = np.flatnonzero(sign*collar.rest[:,0]>0.)
+        tip = half[collar.rest[half,up].argmin()]
+        result.append(round(shirt.find_nearest(collar.points[tip].tolist())[3]*1000,3))
+    return result
+
+
 def crossings(panels, up):
     hits = {}
     for a,b in PAIRS:
-        left = panels[a]
-        overlaps = left.tree.overlap(panels[b].tree)
+        left,right = panels[a],panels[b]
+        overlaps = left.tree.overlap(right.tree)
         if (a,b)==('Oxford','Jersey'):
             # The collar return joins the tee at the neckline. Inspect
             # the torso and both hems below it in the rest frame.
             overlaps = [(i,j) for i,j in overlaps if left.rest[left.tri[i],up].mean()<1.34]
+        if (a,b)==('Sleeves','Oxford'):
+            # Armhole and sleeve share a seam. Below it their free
+            # panels must not cross, even at full reach.
+            overlaps = [(i,j) for i,j in overlaps if right.rest[right.tri[j],up].mean()<1.24]
         if overlaps:
             hits[a+'/'+b] = len(overlaps)
+    hands = hand_intersections(panels['body'])
+    if hands:
+        hits['body/body'] = hands
     return hits
 
 
@@ -101,28 +134,60 @@ def lap_clearance(panels):
     return [round(d*1000,3) for d in gaps]
 
 
-def live(directory):
-    """Read the optional Godot snapshots from office.gd --surfaces (Y up)."""
+def live_frame(directory, shot):
+    """Measure the posed surfaces from office.gd in engine coordinates (Y up)."""
     from types import SimpleNamespace
+    panels = {}
+    for name in PANELS:
+        data = (directory/'geometry'/f'{shot}-{name}.dat').read_bytes()
+        n = int.from_bytes(data[:4],'little')
+        rest,points = np.frombuffer(data,'<f',6*n,4).reshape(2,n,3)
+        tri = np.frombuffer(data,'<i',offset=4+24*n).reshape(-1,3)
+        assert n>0 and np.isfinite(points).all() and len(tri)>0
+        tree = BVHTree.FromPolygons(points.tolist(),tri.tolist(),all_triangles=True)
+        panels[name] = SimpleNamespace(rest=rest,points=points,tri=tri,tree=tree)
+    row = {'overlap':crossings(panels,1),'collar_tips_mm':collar_gaps(panels,1)}
+    if shot=='02' or shot.startswith('sit'):
+        row['hand_clearance_mm'] = lap_clearance(panels)
+    return row
+
+
+def live(directory, cycles=False):
     report = {}
     for shot in ('01','02','03','04','05'):
-        panels = {}
-        for name in PANELS:
-            data = (directory/'geometry'/f'{shot}-{name}.dat').read_bytes()
-            n = int.from_bytes(data[:4],'little')
-            rest,points = np.frombuffer(data,'<f',6*n,4).reshape(2,n,3)
-            tri = np.frombuffer(data,'<i',offset=4+24*n).reshape(-1,3)
-            assert n>0 and np.isfinite(points).all() and len(tri)>0
-            tree = BVHTree.FromPolygons(points.tolist(),tri.tolist(),all_triangles=True)
-            panels[name] = SimpleNamespace(rest=rest,points=points,tri=tri,tree=tree)
-        row = {'overlap':crossings(panels,1)}
-        if shot=='02':
-            row['hand_clearance_mm'] = lap_clearance(panels)
+        row = live_frame(directory,shot)
         print('LIVE_FIT',shot,row)
         report[shot] = row
     (directory/'live-fit.json').write_text(json.dumps(report,indent=2)+'\n')
     if any(r['overlap'] for r in report.values()) or max(report['02']['hand_clearance_mm'])>3:
         raise ValueError("Review the marked in-game surfaces")
+    if not cycles:
+        return
+
+    # Include the wrapping step. The phase at the first snapshot depends
+    # on how long a seated or moving player has been in that clip.
+    results = {}
+    issues = []
+    for clip in ('work','sit','idle','walk','run'):
+        timing = json.loads((directory/(clip+'.json')).read_text())
+        phases = np.asarray(timing['phases'])
+        delta = np.diff(phases)%1.
+        if (len(phases)<30 or not np.isfinite(timing['cycle'])
+                or not np.isfinite(phases).all() or np.any((phases<0)|(phases>1))
+                or delta.min()<=0 or delta.max()>.08 or delta.sum()<.999
+                or abs(delta.sum()-timing['cycle'])>1.e-4):
+            raise ValueError('Incomplete or discontinuous mixer cycle: '+clip)
+        rows = []
+        for i,phase in enumerate(phases):
+            row = live_frame(directory,f'{clip}{i:03d}')
+            if row['overlap'] or max(row.get('hand_clearance_mm',[0]))>3:
+                issues.append((clip,i,phase,row))
+            rows.append(dict(phase=float(phase),**row))
+        results[clip] = dict(cycle=timing['cycle'],frames=rows)
+        print('LIVE_CYCLE',clip,len(rows),'samples',round(float(delta.sum()),4),'loops')
+    (directory/'live-cycles.json').write_text(json.dumps(results,indent=2)+'\n')
+    if issues:
+        raise ValueError(f"{len(issues)} flagged in-game poses, first cases {issues[:5]}")
 
 
 def tread(scene):
@@ -205,14 +270,52 @@ def visible_hits(target, masks, direction, center, columns, rows, pitch):
                 yield i
 
 
-def blink_visibility(scene, issues):
+def glance_visibility(scene, rig, issues):
+    """Check closing lids against the actual eyes at the end of the portrait glance."""
+    globe = Panel(scene,'Eyes')
+    face = Panel(scene,'Face')
+    duration = choose_take(rig,'Portrait')
+    frame = duration*.5
+    scene.frame_set(int(frame),subframe=frame%1)
+    graph = bpy.context.evaluated_depsgraph_get()
+    head = rig.evaluated_get(graph).pose.bones['head']
+    inverse = np.asarray(head.bone.matrix_local @ (rig.matrix_world @ head.matrix).inverted())
+
+    def local(panel):
+        coords = np.einsum('ij,nj->ni',inverse[:3,:3],deformed(panel.obj,graph))+inverse[:3,3]
+        if not np.isfinite(coords).all():
+            raise ValueError('Non-finite geometry while checking the portrait gaze')
+        return coords
+
+    points = local(globe)
+    drift = float(np.max(np.linalg.norm(points-globe.rest,axis=1))*1000.)
+    if drift<1.:
+        raise ValueError('Portrait eye rotation did not reach the sampled glance')
+    eyes = BVHTree.FromPolygons((points*1000.).tolist(),globe.tri.tolist(),all_triangles=True)
+    print('GLANCE',frame,'peak eye movement (mm)',round(drift,3))
+    # The outer canthus has a small eye-bone influence. Evaluate the
+    # expression through the skin, then undo the head transform.
+    blink = face.obj.data.shape_keys.key_blocks['blink']
+    previous = blink.value
+
+    def lids_at(amount):
+        blink.value = amount
+        graph.update()
+        return BVHTree.FromPolygons((local(face)*1000.).tolist(),face.tri.tolist(),all_triangles=True)
+
+    try:
+        return blink_visibility(eyes,lids_at,issues)
+    finally:
+        blink.value = previous
+        graph.update()
+
+
+def blink_visibility(eyes, lids_at, issues):
     """Check both eyes separately. Closed lids must cover the eyeballs even without lashes."""
-    skin = Panel(scene,'Face')
-    eyes = face_tree(Panel(scene,'Eyes'))
     result = []
     previous = {}
     for amount in (0.,.25,.5,.75,1.):
-        lids = face_tree(skin,'blink',amount)
+        lids = lids_at(amount)
         for direction in ((0.,0.),(-.261,.143),(.3,-.12),(.56,.24)):
             hits = []
             for side in (-1,1):
@@ -243,13 +346,21 @@ def mouth_visibility(scene, issues):
     dialogue = (-.261,.143)
     views = {0.:[(-.25,.14),(0.,0.),(.23,-.04)],
              .48:[dialogue,(-.28,-.02),(.26,.13),(0.,.08),(.05,.25)],
-             1.:[(-.26,.14),(0.,0.)]}
+             .625:[(.05,.25)],
+             .806:[(.05,.25)],
+             1.:[(-.26,.14),(0.,0.),(.05,.25),(.23,.18)]}
     result = []
     for amount,directions in views.items():
         trees = [face_tree(panel,'mouth_open',amount) for panel in panels]
         for yaw,height in directions:
             rays = visible_hits(trees[-1],trees[:-1],(yaw,height),(0.,-143.,1530.),
                                 range(-59,60),range(-73,33),(.36,.35))
+            # Include the original grid and a second, denser look over
+            # the incisors from above. A subpixel gap can hide between rays.
+            if height>=.18:
+                dense = visible_hits(trees[-1],trees[:-1],(yaw,height),(0.,-143.,1530.),
+                                     range(-152,153),range(-114,55),(.15,.15))
+                rays = (*rays,*dense)
             count = [0,0]
             for i in rays:
                 count[int(lower[i])] += 1
@@ -273,8 +384,11 @@ def sample(directory, steps):
     issues = []
     mouth = mouth_visibility(scene,issues)
     (directory/'mouth.json').write_text(json.dumps(mouth,indent=2)+'\n')
-    blink = blink_visibility(scene,issues)
+    eyes = face_tree(Panel(scene,'Eyes'))
+    blink = blink_visibility(eyes,lambda t:face_tree(panels['Face'],'blink',t),issues)
     (directory/'blink.json').write_text(json.dumps(blink,indent=2)+'\n')
+    glance = glance_visibility(scene,rig,issues)
+    (directory/'glance.json').write_text(json.dumps(glance,indent=2)+'\n')
     for clip in CLIPS:
         duration = choose_take(rig,clip)
         frames = []
@@ -284,6 +398,7 @@ def sample(directory, steps):
             graph = bpy.context.evaluated_depsgraph_get()
             row = {name:panel.pose(graph) for name,panel in panels.items()}
             row['overlap'] = crossings(panels,2)
+            row['collar_tips_mm'] = collar_gaps(panels,2)
             if row['overlap']:
                 issues.append((clip,frame,row['overlap']))
             if clip in ('sit','work'):
@@ -320,7 +435,7 @@ def sample(directory, steps):
         contact = [row[key] for clip in ('sit','work') for row in report[clip]['frames']]
         print('SUPPORT',key,np.min(contact,axis=0),np.max(contact,axis=0))
     sit = [x['hand_clearance_mm'] for x in report['sit']['frames']]
-    print('CLOTH_REVIEW',steps*len(CLIPS),'frames',len(PAIRS),'panel pairs, seated hand clearance (mm)',
+    print('CLOTH_REVIEW',steps*len(CLIPS),'frames',len(PAIRS),'panel pairs plus hand self-intersection, seated hand clearance (mm)',
           np.min(sit,axis=0),np.max(sit,axis=0))
 
 
@@ -328,6 +443,6 @@ if __name__ == '__main__':
     args = sys.argv[sys.argv.index("--")+1:]
     directory = Path(args[0]).resolve()
     if '--live' in args:
-        live(directory/'game')
+        live(directory/'game','--motion-cycles' in args)
     else:
         sample(directory,int(args[1]) if len(args)>1 else 48)

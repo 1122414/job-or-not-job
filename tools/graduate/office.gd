@@ -6,12 +6,14 @@ const SamplePose = preload("res://tools/graduate/sample_pose.gd")
 
 var controls: SamplePose
 var loaded := false
+var cycles := false
 var folds: Array[MeshInstance3D] = []
-var directory := "res://build/graduate-20261229-v2/game"
-var file := "res://production/characters/graduate/graduate-v2.glb"
+var directory := "res://build/graduate-20261229-v3/game"
+var file := "res://production/characters/graduate/graduate-v3.glb"
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
+	cycles="--motion-cycles" in args
 	if "--sample-motion" in args:
 		push_error("Use motions.gd to sample the graduate without writing the production capture.")
 		quit(1)
@@ -93,35 +95,53 @@ func frames(count: int) -> void:
 				var detail := mat.normal_texture.get_image()
 				if not detail.has_mipmaps() and detail.generate_mipmaps(true)==OK:
 					mat.normal_texture=ImageTexture.create_from_image(detail)
+			if mat.roughness_texture:
+				var finish := mat.roughness_texture.get_image()
+				if not finish.has_mipmaps() and finish.generate_mipmaps()==OK:
+					mat.roughness_texture=ImageTexture.create_from_image(finish)
 			mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-			if mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+			if mesh.name=="Soft fringe":
+				mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+				mat.albedo_color=Color(mat.albedo_color,.735)
+				mat.normal_scale=.38
+				mat.metallic_specular=.138
+				mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 				mat.alpha_antialiasing_mode=BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
-				mat.alpha_scissor_threshold=.31
-				mat.alpha_antialiasing_edge=.08
+				mat.alpha_scissor_threshold=.365
+				mat.alpha_antialiasing_edge=.16
 			if mesh.name=="Face":
 				# Soften the transition into shadow at grazing angles without
 				# changing the environment or adding a camera light.
 				mat.diffuse_mode=BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 				mat.albedo_color*=Color(1.081,1.085,1.094,1.)
-				mat.normal_scale=.24
+				mat.normal_scale=.42
 				mat.metallic_specular=.30
 				mat.subsurf_scatter_enabled=RenderingServer.get_current_rendering_method()=="forward_plus"
 				mat.subsurf_scatter_strength=.109
 			elif mesh.name=="Eyes":
-				mat.albedo_color*=Color(1.31,1.34,1.34,1.)
-				mat.roughness=.26
+				# In the shadow of the upper lid the street light contributes
+				# almost no specular response. Keep a faint reflected sky
+				# confined to the iris texture, including its catchlight.
+				mat.emission_enabled=true
+				mat.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
+				mat.emission=Color(1.,.97,.94)
+				mat.emission_texture=mat.albedo_texture
+				mat.emission_energy_multiplier=.274
+				mat.roughness=.275
+				mat.metallic_specular=.22
 			elif String(mesh.name).begins_with("Short hair"):
 				mat.albedo_color*=Color(1.20,1.20,1.22,1.)
 				mat.metallic_specular=.20
-				mat.normal_scale=.35
+				mat.normal_scale=.42
 				mat.rim_enabled=true
 				mat.rim=.084
 				mat.rim_tint=.78
 			filtered[mat]=true
-		# Let only the single flyaway strands blend. A depth pre-pass
+		# Let the fine strands blend over the clipped base. A depth pre-pass
 		# over the dense cards exposes background colours at the part.
 		if mesh.name=="Fine hair":
-			mat.albedo_color=Color(mat.albedo_color,.379)
+			mat.albedo_color=Color(mat.albedo_color,.497)
 			mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if mesh.name in ["teeth_base","tongue01","Mouth"]:
@@ -150,7 +170,10 @@ func update_hems() -> void:
 	var human: HumanVisual=game.player.visual
 	controls.align_upper_body(human.current)
 	if not seated and human.animation.current_animation_length>0:
-		controls.stride(human.current,human.animation.current_animation_position/human.animation.current_animation_length)
+		var phase := human.animation.current_animation_position/human.animation.current_animation_length
+		controls.stride(human.current,phase)
+		if human.current in ["idle","walk","run"]:
+			controls.relaxed_hands(human.current,phase)
 	if home and controls.floor_lift==0.:
 		var room: Node3D=game.home.room
 		for surface: MeshInstance3D in room.get_children().filter(func(node): return node is MeshInstance3D):
@@ -197,7 +220,7 @@ func shot(filename: String,target: Vector3,offset: Vector3,fov: float) -> void:
 	var im := view.get_texture().get_image()
 	check(im.save_png(directory.path_join(filename))==OK,"Write "+filename)
 	print("GRADUATE_FRAME ",filename," state=",game.player.visual.current)
-	if "--surfaces" in OS.get_cmdline_user_args():
+	if cycles or "--surfaces" in OS.get_cmdline_user_args():
 		capture_fit(filename.left(2))
 
 # Optional input for audit.py --live. Save the same posed vertices as the shot,
@@ -209,7 +232,7 @@ func capture_fit(frame: String) -> void:
 	var sk := human.skeleton
 	var space := sk.global_transform
 	space.origin-=game.player.global_position
-	var panels := ["body","Charcoal_twill","Jersey","Oxford","Sleeves","Rolled cuffs","Face"]
+	var panels := ["body","Charcoal_twill","Jersey","Oxford","Sleeves","Rolled cuffs","Face","Collar","Jersey neckline"]
 	for name in panels:
 		var part: MeshInstance3D=human.get_node("Model").find_child(name,true,false)
 		var bones: Array[Transform3D]=[]
@@ -244,7 +267,7 @@ func capture_fit(frame: String) -> void:
 		output.store_buffer(points.to_byte_array())
 		output.store_buffer(data[Mesh.ARRAY_INDEX].to_byte_array())
 		output.close()
-		if name=="Charcoal_twill" and controls.at_home():
+		if name=="Charcoal_twill" and frame=="02" and controls.at_home():
 			sofa_support(points)
 
 func sofa_support(pants: PackedVector3Array) -> void:
@@ -263,7 +286,47 @@ func sofa_support(pants: PackedVector3Array) -> void:
 	check(gaps.size()==2,"Both sofa cushions present")
 	print("SOFA_SUPPORT signed_mm=",JSON.stringify(gaps))
 
+# Keep the five normal captures on their original timeline. An opt-in
+# second run checks the mixer after each seat, including unkeyed joints
+# that retain corrections between clips but start at rest in the GLB.
+func capture_cycle(clip: String) -> void:
+	var human: HumanVisual=game.player.visual
+	await frames(15) # clear the 0.20 s animation blend at 60 Hz
+	var previous := -1.
+	var elapsed := 0.
+	var phases: Array[float] = []
+	for tick in 540:
+		await physics_frame
+		if human.current!=clip:
+			check(false,"Expected "+clip+", got "+human.current)
+			return
+		var phase := human.animation.current_animation_position/human.animation.current_animation_length
+		if previous>=0.: elapsed+=fposmod(phase-previous,1.)
+		previous=phase
+		if elapsed*30.>=phases.size():
+			capture_fit("%s%03d"%[clip,phases.size()])
+			phases.append(phase)
+		if elapsed>=1.: break
+	check(elapsed>=1. and phases.size()>=30,"Full animation cycle for "+clip)
+	var file_out := FileAccess.open(directory.path_join(clip+".json"),FileAccess.WRITE)
+	if file_out==null:
+		check(false,"Write animation times for "+clip)
+		return
+	file_out.store_string(JSON.stringify({"cycle":elapsed,"phases":phases},"\t"))
+	file_out.close()
+	print("GRADUATE_CYCLE ",clip," frames=",phases.size()," loops=",elapsed)
+
 func sample(clip: String, _stride: int) -> void:
+	if cycles:
+		var start: Vector3=game.player.position
+		await capture_cycle(clip)
+		if clip=="walk":
+			# Return to the street conversation mark after each stride.
+			game.player.position=start
+			Input.action_press("run")
+			await capture_cycle("run")
+			Input.action_release("run")
+			game.player.position=start
 	if clip!="work": return
 	var board: OfficeProp=game.player.desk_keyboard
 	var human: HumanVisual=game.player.visual
