@@ -78,6 +78,19 @@ func sample(label: String, player: AnimationPlayer, sk: Skeleton3D, body: MeshIn
 			player.seek(player.get_animation(clip).length*t,true)
 			player.advance(0)
 			sk.force_update_all_bone_transforms()
+			if clip=="Portrait" and index in [0,12]:
+				# In the reference pose both eyes turn in the same direction.
+				# Inspect their local rotations, separately from the head tilt.
+				var left := sk.get_bone_pose_rotation(sk.find_bone("eye.L"))
+				var right := sk.get_bone_pose_rotation(sk.find_bone("eye.R"))
+				var tilt := sk.get_bone_pose_rotation(sk.find_bone("head")).get_euler().z
+				var yaw := left.get_euler().y
+				check(left.angle_to(right)<.01,"Both eyes track together")
+				if index==0:
+					check(absf(yaw)<.02 and absf(tilt)<.02,"Portrait starts facing forward")
+				else:
+					check(yaw>.14 and tilt>.09,"Portrait turns toward the reference camera")
+				print("GAZE phase=",t," eye_yaw=",yaw," head_tilt=",tilt)
 			var wrist_pos := sk.get_bone_global_pose(wrist).origin
 			if index==0: joint_start=wrist_pos
 			travel=maxf(travel,joint_start.distance_to(wrist_pos))
@@ -111,7 +124,7 @@ func sample(label: String, player: AnimationPlayer, sk: Skeleton3D, body: MeshIn
 	sk.reset_bone_poses()
 
 func run() -> void:
-	var file := "res://production/characters/graduate/graduate.glb"
+	var file := "res://production/characters/graduate/graduate-v2.glb"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--model="): file=arg.trim_prefix("--model=")
 	var doc := GLTFDocument.new()
@@ -147,14 +160,23 @@ func run() -> void:
 	old.free()
 	var body: MeshInstance3D = model.find_child("body",true,false)
 	var face: MeshInstance3D = model.find_child("Face",true,false)
-	hero.face_meshes.append(face)
+	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		if not mesh.get_blend_shape_count(): continue
+		if String(mesh.mesh.get_blend_shape_name(0)) in SHAPES: hero.face_meshes.append(mesh)
+	var playback := {}
 	for name in SHAPES:
-		var id := face.find_blend_shape_by_name(name)
-		check(id>=0,"Facial shape "+name)
+		check(face.find_blend_shape_by_name(name)>=0,"Facial shape "+name)
 		hero.face_clock=1.
 		hero.set_facial_expression({name:.72})
 		hero.update_face(.01)
-		check(id>=0 and is_equal_approx(face.get_blend_shape_value(id),.72),"Expression playback "+name)
+		playback[name]=0
+		for part in hero.face_meshes:
+			var id := part.find_blend_shape_by_name(name)
+			if id<0: continue
+			playback[name]+=1
+			check(is_equal_approx(part.get_blend_shape_value(id),.72),"Expression playback "+name+" on "+str(part.name))
+		check(playback[name]==4,"All expression surfaces play "+name)
+	print("EXPRESSION_SURFACES ",playback)
 	for side in ["L","R"]:
 		var palm := hero.contacts.palm(side)
 		check(palm.is_finite() and is_equal_approx(palm.basis.determinant(),1.),"Palm frame "+side)

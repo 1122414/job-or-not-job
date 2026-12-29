@@ -33,13 +33,29 @@ def node(data, position):
     obj.location = position
     return obj
 
-def lamp(name, position, power, size, tint, look=(0,0,1.18)):
-    lamp = bpy.data.lights.new(name,'AREA')
+def lamp(name, position, power, size, tint, look):
+    obj = studio.objects.get(name)
+    if obj is None:
+        obj = node(bpy.data.lights.new(name,'AREA'),position)
+    obj.location = position
+    lamp = obj.data
     lamp.energy = power
     lamp.color = tint
     lamp.shape = 'DISK'
     lamp.size = size
-    point(node(lamp, position),look)
+    point(obj,look)
+
+
+def portrait_lighting(reference):
+    # Match the right-hand key on the concept portrait. All other shots
+    # keep the first study's lights for a consistent comparison.
+    at = (0,0,1.51 if reference else 1.18)
+    scene.world.node_tree.nodes['Background'].inputs[1].default_value = .342 if reference else .41
+    window = (3.04,-2.78,3.24) if reference else (-2.4,-3.2,3.8)
+    lamp("Window",window,286. if reference else 336.,2.02 if reference else 2.33,(1.,.932,.86),at)
+    lamp("Fill",(-2.65 if reference else 2.65,-2.15,2.13),104. if reference else 129.,2.55,(.799,.895,1.),at)
+    lamp("Top light",(-.84 if reference else .84,1.1,3.9),173. if reference else 254.,1.78,(1.,.963,.907),at)
+    lamp("Backdrop",(-1,1.,2.3),33. if reference else 69.,2.6,(.84,.93,1.),(0,2.6,1.18))
 
 def camera(name, at, angle, distance, elevation, focal):
     a = radians(angle)
@@ -89,11 +105,7 @@ def setup():
     scene.world = bpy.data.worlds.new("Bounce")
     scene.world.use_nodes=True
     scene.world.node_tree.nodes['Background'].inputs[0].default_value = (.52,.57,.63,1.)
-    scene.world.node_tree.nodes['Background'].inputs[1].default_value = .41
-    lamp("Window",(-2.4,-3.2,3.8),336.,2.33,(1.,.932,.86))
-    lamp("Fill",(2.65,-2.15,2.13),129.,2.55,(.799,.895,1.))
-    lamp("Top light",(.84,1.1,3.9),254.,1.78,(1.,.963,.907))
-    lamp("Backdrop",(-1,1.,2.3),69.,2.6,(.84,.93,1.),(0,2.6,1.18))
+    portrait_lighting(False)
     backdrop()
     scene.frame_start=0
     scene.frame_end=95
@@ -124,10 +136,15 @@ views = {
     "neck":(camera("08 Collar",(0,-.032,1.435),-34,1.29,.55,116),742,655),
     "head":(camera("06 Head study",(0,-.066,1.612),23,1.26,.024,124),830,900),
     "shoes":(camera("07 Shoes",(0,-.063,.143),-28,1.375,.36,104),1060,680),
+    "face":(camera("09 Straight face",(0,-.091,1.60),0,1.57,.015,137),750,840),
+    "hand":(camera("10 Hand",(.254,-.059,.791),38,1.06,.102,101),666,844),
+    "match":(camera("11 Reference angle",(-.005,-.071,1.504),14.5,1.863,-.038,120),606,1030),
 }
 
 def set_view(key):
     cam,w,h = views[key]
+    scene.frame_set(48 if key=="match" else 0)
+    portrait_lighting(key=="match")
     scene.camera = cam
     scene.render.resolution_x = w
     scene.render.resolution_y = h
@@ -136,9 +153,7 @@ def set_view(key):
     scene.render.filepath = str(out / "studio" / (key+".png"))
 
 
-def save_scene():
-    set_view("three")
-    scene.render.filepath = "//studio/"
+def camera_workspace():
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type != 'VIEW_3D':
@@ -150,6 +165,12 @@ def save_scene():
             view.region_3d.view_camera_zoom = 7
             view.region_3d.view_location = (0.,0.,.90)
             view.region_3d.view_distance = 3.2
+
+
+def save_scene():
+    set_view("three")
+    scene.render.filepath = "//studio/"
+    camera_workspace()
     bpy.ops.wm.save_as_mainfile(filepath=str(out/'graduate.blend'),compress=True)
 
 
@@ -203,6 +224,17 @@ def turntable():
 
 if "save" in args:
     save_scene()
+if "--metal" in args:
+    # Select the render device only for this run. The editable scene above
+    # and the user's Blender preferences remain portable.
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    prefs.compute_device_type = 'METAL'
+    prefs.refresh_devices()
+    if not any(d.type=='METAL' for d in prefs.devices):
+        raise RuntimeError("No Metal render device")
+    for device in prefs.devices:
+        device.use = device.type=='METAL'
+    scene.cycles.device = 'GPU'
 if "quick" in args:
     scene.render.resolution_percentage = 79
     scene.cycles.samples = 7

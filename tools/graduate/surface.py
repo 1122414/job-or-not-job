@@ -13,7 +13,7 @@ import build_characters as mh
 
 SOURCE = ROOT / "production/characters/cc0-2026-09-29"
 DESIGN = ROOT / "production/characters/graduate"
-OUT = ROOT / "build/graduate-20261229"
+OUT = ROOT / "build/graduate-20261229-v2"
 
 
 def unit(a):
@@ -47,6 +47,48 @@ def normals(v, f):
     return unit(n)
 
 
+def tangent_basis(v, tri, uv, n):
+    """Average chart derivatives at shared vertices. Keep mirrored UVs separate."""
+    a,b,c = tri.T
+    p,q = v[b]-v[a],v[c]-v[a]
+    s,t = uv[b]-uv[a],uv[c]-uv[a]
+    det = s[:,0]*t[:,1]-s[:,1]*t[:,0]
+    weight = np.sign(det)*np.linalg.norm(np.cross(p,q),axis=1)
+    direction = unit(p*t[:,1,None]-q*s[:,1,None])*weight[:,None]
+    across = unit(q*s[:,0,None]-p*t[:,0,None])*weight[:,None]
+    tangent,bitangent = np.zeros_like(n),np.zeros_like(n)
+    for idx in (a,b,c):
+        np.add.at(tangent,idx,direction)
+        np.add.at(bitangent,idx,across)
+    tangent -= n*np.sum(n*tangent,axis=1,keepdims=True)
+    # Degenerate charts occur inside the rolled hem and along narrow trim.
+    flat = np.linalg.norm(tangent,axis=1)<1.e-8
+    axis = np.eye(3)[np.argmin(abs(n[flat]),axis=1)]
+    tangent[flat] = np.cross(axis,n[flat])
+    tangent = unit(tangent)
+    sign = np.sum(np.cross(n,tangent)*bitangent,axis=1)
+    return np.column_stack((tangent,np.where(sign<0,-1.,1.)))
+
+
+def project(v,tri,xy):
+    """Parallel projection onto the front surface, retaining barycentric attachments."""
+    x,y,_ = v[tri].transpose(2,0,1)
+    lo,hi = xy.min(0),xy.max(0)
+    subset = tri[(y.max(1)>=lo[1])&(y.min(1)<=hi[1])&(x.max(1)>=lo[0])&(x.min(1)<=hi[0])]
+    a,b,c = v[subset][...,:2].transpose(1,0,2)
+    edges = np.stack([b-a,c-a],axis=-1)
+    keep = abs(np.linalg.det(edges))>1.e-6
+    subset = subset[keep]
+    bary = np.einsum('tij,ptj->pti',np.linalg.inv(edges[keep]),xy[:,None]-a[keep])
+    bary = np.concatenate([1-bary.sum(2,keepdims=True),bary],axis=-1)
+    depth = np.einsum('ptj,tj->pt',bary,v[subset,2])
+    depth[np.min(bary,2)<-1.e-6] = -np.inf
+    pick = depth.argmax(1)
+    if not np.isfinite(depth.max(1)).all():
+        raise ValueError("A surface attachment missed the mesh")
+    return subset[pick],bary[np.arange(len(xy)),pick]
+
+
 def patch(rows, columns, flip=False, wrap=False):
     j = np.arange(columns if wrap else columns-1)
     k = np.arange(rows-1)[:,None] * columns
@@ -75,6 +117,28 @@ def png(pixels):
     rows = np.clip(pixels,0,255).astype('u1').reshape(h,-1)
     data = np.pad(rows,((0,0),(1,0))).tobytes()
     return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',hdr)+chunk(b'IDAT',zlib.compress(data,9))+chunk(b'IEND',b'')
+
+
+def noise(rng, tiles, size):
+    """Periodic smooth value noise, sampled at the requested tile resolution."""
+    def axis(count):
+        k = np.arange(size)*(count/size)
+        a = k.astype(int)
+        return a,(a+1)%count,smooth(0.,1.,k-a).astype('f')
+
+    rows,columns = (tiles,tiles) if isinstance(tiles,int) else tiles
+    source = rng.standard_normal((rows,columns),dtype=np.float32)
+    a,b,t = axis(columns)
+    r = mix(source[:,a],source[:,b],t)
+    a,b,t = axis(rows)
+    return mix(r[a],r[b],t[:,None])
+
+
+def relief(height, strength):
+    """Tangent-space detail from a tile whose positive v points down."""
+    dx = np.roll(height,1,1)-np.roll(height,-1,1)
+    dy = np.roll(height,1,0)-np.roll(height,-1,0)
+    return (unit(np.stack((dx,dy,np.full_like(dx,2./strength)),axis=2))+1)*127.5+.5
 
 
 def weights(influences):
@@ -106,7 +170,7 @@ def native(ids, skin):
 class Model(mh.GLTF):
     def __init__(self):
         super().__init__()
-        self.doc['asset']['generator'] = 'Today Off | Graduate study 01'
+        self.doc['asset']['generator'] = 'Today Off | Graduate study 02'
         self.doc['asset']['copyright'] = 'Original overshirt, tee, groom and sneakers. MakeHuman hm08 CC0 base, rig and adapted trousers.'
         self.parts = defaultdict(list)
         self.materials = {}
@@ -188,12 +252,17 @@ class Model(mh.GLTF):
                 inverse = inverse.ravel()
                 normal = normals(v[unique],inverse[tri])[inverse]
             # UVs are a separate chart from position and normal, including cloth panels.
+            surface = self.doc['materials'][self.materials[material]]
+            textured = 'baseColorTexture' in surface['pbrMetallicRoughness'] or 'normalTexture' in surface
             attrs = {}
             for key,data,kind in [('POSITION',v*.001,'VEC3'),('NORMAL',normal,'VEC3'),('TEXCOORD_0',t,'VEC2'),
                                   ('JOINTS_0',j,'VEC4'),('WEIGHTS_0',w,'VEC4')]:
-                if key=='TEXCOORD_0' and 'baseColorTexture' not in self.doc["materials"][self.materials[material]]["pbrMetallicRoughness"]:
+                if key=='TEXCOORD_0' and not textured:
                     continue
                 attrs[key] = self.accessor(data,'H' if key=='JOINTS_0' else 'f',kind,5123 if key=='JOINTS_0' else 5126)
+            if 'normalTexture' in surface:
+                tangent = tangent_basis(v,tri,t,normal)
+                attrs['TANGENT'] = self.accessor(tangent,'f','VEC4',5126)
             if not np.allclose(c,1):
                 attrs['COLOR_0'] = self.accessor(np.clip(c,0,1),'f','VEC3',5126)
             primitive = dict(indices=self.accessor(tri,'I','SCALAR',5125),attributes=attrs,material=self.materials[material])

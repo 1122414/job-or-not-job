@@ -39,12 +39,17 @@ def add_motions(model, clips):
         for name,values in clip['rotations'].items():
             track(name,'rotation',values)
         held = float(clip['name'] in ('work','sit'))
-        fold = model.accessor([held,held],'f','SCALAR',5126)
+        support = model.accessor([held,held],'f','SCALAR',5126)
+        # The portable takes use the 460 mm cushion. Only the live
+        # sofa adapter selects the alternate low_seat target.
+        layers = model.accessor([held,0.,held,0.],'f','SCALAR',5126)
         for i,node in enumerate(model.doc["nodes"]):
             if "mesh" not in node:
                 continue
             mesh = model.doc["meshes"][node["mesh"]]
-            if mesh.get('extras',{}).get('targetNames') in (['seated_fold'],['seated_support']):
+            names = mesh.get('extras',{}).get('targetNames')
+            if names in (['seated_fold','low_seat'],['seated_support']):
+                fold = support if names==['seated_support'] else layers
                 target = dict(node=i,path='weights')
                 animation['channels'].append(dict(sampler=len(animation['samplers']),target=target))
                 animation['samplers'].append(dict(input=pair,output=fold,interpolation='LINEAR'))
@@ -75,6 +80,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out',type=Path,default=OUT/'graduate.glb')
     parser.add_argument('--motion',type=Path,help='Samples baked by motions.gd')
-    parser.add_argument('--atlas',type=Path,default=DESIGN/'skin.png')
+    parser.add_argument('--atlas',type=Path,default=DESIGN/'skin-v2.png')
     options = parser.parse_args()
     build(options.out,options.motion,options.atlas)

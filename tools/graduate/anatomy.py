@@ -2,7 +2,7 @@
 import json
 import numpy as np
 
-from surface import SOURCE, gauss, mh, mix, native, patch, smooth, unit
+from surface import SOURCE, gauss, mh, mix, native, noise, normals, patch, project, relief, smooth, unit
 from build_character_cast import facial_shapes, attachment_morphs
 
 
@@ -30,16 +30,47 @@ def sculpt(vertices):
     dx = (a-31)*.15*gauss(a,31,17)*gauss(y,1611,13)*face
     dx -= a*.028*gauss(y,1540,39)*smooth(21,55,a)*smooth(18,85,z)
     dx -= a*.045*gauss(y,1568,16)*gauss(a,15,11)*face
-    dx += a*.087*lip
-    dy = .42*orbit*np.tanh((y-1611)/2.)
-    dy += 1.95*gauss(y,1533,9)*(-np.tanh((y-1534)/1.35))*gauss(x,0,20)*face
-    dy += 2.8*smooth(12,20,a)*gauss(y,1536,9)*gauss(a,19,10)*face
-    dy += .9*gauss(a,44,8)*gauss(y,1611,8)*face
-    dz = 6.8*nose + 1.5*gauss(x,0,9)*gauss(y,1605,15)*face
-    dz -= 3.2*lip + 1.4*gauss(y,1542,6)*lip
-    dz += 4.1*gauss(y,1504,18)*gauss(x,0,26)*face
+    dx += a*.10*lip
+    # Widen the lower cheek and taper into the chin. The mouth centre has
+    # several lip loops separated by a fraction of a millimetre. Compress
+    # over a broad falloff so that the lip order is preserved at rest.
+    dx += 2.1*gauss(a,51,25)*gauss(y,1546,42)*smooth(15,81,z)
+    dx += 2.06*gauss(a,55,30)*gauss(y,1598,50)*smooth(16,93,z)
+    dx += 1.55*gauss(a,22,14)*gauss(y,1535,14)*face
+    dy = .805*orbit*np.tanh((y-1611)/2.)
+    # A shallow crescent below the eye. The cheeks and lower lids
+    # turn up at the outer canthus instead of ending on a straight line.
+    dy += .52*gauss(a,41,5.)*gauss(y,1606,4.1)*face
+    dy -= .34*gauss(a,29,6.)*gauss(y,1605,2.7)*face
+    dy -= .23*gauss(a,38,6.)*gauss(y,1615,3.2)*face
+    dy -= .084*(y-1534)*gauss(y,1534,12)*gauss(x,0,20)*face
+    dy += (1.01-.32*np.tanh(x/12))*smooth(10,20,a)*gauss(y,1536,9)*gauss(a,19,10)*face
+    dy += .56*gauss(a,10,5)*gauss(y,1532,8)*face
+    dy += .35*gauss(a,44,8)*gauss(y,1611,8)*face
+    dy -= 1.9*gauss(a,0,16)*gauss(y,1570,13)*face
+    dy -= 2.45*gauss(a,52,17)*gauss(y,1514,22)*smooth(12,75,z)
+    dz = 4.59*nose + 2.18*gauss(x,0,9)*gauss(y,1605,17)*face
+    dz -= 3.21*lip + 1.29*gauss(y,1542,6)*lip
+    dz += 2.06*gauss(y,1527,5)*gauss(x,0,15)*face
+    dz -= 1.64*gauss(y,1519,5)*gauss(x,0,17)*face
+    dz += 3.5*gauss(y,1504,18)*gauss(x,0,26)*face
     dz += 1.45*gauss(y,1591,18)*gauss(a,46,20)*face
-    dz -= 1.4*orbit*gauss(y,1618,5)
+    dz -= 2.25*orbit*gauss(y,1618,5)
+    dz += 1.84*gauss(y,1632,8)*gauss(a,29,24)*face
+    dz += .74*gauss(y,1604,3.1)*gauss(a,32,11)*face
+    dz -= .64*gauss(y,1600,3.3)*gauss(a,32,13)*face
+    dz -= 1.16*gauss(y,1542,16)*gauss(a,24,7)*face
+    # Philtrum, lower vermilion and the depression just below each corner.
+    dz += 1.29*gauss(y,1528,5)*gauss(x,0,16)*face
+    dz += .66*gauss(y,1549,8)*(gauss(a,5,3)-.9*gauss(x,0,2.8))*face
+    dz -= 1.07*gauss(y,1530,6)*gauss(a,22,3.8)*face
+    dx -= 1.63*gauss(a,14,11)*gauss(y,1570,11)*face
+    dy -= .89*gauss(a,0,12)*gauss(y,1568,12)*face
+    # A small laryngeal prominence and the two muscles leading up to the ears.
+    tendon = smooth(1394,1430,y)*smooth(1517,1479,y)*smooth(7,47,z)
+    column = a-(12.+.42*(y-1408))
+    dz += (4.9*gauss(x,0,15)*gauss(y,1463,13)+2.52*gauss(column,0,11)-1.89*gauss(column,-10,9))*tendon
+    dy += .45*np.tanh(x/18)*gauss(y,1622,18)*face
     out = vertices+np.stack([dx*np.sign(x),dy,dz],1)
     # Terminate the hidden neck inside the crew collar instead of carrying the
     # original bare shoulder surface through the fitted Oxford.
@@ -51,6 +82,13 @@ def sculpt(vertices):
     factor = 1-shrink/np.maximum(radius,.01)
     out[:,0] *= factor
     out[:,2] = 11+(out[:,2]-11)*factor
+    out[:,2] += (2.8*gauss(x,0,12)*gauss(y,1460,11)
+                 +1.27*gauss(column,0,11)-.71*gauss(column,-11,8))*tendon
+    # The lobule curves in underneath the helix rather than projecting
+    # sideways at the same width as the middle of the ear.
+    ear = smooth(71,85,a)*(1-smooth(53,92,z))*smooth(1591,1567,y)
+    out[:,0] -= np.sign(x)*ear*5.3
+    out[:,1] += 2.9*ear*smooth(80,87,a)
     return out
 
 
@@ -62,16 +100,22 @@ def portrait_chart(v):
     front = smooth(90,125,z)
     line = np.interp(y,[1487,1502,1518,1526,1534.2,1544,1559,1567,1574,1593,
                         1606,1611,1615,1628,1642,1665,1688,1730],
-                       [1010,970,903,865,826,790,732,705,680,596,542,520,499,445,383,282,244,233])
+                       [1010,970,906,867,826,789,733,699,679,596,544,520,498,445,383,282,244,233])
     # Confine the front chart at temples and under the chin, away from the hair and background.
     span = np.interp(line,[220,290,365,430,550,680,775,855,950,1020],
                          [92,215,245,272,291,285,258,224,145,67])
-    scale = np.interp(y,[1490,1534,1568,1580,1611,1660],[4.05,4.38,4.02,4.16,4.34,4.22])
-    u = np.minimum(a*scale,span)
+    scale = np.interp(y,[1490,1534,1568,1580,1611,1660],[4.05,4.63,4.17,4.2,4.34,4.29])
+    reach = a*scale
+    over = np.maximum(reach-span+30.,0.)
+    u = reach-over**2/(over+30.)
     eye = gauss(y,1611,8)*smooth(14,20,a)*(1-smooth(42,53,a))*front
-    corners = np.interp(a,[0,19,21,26,31,36,41,44,48],[0,0,6,1,0,0,-1,0,0])
-    line += (corners+np.where(y>1610.5,-6.,4.))*eye
-    line += smooth(11,24,a)*gauss(y,1536,12)*7
+    corners = np.interp(a,[0,18,21,26,31,36,41,44,48],[0,0,-2.,-2.,-.4,1.,1.5,0,0])
+    line += np.where(y>1610.5,corners-6.,4.-corners)*eye
+    # Use only skin around the inner canthus. Pigment from the reference
+    # tear duct would spread into a dark triangle on the closing upper lid.
+    line -= 11.1*gauss(a,22.,3.6)*gauss(y,1612.,4.)*smooth(1608.,1610.,y)*front
+    line += smooth(11,24,a)*gauss(y,1536,12)*6
+    line -= 4.3*gauss(a,10,6)*gauss(y,1566,7)
     center = np.interp(line,[250,520,710,826,1000],[627,628,630,633,630])
     return np.stack([center+np.sign(x)*u,line],1)
 
@@ -128,25 +172,150 @@ def hand_skin(ids, faces, pos):
     return used[order][inv],weights[inv]
 
 
+# Medial-to-lateral loops on the hm08 base. Eye widening and the asymmetric
+# brow change the target positions, so re-fit the lid after sculpting.
+LID = np.array([102,60,57,54,1,0,6,9,12,15])
+
+
+def lid_rim(ids,side):
+    border = LID+(6784 if side==1 else 0)
+    rim = np.searchsorted(ids,border)
+    if not np.array_equal(ids[rim],border):
+        raise ValueError("Unexpected hm08 upper lid topology")
+    return rim
+
+
+def seal_blink(face,ids,shift):
+    for side in (-1,1):
+        rim = lid_rim(ids,side)
+        lower = np.array([66,53,50,47,44,41,36,33,30,27])+(6784 if side==1 else 0)
+        indices = np.searchsorted(ids,lower)
+        ref = (face+shift)[indices]
+        for axis,offset in [(1,-.09),(2,.59)]:
+            goal = np.interp(abs(face[rim,0]),abs(ref[:,0]),ref[:,axis])
+            shift[rim,axis] = goal+offset-face[rim,axis]
+        # Reduce the jump from the moving lid margin to the fold above it.
+        inner = np.array([61,58,55,3,2,7,10,13])+(6784 if side==1 else 0)
+        ind = np.searchsorted(ids,inner)
+        shift[ind,1] -= np.array([.72,.66,.92,.85,.78,.72,.55,.26])
+        shift[ind,2] -= np.array([.52,.42,.41,.36,.43,.51,.62,.31])
+
+
+def rest_lips(points, opening):
+    # The upper and lower inner loops have different vertex spacing.
+    # Follow jaw influence at the corners instead of thresholding Y, and
+    # apply the same offset to the oral lining that shares the lip seam.
+    x,y,z = points.T
+    a = abs(x)
+    weight = gauss(y,1534.4,2.65)*smooth(129.,139.,z)*smooth(25.,22.,a)
+    half_gap = .24+.40*smooth(16.,21.,a)
+    close = (2.*smooth(4.,10.,-opening[:,1])-1.)*weight*half_gap
+    points[:,1] += close
+    opening[:,1] -= close
+
+
+def round_jaw(model, skin, raw, ids, face, tri, joints, amounts, uv, tint, expression):
+    """Round the long edges under the cheeks without splitting eyelids or lips."""
+    # Cut each edge once, including where only one of a triangle's three
+    # edges qualifies. The two sides of a UV seam share the curvature.
+    edges = np.stack([tri,np.roll(tri,-1,axis=1)],axis=2)
+    pairs,inv = np.unique(np.sort(edges.reshape(-1,2),axis=1),axis=0,return_inverse=True)
+    x,y,z = face[pairs].mean(1).T
+    influence = smooth(1600,1545,y)*smooth(1382,1425,y)*smooth(11,66,z)
+    influence *= np.maximum(smooth(1517,1498,y),smooth(24,38,abs(x)))
+    keep = (influence>.01)&(np.linalg.norm(raw[pairs[:,1]]-raw[pairs[:,0]],axis=1)>5.)
+    mid = np.full(len(pairs),-1)
+    mid[keep] = len(face)+np.arange(np.count_nonzero(keep))
+    cuts = mid[inv].reshape(-1,3)
+    triangles = list(tri[(cuts<0).all(axis=1)])
+    for row in np.flatnonzero((cuts>=0).any(axis=1)):
+        # Rotate until the cut edges come first, preserving winding.
+        mask = cuts[row]>=0
+        offset = next(i for i in range(3) if mask[i] and (not mask[i-1] or mask.all()))
+        a,b,c = np.roll(tri[row],-offset)
+        ab,bc,ca = np.roll(cuts[row],-offset)
+        if bc<0:
+            triangles.extend([(a,ab,c),(ab,b,c)])
+        elif ca<0:
+            triangles.extend([(a,ab,c),(ab,bc,c),(ab,b,bc)])
+        else:
+            triangles.extend([(a,ab,ca),(ab,b,bc),(ca,bc,c),(ab,bc,ca)])
+    a,b = pairs[keep].T
+    _,index,reverse = np.unique(ids,return_index=True,return_inverse=True)
+    n = normals(raw[index],reverse[tri])[reverse]
+    delta = raw[b]-raw[a]
+
+    def projection(axis):
+        return axis*np.sum(delta*axis,axis=1,keepdims=True)
+
+    bend = (projection(n[b])-projection(n[a]))*.125
+    centre = (raw[a]+raw[b])*.5
+    direction = sculpt(centre+bend)-(face[a]+face[b])*.5
+    position = (face[a]+face[b])*.5+direction*influence[keep,None]
+    # Merge duplicate bone slots before truncating and renormalizing.
+    weights = np.zeros((len(a),len(mh.names)))
+    for column in (a,b):
+        np.add.at(weights,(np.arange(len(a))[:,None],joints[column]),amounts[column])
+    choice = np.argsort(-weights,axis=1,kind='stable')[:,:4]
+    blend = np.take_along_axis(weights,choice,axis=1)
+    binding = np.vstack([joints,choice]),np.vstack([amounts,blend/blend.sum(1,keepdims=True)])
+
+    def interpolate(attribute):
+        return np.vstack([attribute,(attribute[a]+attribute[b])*.5])
+
+    model.add('Face',skin,np.vstack([face,position]),np.asarray(triangles),binding,
+              uv=interpolate(uv),color=interpolate(tint),
+              morph={name:interpolate(values) for name,values in expression.items()})
+
+
 def add_human(model, fitted, atlas):
     shapes, outer, oral = fitted
     pos = mm(mh.base)
-    skin = model.mat('Skin | warm ivory',(232,231,230),.67,tex=model.texture(atlas))
+    rng = np.random.default_rng(1219)
+    # Cellular pits and finer grain. The vertex tint below supplies the
+    # broad variation across the eye sockets, throat and facial planes.
+    pores = noise(rng,663,1024)
+    pits = np.minimum(pores+.39,0)**2
+    height = .33*pores-.51*pits+.45*noise(rng,198,1024)+.75*noise(rng,76,1024)
+    # The long neck island uses fewer texels per centimetre than the
+    # face. Keep the fine relief out of the stretched collar region.
+    height *= 1.-.59*smooth(758.,800.,np.arange(len(height)))[:,None]
+    micro = model.tile('Cutaneous relief',relief(height,.146))
+    skin = model.mat('Skin | warm ivory',(209,202,200),.509,tex=model.texture(atlas),normal=micro)
     raw,ids,tri,_,uv = head_mesh(outer)
     face = sculpt(raw)
     expression = {}
     for key,delta in shapes.items():
         shift = np.array([delta.get(i,(0,0,0)) for i in ids])*mh.scale*1000
         if key=='mouth_open':
-            shift *= .60
+            shift *= .48
         if key=='blink':
-            shift[:,1] *= .87
+            shift[:,1] *= .935
+            seal_blink(face,ids,shift)
         expression[key] = shift
+    rest_lips(face,expression["mouth_open"])
     x,y,z = face.T
     # Local occlusion below the jaw and at the recessed edges of ears.
-    shade = (.95-.21*gauss(y,1472,46)*smooth(0,84,z)
+    shade = (.933-.20*gauss(y,1472,46)*smooth(0,84,z)
              -.24*gauss(abs(x),76,7)*gauss(y,1580,34)*gauss(z,32,28)
-             -.23*gauss(abs(x),32,19)*gauss(y,1613,8)*smooth(110,132,z))
+             -.265*gauss(abs(x),32,19)*gauss(y,1613,8)*smooth(110,132,z))
+    shade -= .16*gauss(y,1629,7.1)*gauss(abs(x),32,25)*smooth(85,130,z)
+    shade -= .17*gauss(y,1597,7)*gauss(abs(x),25,17)*smooth(87,120,z)
+    shade -= .117*gauss(y,1520,4)*gauss(x,0,16)*smooth(87,120,z)
+    shade -= .104*gauss(y,1532,8)*gauss(x,0,25)*smooth(87,120,z)
+    shade -= .066*gauss(y,1542,41)*smooth(91,127,z)*(1.-gauss(y,1532,14)*gauss(x,0,25))
+    shade -= .18*gauss(y,1437,28)*gauss(abs(x),12,9)*smooth(42,66,z)
+    shade -= .09*gauss(y,1548,40)*smooth(46,79,abs(x))*smooth(21,86,z)
+    shade -= .162*gauss(y,1490,25)*smooth(39,92,z)
+    shade -= .094*gauss(y,1658,21)*smooth(89,139,z)
+    shade -= .16*gauss(y,1527,4)*gauss(x,0,15)*smooth(110,132,z)
+    shade -= .24*gauss(y,1616,3.6)*gauss(abs(x),31,17)*smooth(101,126,z)
+    shade -= .066*gauss(y,1463,14)*gauss(abs(x),19,17)*smooth(28,54,z)
+    shade -= .145*gauss(y,1655,25)*gauss(abs(x),42,22)*smooth(60,124,z)
+    warmth = gauss(y,1585,31)*gauss(abs(x),44,24)+gauss(y,1573,17)*gauss(x,0,13)
+    tint = shade[:,None]*(1+warmth[:,None]*[.04,-.022,-.014])
+    rose = gauss(y,1529,5.6)*gauss(x,0,15)*smooth(130,145,z)
+    tint *= 1.+rose[:,None]*[.123,-.102,-.061]
     head_joints,head_weights = native(ids,mh.weights)
     spine = mh.index["spine01"]
     shoulders = [mh.index[bone+side] for bone in ('shoulder01','clavicle','upperarm01') for side in ('.L','.R')]
@@ -168,7 +337,8 @@ def add_human(model, fitted, atlas):
         joints[slot] = spine
         values[slot] += 1.-fade
         values /= values.sum()
-    model.add('Face',skin,face,tri,(head_joints,head_weights),uv=uv,color=shade[:,None],morph=expression)
+    round_jaw(model,skin,raw,ids,face,tri,head_joints,head_weights,uv,tint,expression)
+    expression_hair(model,face,tri,ids,expression)
     # Retain the original hand topology from the cuff to the fingertips.
     start = np.array(mh.heads['lowerarm01.L'])*1000
     axis = unit(np.array(mh.heads['wrist.L'])*1000-start)
@@ -178,22 +348,24 @@ def add_human(model, fitted, atlas):
     exposed = (local[:,0]>339)&(local[:,2]>18)&(d>55)
     arms = [f for f in outer if any(exposed[i] for i,u in f[1])]
     near = (local[:,0]>320)&(local[:,2]>-10)
-    inset = .37*(1-smooth(43,78,d[near]))
+    inset = .45*(1-smooth(48,91,d[near]))+.058*(1-smooth(79,149,d[near]))
     center = start+axis*d[near,None]
     local[near] = mix(local[near],center,inset[:,None])
     local[:,0] *= np.sign(pos[:,0])
     pairs = np.array([p for g,tr in arms for p in tr])
     ids,inv = np.unique(pairs,axis=0,return_inverse=True)
-    hand = model.mat('Hands | natural',(223,223,229),.65,tex=model.texture(mh.find('young_lightskinned_male_diffuse3.png')))
+    hand = model.mat('Hands | natural',(222,217,215),.59,tex=model.texture(mh.find('young_lightskinned_male_diffuse3.png')))
     arm_tri = inv.reshape(-1,3)
     weights = hand_skin(ids[:,0],arm_tri,local)
     model.add('body',hand,local[ids[:,0]],arm_tri,weights,uv=np.array(mh.base_uv)[ids[:,1]])
     ids,tri = compact(oral)
     cavity = model.mat('Inner lip',(65,26,30),.8,two=True)
-    shape = {key:np.array([d.get(i,(0,0,0)) for i in ids])*mh.scale*1000*(.60 if key=='mouth_open' else 1.)
+    shape = {key:np.array([d.get(i,(0,0,0)) for i in ids])*mh.scale*1000*(.48 if key=='mouth_open' else 1.)
              for key,d in shapes.items()}
-    model.add('Mouth',cavity,sculpt(pos[ids]),tri,native(ids,mh.weights),morph=shape)
-    for name,label,color in [('tongue01','Tongue',(82,34,41)),('teeth_base','Ivory',(158,138,119))]:
+    lining = sculpt(pos[ids])
+    rest_lips(lining,shape["mouth_open"])
+    model.add('Mouth',cavity,lining,tri,native(ids,mh.weights),morph=shape)
+    for name,label,color in [('tongue01','Tongue',(82,34,41)),('teeth_base','Ivory',(184,166,151))]:
         src = mh.find(name+'.mhclo')
         v,_,faces,w,_,_,_ = mh.clothing(src,True)
         ids,tri = compact(faces)
@@ -203,9 +375,34 @@ def add_human(model, fitted, atlas):
             keep = v[tri,2].mean(1)>113
             ids2,tri = np.unique(tri[keep].ravel(),return_inverse=True)
             ids,v,tri = ids[ids2],v[ids2],tri.reshape(-1,3)
+            v[:,2] -= 2.2
+            # At rest the top lip covers most of the crowns. The lower
+            # canines should stay behind the lower lip during conversation.
+            j,weight = native(ids,w)
+            lower = (weight*(j==mh.index['jaw'])).sum(1)
+            v[:,1] -= 3.1+1.48*lower+1.46*(1.-lower)*gauss(v[:,0],0,14)
+            v[:,1] -= lower*(2.3+5.7*smooth(9,21,abs(v[:,0]))+3.07*smooth(128,108,v[:,2]))
+            v[:,2] -= 1.7*lower
         delta = attachment_morphs(src,shapes)['mouth_open']
-        model.add(name,model.mat(label,color,two=True),v,tri,native(ids,w),
-                  morph={'mouth_open':np.array([delta[i] for i in ids])*mh.scale*600})
+        shift = np.array([delta[i] for i in ids])*mh.scale*480
+        if name=='teeth_base':
+            # A high, oblique view into a fully opened mouth can expose
+            # the last lower molar. Carry it down with the jaw hinge.
+            shift[:,1] -= 1.64*lower*smooth(13,19,abs(v[:,0]))*smooth(124,112,v[:,2])
+        if name=='tongue01':
+            # The tongue sits behind the incisors. Lower the tip as the
+            # jaw opens, keeping the back well below the soft palate.
+            v[:,1] -= 3.4*smooth(89.,123.,v[:,2])
+            shift += smooth(84.,132.,v[:,2,None])*[0,-12.2,-6.4]
+        # Indoor and outdoor realtime lighting does not resolve the shadow
+        # inside the mouth. Occlude the recessed teeth in the vertex colour.
+        if name=='tongue01':
+            shade = .71
+        else:
+            occlusion = (.13+.87*smooth(110,136,v[:,2]))*(1.-.8*smooth(10,24,abs(v[:,0])))
+            shade = ((.78-.61*lower)*occlusion)[:,None]
+        model.add(name,model.mat(label,color,two=True),v,tri,native(ids,w),color=shade,
+                  morph={'mouth_open':shift})
     add_eyes(model)
 
 
@@ -217,19 +414,78 @@ def add_eyes(model):
     az = np.arctan2(sy,sx)
     grain = rng.normal(0,1,r.shape)
     rays = sum(np.sin(i*az+np.sin(r*j)+j) for i,j in [(51,.5),(107,.8),(168,1.6),(93,1.1)])
-    iris = np.array([71,48,35]) + (5*rays+grain*3+4*np.cos(r*4))[...,None]
-    iris = mix(iris,np.array([36,26,24]),smooth(4.5,5.95,r)[...,None])
-    iris = mix(np.array([21,17,18]),iris,smooth(2.,2.48,r)[...,None])
-    sclera = np.array([182,170,166]) + grain[...,None]*2
-    pigment = mix(iris,sclera,smooth(5.5,6.55,r)[...,None])
-    pigment *= (.53+.47*smooth(-3.3,2.2,sy)-.15*smooth(7,15,r))[...,None]
-    pigment += (199*gauss(sx,-1.85,.71)*gauss(sy,-1.38,.63)+86*gauss(sx,1.51,.39)*gauss(sy,-1.05,.36))[...,None]
-    eye = model.mat('Iris | umber',(255,255,255),.30,tex=model.tile('Radial iris',pigment))
+    iris = np.array([49,35,28]) + (5*rays+grain*3+4*np.cos(r*4))[...,None]
+    iris = mix(iris,np.array([32,23,22]),smooth(4.5,5.95,r)[...,None])
+    iris = mix(np.array([21,17,18]),iris,smooth(2.29,2.78,r)[...,None])
+    sclera = np.array([122,111,103]) + grain[...,None]*2
+    pigment = mix(iris,sclera,smooth(5.66,6.14,r)[...,None])
+    pigment *= (.29+.71*smooth(-4.7,2.3,sy)-.22*smooth(7,15,r))[...,None]
+    pigment *= (1.-.42*smooth(7,13,r)-.14*gauss(sy,4.4,1.43))[...,None]
+    pigment += (188*gauss(sx,-1.7,.656)*gauss(sy,-.92,.49)+74*gauss(sx,2.17,.54)*gauss(sy,-.91,.25))[...,None]
+    eye = model.mat('Iris | umber',(255,255,255),.208,tex=model.tile('Radial iris',pigment))
     for side in ['L','R']:
         bone = 'eye.'+side
         center = np.asarray(mh.heads[bone])*1e3
         phi,theta = np.meshgrid(np.linspace(-1.35,1.35,46),np.linspace(-1.33,1.33,32))
         nn = np.stack([np.sin(phi)*np.cos(theta),np.sin(theta),np.cos(phi)*np.cos(theta)],2)
         pts = center+nn*[16.25,15.7,15.1]
-        uv = .5+(pts[:,:,:2]-center[:2]+[-.08 if side=="L" else .08,.42])*[1/33.,-1/33.]
+        uv = .5+(pts[:,:,:2]-center[:2]+[-1.02 if side=="L" else 1.02,.48])*[1/33.,-1/33.]
         model.add('Eyes',eye,pts,patch(*theta.shape),bone,uv=uv,n=unit(nn/[16.25,15.7,15.1]))
+
+
+def expression_hair(model, face, tri, ids, expression):
+    """Attach tapered eyebrow and lid hairs to the same moving triangles as the face."""
+    rng = np.random.default_rng(511)
+    mat = model.mat("Brows | espresso",(52,40,35),.84,two=True)
+
+    def ribbons(label,centres,across,displacements):
+        count,steps,_ = centres.shape
+        points = centres[:,:,None,:]+across[:,:,None,:]*np.array([-1.,1.])[None,None,:,None]
+        index = patch(steps,2)[None,:,:]+np.arange(count)[:,None,None]*(steps*2)
+        shape = {key:np.repeat(d.reshape(-1,3),2,axis=0) for key,d in displacements.items()}
+        model.add(label,mat,points,index,'head',morph=shape)
+
+    for side in [-1,1]:
+        count = 194
+        t = np.linspace(0,1,5)[None,:]
+        base = rng.uniform(9.3,51.5,(count,1))
+        end = smooth(34,53,base)
+        root = smooth(27,10,base)
+        x = base+(1.-.65*root)*rng.uniform(4.4,9.8,(count,1))*t
+        y = np.interp(x,[10,17,26,36,44,52,62],[1626.1,1629.2,1630.8,1631.1,1630.5,1629.3,1624.5])
+        spread = rng.uniform(-1.,1.,(count,1))*(3.95-2.32*end)
+        y += .58*side+spread*(1.-.41*t)+rng.normal(0,.81,(count,1))*t
+        y += (1.24+1.31*root)*np.sin(t*2.76)+3.18*root*(t-.6)-1.51*t*end
+        subset,weights = project(face,tri[face[tri,2].min(1)>68],np.column_stack((side*x.ravel(),y.ravel())))
+
+        def attach(points):
+            return np.einsum('pt,ptk->pk',weights,points[subset]).reshape(count,-1,3)
+
+        fibres = attach(face)
+        fibres[:,:,2] += .076+t*rng.uniform(.29,.94,(count,1))+.18*np.sin(t*3.)
+        width = rng.uniform(.064,.133,(count,1))*(1-.91*t**1.5)*(1-.44*root)
+        normal = unit(np.cross(np.gradient(fibres,axis=1),[0,0,1]))
+        change = {k:attach(expression[k]) for k in ['brow_raise','brow_lower','blink']}
+        ribbons('Brows',fibres,normal*width[:,:,None],change)
+
+        # hm08 medial-to-lateral upper lid loop. Blink follows the exact
+        # piecewise-linear edge, including when the brows are lowered.
+        rim = lid_rim(ids,side)
+        count = 54
+        u = np.linspace(.038,.986,count)+rng.uniform(-.008,.008,count)
+        k = u*(len(rim)-1)
+        i = k.astype(int)
+        t = np.linspace(0,1,4)[None,:]
+        def anchor(points):
+            p = mix(points[rim[i]],points[rim[i+1]],(k-i)[:,None])
+            return np.broadcast_to(p[:,None,:],(count,t.size,3))
+
+        length = (1.+2.45*np.sin(u[:,None]*2.64))*rng.uniform(.64,1.17,(count,1))
+        tilt = .11*(u[:,None]-.2)+rng.normal(0,.093,(count,1))
+        hairs = np.stack([side*t*length*(u[:,None]-.27+tilt),
+                          length*t*(tilt-.29+.52*t),length*t+.35],-1)
+        width = rng.uniform(.057,.103,(count,1))*(1-t*.91)
+        across = np.array([1.,.22,0])*width[:,:,None]
+        change = {k:anchor(expression[k]).copy() for k in ['brow_raise','brow_lower','blink']}
+        change['blink'][:,:,1] -= t*length*.58
+        ribbons('Lashes',anchor(face)+hairs,across,change)
