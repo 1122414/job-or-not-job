@@ -1578,3 +1578,13 @@ Godot 4.7.1 指定 17/17 项回归、Python 36/36 项及从 PCK 启动的 33 人
 CH1-A 的[手指跨指错绑](experience/patterns/character-proportion-adaptation.md)在七名男角复现。CH1-B 面部发型、CH1-C 肩袖材质和动作、CH1-D 同框风格仍待验。沿用[已确认的毕业生造型](2026-10-01_男性主角视觉样板与制作计划.md)。五篇案例中优先借用多视角对照，Arachne 适合先评估衣料贴图，Atta 适合道具，Hello 3DNeko 自动姿势检查需先校对骨名。只做资料和文件核查，未安装这些工具。按用户要求暂停建模，未更改游戏、正式人物和测试。
 
 Godot 4.7.1 隔离副本导入及 120 帧启动通过。`sh tools/check.sh` 在第 16 项中断，按原命令续跑并去重复验后 132 项中 131 项通过。乘客存档用例首次因隔离副本缺少 `build/c2c` 未完成，补齐原有输出目录后原测通过。[OW-13 书屋公告首访](experience/unresolved.md)仍触发 `tests/city_activity_save_test.gd:81`，未改断言。
+
+## 2026-12-29　毕业生男性主角三维样板
+
+实施提交 `eb9c2cd`。用户同意先做一名毕业生，沿用 10 月确认的造型。使用既有 MakeHuman CC0 制作源、原主角 163 骨和项目动作，在 Blender 中检查几何与贴图。新增[独立 GLB、正脸色彩参考与复建说明](../production/characters/graduate/README.md)，保留[三视图、Godot 四镜头与实测数据](evidence/2026-12-29-graduate/README.md)。模型 SHA-256 为 `aa9a2e579221f42fd3a1cc6ecc5f93e0227b9ce531a7e76f4f3eb56d64c47ddd`。制作目录已隔离，原游戏、正式人物和发行包未替换。
+
+CH1-A 同一正式动作每段 25 相位，行走手部最大边长比由 27.6705 降至 1.9247，右腕位移保持 334.7 mm。样板 6 段动作共 576 帧的 7 组主表面未检出相交。460 mm 参考座面两侧臀下和大腿间距均小于 1 mm，实机另用原座椅适配。CH1-B、CH1-C 已制作脸、短发、卷袖、内搭、直筒裤与系带鞋。见[网格与坐垫复核方法](experience/patterns/character-proportion-adaptation.md)。
+
+独立复建的动作与 GLB 逐字节相同，格式检查零错误零警告，Blender 复开确认 6 张内嵌贴图和 6 段动作。Godot 4.7.1 隔离导入、120 帧启动、7 项人物回归及 Python 20 项人物单测通过。一次工位检查失去座位引用，原因未定。最终两次单独运行均通过，四张实机图逐字节一致。Metal 退出仍有基线相同的 7 个 Texture RID 提示。
+
+CH1-B、CH1-C 的外观、逐键接触和更多交互动作待验，CH1-D 的阵容一致性、远景简化与性能未完成，尚未正式接入。OW-13 书屋存档用例仍按上轮记录独立跟踪。
