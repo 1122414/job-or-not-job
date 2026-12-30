@@ -70,9 +70,3 @@
 
 
 2026-09-30 C4k：原“车辆静态司机混合状态”假设已由旧版实际渲染、三司机逐骨对照及40帧自然收敛确认并修正。机制与边界移至[视觉观察时序](patterns/visual-reference-scope.md)，实际衣装和轮罩另见[身体支撑](patterns/body-support.md)。正式上下车和精细驾驶表演仍属于品质工作。
-
-## 2026-12-29　OW-13 旧照首访与已完成的书屋公告
-
-**事实。** `ba8f4e3` 中 `tests/city_activity_save_test.gd:81` 在 20 时、书屋活动已完成、旧照记录尚空时两次失败。隔离副本按打开前、回答前、回答后三次比较 `life.snapshot()`，唯一差异在打开时出现，`freight_photo` 由空字典变成 `{"start":1140}`。活动结果和指引保持 `screen` 和 `paper`。若快照前已调用旧照首访，原比较通过。
-
-**待确认。** `scripts/city_life.gd` 的 `open_point` 会调到 `scripts/freight_photo.gd` 的 `offer` 与 `visit`，靠近公告也有首访入口。需要区分正常接近与脚本直接打开的期望时序，再分别测首次和重复访问。不能只据整份快照不同推断活动结果被覆盖，也不要直接放宽断言。

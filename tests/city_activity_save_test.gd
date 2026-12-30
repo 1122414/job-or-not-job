@@ -74,11 +74,38 @@ func run() -> void:
 	check(game.career.stage==0 and game.career.employer=="" and game.payroll.balance==0,"分享经历不替代职业成果或工资")
 	check(life.resident_line(game.population.residents[0]).contains("我记得") and not life.resident_line(game.population.residents[1]).contains("我记得"),"仅实际参与的居民记得事件")
 	check(SaveGame.restore(game,JSON.parse_string(JSON.stringify(SaveGame.snapshot(game)))) and game.social.state(npc).memories==memories,"完成结果与同事记忆JSON恢复")
-	game.payroll.minute=1200
+	game.advance_time(1200-game.payroll.minute)
+	var notice := life.point_for("notice")
+	check(life.photo.data.is_empty() and game.player.position.distance_to(notice.position)>9,"尚未走近书屋的旧档")
 	var before := life.snapshot()
 	life.open_point(life.point_for("notice"))
 	life.answer(life.point_for("notice"),"city_plan_paper")
 	check(life.snapshot()==before,"闭馆或已完成时不能覆盖事件结果")
+	game.close_interaction()
+	game.player.position=notice.position+Vector3(9,0,0)
+	await physics_frame
+	check(life.snapshot()==before,"刚好九米不启动寻访")
+	game.player.position=notice.position+Vector3(8,0,0)
+	await physics_frame
+	var visited := before.duplicate(true)
+	visited.freight_photo={"start":1140}
+	check(life.snapshot()==visited,"路过书屋仅启动当晚旧照寻访")
+	game.advance_time(1291-game.payroll.minute)
+	life.open_point(notice)
+	life.answer(notice,"city_plan_paper")
+	check(life.snapshot()==visited,"收摊后再次打开不改写首访或已完成活动")
+	# Interacting just after moving into range can precede the next physics tick.
+	life.restore(before)
+	game.player.position=notice.position+Vector3(0,0,1.5)
+	life.open_point(notice)
+	visited.freight_photo={"start":1140+Payroll.DAY}
+	check(life.snapshot()==visited,"错过今晚的现场首次互动排到次日晚间")
+	check(SaveGame.write(game,file)==OK,"首访与完成活动一起写盘")
+	life.restore({})
+	check(SaveGame.restore(game,SaveGame.read(file,game)),"首访和原分享结果一并读回")
+	# JSON decodes numbers inside the photo dictionary as floats.
+	visited.freight_photo.start=float(visited.freight_photo.start)
+	check(life.snapshot()==visited,"读档保留寻访时间和全部活动字段")
 	for suffix in ["",".tmp",".bak"]:
 		if FileAccess.file_exists(file+suffix): DirAccess.remove_absolute(file+suffix)
 	print("CITY_ACTIVITY_SAVE_TEST failures=",failures)

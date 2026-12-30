@@ -160,7 +160,7 @@ func player_at_event() -> bool:
 	return position.x> -58.25 and position.x< -45.75 and position.z>25.75 and position.z<38.25 and absf(position.y)<2
 
 func _physics_process(delta: float) -> void:
-	if photo.data.is_empty() and game.player.position.distance_to(point_for("notice").position)<9: photo.visit(game)
+	if photo.data.is_empty(): photo.visit(game,point_for("notice"))
 	if reading_from>=0:
 		reading_turn=minf(1,reading_turn+delta/.8)
 		if reading_turn>=1: reading_from=-1

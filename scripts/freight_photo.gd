@@ -7,8 +7,10 @@ const WEST := "photo_waterfront"
 const VERIFIED := "1998 年秋，老货场最后一批木箱由窄轨送到码头。宋安核对了箱号，摄影者是当班的林师傅。"
 const BRIEF := "约在九十年代末，旧货场仍向码头运货。居民记得那排木箱，确切年份和摄影者尚待核实。"
 
-func visit(game: Node3D) -> void:
-	if not data.is_empty() or game.story.campus(): return
+func visit(game: Node3D, notice: Node3D) -> void:
+	# Both approaching the shop and opening its board between physics ticks
+	# count as a visit. Rebuilding a conversation from elsewhere does not.
+	if not data.is_empty() or game.player.position.distance_to(notice.position)>=9 or game.story.campus(): return
 	var now: int=game.payroll.minute
 	data={"start":(now/Payroll.DAY+int(now%Payroll.DAY>1290))*Payroll.DAY+1140}
 	game.queue_save()
@@ -58,7 +60,7 @@ func action_at(game: Node3D,target: Node3D) -> String:
 	return ""
 
 func offer(game: Node3D,target: Node3D) -> void:
-	if target.stable_id=="notice": visit(game)
+	if target.stable_id=="notice": visit(game,target)
 	match action_at(game,target):
 		"photo_accept":
 			game.conversation.text+="\n收摊留言 · 林巧：这张旧货场照片背面只剩个箱号。海风步道的宋安认得它，谁路过能帮我问一声？"
