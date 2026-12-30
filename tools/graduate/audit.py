@@ -154,7 +154,8 @@ def live_frame(directory, shot):
 
 def live(directory, cycles=False):
     report = {}
-    for shot in ('01','02','03','04','05'):
+    for i in range(1,7 if cycles else 6):
+        shot = f"{i:02d}"
         row = live_frame(directory,shot)
         print('LIVE_FIT',shot,row)
         report[shot] = row
@@ -184,6 +185,8 @@ def live(directory, cycles=False):
                 issues.append((clip,i,phase,row))
             rows.append(dict(phase=float(phase),**row))
         results[clip] = dict(cycle=timing['cycle'],frames=rows)
+        if clip=='run':
+            results[clip]['form'] = running_form(timing['joints'],timing['seconds'],issues,phases)
         print('LIVE_CYCLE',clip,len(rows),'samples',round(float(delta.sum()),4),'loops')
     (directory/'live-cycles.json').write_text(json.dumps(results,indent=2)+'\n')
     if issues:
@@ -214,21 +217,76 @@ def planted(scene, clip, duration, issues):
     return result
 
 
-def footwork(scene, clip, duration, issues):
-    """Check the rubber tread on both sides of the exported one-second cycles."""
-    speed,stance = (1.48,64) if clip=='walk' else (3.44,30)
+def running_form(joints, seconds, issues, phases=None):
+    """Measure the imported action and the actual mixer in skeleton space (Y up, +Z forward)."""
+    # The live mixer uses nonuniform samples and includes the wrap. In the
+    # exported loop, compare the last sample with the first as well.
+    points = np.asarray(joints).reshape(-1,2,6,3)
+    if not np.isfinite(points).all() or not .55 <= seconds <= .8:
+        issues.append(('run','pose or cadence',seconds))
+    results = {}
+    for side,chain in zip(('L','R'),points.transpose(1,2,0,3)):
+        hip,knee,ankle,shoulder,elbow,wrist = chain
+        def pitch(v):
+            return np.degrees(np.arctan2(v[:,2],-v[:,1]))
+
+        def unit(v):
+            return v/np.linalg.norm(v,axis=1)[:,None]
+
+        # A stationary pelvis and planted toe can mask both a snapping knee
+        # and a wrong-side arm swing. Check these independently of shoe slip.
+        thigh = knee-hip
+        cosine = (unit(thigh)*unit(ankle-knee)).sum(axis=1)
+        bend = np.degrees(np.arccos(np.clip(cosine,-1,1)))
+        if phases is None:
+            rate = np.diff(bend,append=bend[0])*len(bend)/seconds
+        else:
+            rate = np.diff(bend)/(np.diff(phases)%1.*seconds)
+        arm = elbow-shoulder
+        opposition = np.corrcoef(pitch(thigh),pitch(arm))[0,1]
+        flare = np.max(np.abs(arm[:,0]))
+        swing = np.ptp((wrist-shoulder)[:,2])
+        row = dict(knee_min_deg=bend.min(),knee_max_deg=bend.max(),peak_deg_s=np.max(np.abs(rate)),
+                   arm_thigh_correlation=opposition,elbow_out_mm=flare*1000,wrist_travel_mm=swing*1000)
+        results[side] = {k:round(float(v),4) for k,v in row.items()}
+        if not (12 < bend.min() < 35 and 90 < bend.max() < 140 and row['peak_deg_s'] < 950
+                and opposition < -.65 and flare < .12 and swing > .25):
+            issues.append(('run',side,'stride',results[side]))
+    print('RUN_FORM',round(seconds,4),results)
+    return results
+
+
+def footwork(scene, rig, clip, duration, issues):
+    """Follow both shoes through the entire support phase, including toe-off."""
+    # Sample the run halfway between each pair of its 240 keys too.
+    speed,samples,stance = (1.48,120,64) if clip=='walk' else (3.44,480,168)
     sole = tread(scene)
     rest = coordinates(sole)
-    samples = 120
-    step = speed * duration / scene.render.fps / samples
+    seconds = duration / scene.render.fps
+    step = speed * seconds / samples
+    joints = []
+    if clip=='run':
+        bones = [rig.pose.bones[name+side] for side in ('.L','.R')
+                 for name in ('upperleg01','lowerleg01','foot','upperarm01','lowerarm01','wrist')]
     frames = []
     for i in range(samples):
         frame = duration*i/samples
         scene.frame_set(int(frame),subframe=frame%1)
         frames.append(deformed(sole,bpy.context.evaluated_depsgraph_get()))
+        if clip=='run':
+            # Convert Blender's Z-up skeleton to the same axes as office.gd.
+            joints.append([(p.x,p.z,-p.y) for p in (rig.matrix_world @ b.head for b in bones)])
+    frames = np.stack(frames)
     result = {}
+    if clip=='run':
+        result['form'] = running_form(joints,seconds,issues)
+        floor = frames[:,:,2].min(axis=1)
+        flights = np.split(floor>.0005,2)
+        result['flight_ms'] = [round(float(f.sum()*seconds*1000/samples),2) for f in flights]
+        if not all(75 < ms < 130 for ms in result['flight_ms']):
+            issues.append(('run','flight time',result['flight_ms']))
     for side,mask,start in [('L',rest[:,0]>0,0),('R',rest[:,0]<0,samples//2)]:
-        points = np.roll(np.stack(frames)[:,mask],-start,axis=0)
+        points = np.roll(frames[:,mask],-start,axis=0)
         y = points[:,:,2]
         loaded = y[:stance+1].min(axis=1)
         # As the heel lifts, the supporting vertex changes. Follow the same
@@ -424,7 +482,7 @@ def sample(directory, steps):
         peaks = {k:max(row[k]['ratio'] for row in frames) for k in panels}
         report[clip] = dict(peaks=peaks,frames=frames)
         if clip in ('walk','run'):
-            report[clip]['footwork'] = footwork(scene,clip,duration,issues)
+            report[clip]['footwork'] = footwork(scene,rig,clip,duration,issues)
         else:
             report[clip]['planted'] = planted(scene,clip,duration,issues)
         print('CLOTH',clip,'frames',steps,'peak ratios',peaks)

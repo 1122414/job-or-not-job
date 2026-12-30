@@ -9,7 +9,10 @@ out = Path(args[0]).resolve()
 (out/'studio').mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-scene.render.fps=24
+# Import at the intended rate so every action and corrective shape shares
+# the same time base. Keep the ordinary stills and reel at their original fps.
+run_loop = args[1:] == ['--run-loop']
+scene.render.fps = 60 if run_loop else 24
 bpy.ops.import_scene.gltf(filepath=str(out/"graduate.glb"),guess_original_bind_pose=False,bone_heuristic='BLENDER',import_pack_images=True)
 rig = next(o for o in bpy.context.scene.objects if o.type=='ARMATURE')
 
@@ -232,7 +235,23 @@ def turntable():
         bpy.ops.render.render(write_still=True)
 
 
-if "save" in args:
+if run_loop:
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from audit import choose_take
+    duration = choose_take(rig,'run')
+    # The last key is the same pose as frame zero. Play it only once.
+    assert abs(duration-42)<.001
+    scene.frame_end = round(duration)-1
+    scene.frame_set(0)
+    scene.sync_mode = 'FRAME_DROP'
+    scene.camera = camera("15 Running",(0,-.025,.87),60,5.55,.15,98)
+    studio.objects['Sweep'].rotation_euler.z = radians(60)
+    scene.render.resolution_x,scene.render.resolution_y = 672,896
+    scene.render.resolution_percentage = 100
+    scene.render.filepath = "//run/"
+    camera_workspace()
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/'graduate-run.blend'),compress=True)
+elif "save" in args:
     save_scene()
 if "--metal" in args:
     # Select the render device only for this run. The editable scene above

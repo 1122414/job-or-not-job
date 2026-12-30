@@ -13,7 +13,7 @@ import build_characters as mh
 
 SOURCE = ROOT / "production/characters/cc0-2026-09-29"
 DESIGN = ROOT / "production/characters/graduate"
-OUT = ROOT / "build/graduate-20261229-v3"
+OUT = ROOT / "build/graduate-20261230-run"
 
 
 def unit(a):

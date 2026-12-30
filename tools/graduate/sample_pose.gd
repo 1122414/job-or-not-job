@@ -4,6 +4,7 @@ extends HandContact
 
 var player: Node3D
 var floor_lift := 0.
+var running := false # Only this pose supplies a root rotation.
 
 func at_home() -> bool:
 	return player!=null and player.seated and player.game.home.sitting()
@@ -51,6 +52,8 @@ func shape_fingers(side: String, palm: Basis, grip: float) -> void:
 				if joint==2: bend+=[.0,.0,.683,.746,.824,.894][finger]
 				if side=="R": bend+=.031
 				bend+=grip*(1. if joint==1 else 1.49)
+				# Ease the little finger at the middle joint in a loose running fist.
+				if joint==2 and finger==5: bend-=maxf(grip-.4,0.)*.31
 				target=palm*Vector3(yaw,cos(bend),sin(bend))
 			var turn := Quaternion(section,target.normalized())
 			var rot := accumulated.inverse()*turn*accumulated
@@ -59,27 +62,41 @@ func shape_fingers(side: String, palm: Basis, grip: float) -> void:
 		var outer := skeleton.find_bone("finger%d-3%s"%[finger,ext])
 		skeleton.set_bone_pose_rotation(outer,Quaternion(palm.x,.144 if finger==1 else .29+grip*.67))
 
-# Let the palm follow the forearm on the backswing, keeping the thumb
-# forward. A runner bends the elbow earlier and makes a loose fist.
-func swing_arm(ext: String, palm: Basis, run: bool) -> void:
+# Use the same stride phase as the legs. The elbow leads, the relaxed wrist
+# follows, and the hand comes in towards the sternum without crossing it.
+func running_arm(ext: String, palm: Basis, t: float) -> void:
+	var side := 1. if ext==".L" else -1.
+	var drive := -cos(TAU*(t+.091))
+	var reach := -cos(TAU*(t+.064))
+	var angle := -.237+.705*drive
+	var slope := 1.405+.74*reach
+	var upper := Vector3(side*(.327-.089*drive-.041*drive*drive),-cos(angle),sin(angle)).normalized()
+	var lower := Vector3(-side*(.168+.148*reach),-cos(slope),sin(slope)).normalized()
+	var u := rest("lowerarm01"+ext)-rest("upperarm01"+ext)
+	var v := rest("wrist"+ext)-rest("lowerarm01"+ext)
+	var shoulder := Basis(Quaternion(u.normalized(),upper))
+	var turn := (shoulder*v).slide(upper).signed_angle_to(lower.slide(upper),upper)
+	shoulder=Basis(upper,turn*.68)*shoulder
+	orient_bone("upperarm01"+ext,shoulder)
+	var elbow := Basis(Quaternion((shoulder*v).normalized(),lower))*shoulder
+	orient_bone("lowerarm01"+ext,elbow)
+	var along := (Basis(Vector3.RIGHT,.049)*lower).normalized()
+	var across := along.cross(Vector3(-side,-.194,-.157)).normalized()
+	orient_bone("wrist"+ext,Basis(across,along,across.cross(along))*palm.inverse())
+	distribute_twist(ext)
+
+# Walking retains its authored shoulder motion.
+func walking_arm(ext: String, palm: Basis) -> void:
 	var s := 1. if ext==".L" else -1.
 	var elbow := skeleton.find_bone("lowerarm01"+ext)
 	var arm := skeleton.get_bone_global_pose(elbow)
-	var pitch := .299
-	var draw := -.009*s
-	if run:
-		var drive := smoothstep(-.075,.171,arm.origin.z)
-		pitch=lerpf(.255,-.102,drive)
-		draw=-.093*s*(1.-drive)
-	var basis := Basis(Vector3.BACK,draw)*Basis(Vector3.RIGHT,pitch)*arm.basis
+	var basis := Basis(Vector3.BACK,-.009*s)*Basis(Vector3.RIGHT,.299)*arm.basis
 	orient_bone("lowerarm01"+ext,basis)
 	var along := (skeleton.get_bone_global_pose(skeleton.find_bone("wrist"+ext)).origin-arm.origin).normalized()
-	along = Basis(Vector3.RIGHT,.022 if run else .107)*along
-	if not run:
-		along.x*=.42
-		along=along.normalized()
-	var normal := Vector3(-s,-.035 if run else 0.,-.28 if run else -.49)
-	var across := along.cross(normal).normalized()
+	along = Basis(Vector3.RIGHT,.107)*along
+	along.x*=.42
+	along=along.normalized()
+	var across := along.cross(Vector3(-s,0.,-.49)).normalized()
 	orient_bone("wrist"+ext,Basis(across,along,across.cross(along))*palm.inverse())
 	distribute_twist(ext)
 
@@ -94,9 +111,13 @@ func relaxed_hands(clip: String, phase: float) -> void:
 			if clip in ["idle","walk","run"]:
 				skeleton.reset_bone_pose(skeleton.find_bone("lowerarm02"+ext))
 			var grip := 0.
-			if clip in ["walk","run"]:
-				swing_arm(ext,palm,clip=="run")
-				grip=(.432 if clip=="run" else .04)+.026*sin(TAU*phase)
+			if clip=="run":
+				var t := phase+(.5 if side=="R" else 0.)
+				running_arm(ext,palm,t)
+				grip=.695+.016*cos(TAU*(t+.062))
+			elif clip=="walk":
+				walking_arm(ext,palm)
+				grip=.04+.026*sin(TAU*phase)
 			shape_fingers(side,palm,grip)
 			continue
 		for finger in range(1,6):
@@ -214,16 +235,9 @@ func fit_rug(height: float) -> void:
 	visual.plant_seated_feet()
 
 func align_upper_body(clip: String) -> void:
-	# The source has a pronounced forward hunch. Relax the chest and bring the
-	# shoulders back without losing the original swing of either arm.
-	if clip=="run":
-		# Preserve the counter-rotation between shoulders and hips while
-		# reducing the large torso twist of the stylised sprint.
-		for key in ["spine01","spine02","spine03","spine05","neck01","head","clavicle.L","clavicle.R"]:
-			var idx := skeleton.find_bone(key)
-			var pose := skeleton.get_bone_pose_rotation(idx)
-			skeleton.set_bone_pose_rotation(idx,pose.slerp(Quaternion.IDENTITY,.57).normalized())
-		return
+	if running and clip!="run":
+		skeleton.set_bone_pose_rotation(skeleton.find_bone("root"),Quaternion.IDENTITY)
+		running=false
 	if clip not in ["idle","walk"]: return
 	var idle := clip=="idle"
 	var blend := {"spine01":.71 if idle else .52,"spine05":.51 if idle else .17,
@@ -258,15 +272,106 @@ func sole_height(roll: float) -> float:
 	for point: Vector2 in SOLE: height=maxf(height,point.dot(up))
 	return height
 
+# The portable loop covers 2.408 m at 3.44 m/s. HumanVisual already applies
+# speed / 3.44 to a 1 s source in game. The live preview therefore needs a
+# longer stride, not another playback multiplier.
+const RUN_PERIOD := .7
+const RUN_SPEED := 3.44
+const RUN_TOE_OUT := .062
+
+# Swing after push-off. Each knot gives cycle phase, (forward, height,
+# toe-down pitch) in m/m/rad and its tangent per cycle. The end tangents
+# match the rolling support curve. Slow the shin before loading the heel.
+const RUN_RECOVERY := [
+	[0.35, Vector3(-0.497075, 0.203998, 0.868), Vector3(-0.697085, 0.762864, 8.386909)],
+	[0.49, Vector3(-0.425703, 0.339275, 1.391268), Vector3(1.267783, 0.779923, -0.026897)],
+	[0.65, Vector3(-0.181442, 0.341891, 0.964164), Vector3(1.691097, -0.85241, -4.663249)],
+	[0.8, Vector3(0.094913, 0.166481, 0.187579), Vector3(2.079203, -0.890306, -4.94407)],
+	[0.9, Vector3(0.273908, 0.11869, -0.195963), Vector3(0.996522, -0.23658, -2.271661)],
+	[0.958, Vector3(0.279023, 0.100726, -0.249607), Vector3(-0.975888, -0.496782, 0.597711)],
+	[1, Vector3(0.210075, 0.080065, -0.16), Vector3(-2.089731, -0.264282, 3.975155)],
+]
+const FAST_RECOVERY := [
+	[32./120., Vector3(-0.52383, 0.213021, 0.982), Vector3(-1.036731, 0.757722, 11.281841)],
+	[0.49, Vector3(-0.407986, 0.430157, 1.402728), Vector3(1.263482, 0.465778, -1.898411)],
+	[0.65, Vector3(-0.18023, 0.374743, 1.055383), Vector3(1.79065, -1.091185, -4.029405)],
+	[0.8, Vector3(0.142356, 0.189348, 0.201176), Vector3(2.331967, -0.890296, -5.796107)],
+	[0.9, Vector3(0.328661, 0.135282, -0.227635), Vector3(0.923316, -0.398804, -2.247129)],
+	[0.958, Vector3(0.325757, 0.105249, -0.256814), Vector3(-1.178721, -0.717602, 1.492122)],
+	[1, Vector3(0.236288, 0.078172, -0.132), Vector3(-3.103521, -0.295704, 4.304348)],
+]
+
+func recover(knots: Array, t: float) -> Vector3:
+	var i := 1
+	while i<knots.size()-1 and t>knots[i][0]: i+=1
+	var a: Array = knots[i-1]
+	var b: Array = knots[i]
+	var span: float = b[0]-a[0]
+	var start: Vector3 = a[1]
+	var finish: Vector3 = b[1]
+	return start.bezier_interpolate(start+a[2]*span/3.,finish-b[2]*span/3.,finish,(t-a[0])/span)
+
+func run_target(t: float, side: float, fast: bool) -> Vector4:
+	var knots := FAST_RECOVERY if fast else RUN_RECOVERY
+	var stance: float = knots[0][0]
+	var path: Vector3
+	if t<stance:
+		# Continuous ground speed through heel contact, flat support and toe-off.
+		var u := t/stance
+		var drive := maxf(0.,(u-.45)/.55)
+		var ramp := 1.685 if fast else 1.86
+		var roll: float = knots[-1][1].z*pow(maxf(0.,1.-u/.23),2.)
+		roll+=knots[0][1].z*drive*drive*(3.-ramp+(ramp-2.)*drive)
+		var travel := RUN_SPEED*(1. if fast else RUN_PERIOD)
+		path=Vector3((.246 if fast else .222)-t*travel,sole_height(roll),roll)
+	else:
+		path=recover(knots,t)
+	var offset := sole_travel(path.z)
+	# The free-swing keys already include the longitudinal roll offset.
+	if t<stance: path.x+=cos(RUN_TOE_OUT)*offset
+	return Vector4(side*(.058+sin(RUN_TOE_OUT)*offset),path.y,path.x,path.z)
+
+func running_body(phase: float, fast: bool) -> void:
+	# Rotate about the hip midpoint, not the offset root. Land into flexion,
+	# rise through push-off and let the upper back counter the pelvis.
+	var stance: float = FAST_RECOVERY[0][0] if fast else RUN_RECOVERY[0][0]
+	var swing := cos(TAU*(phase+.086))
+	var bank := sin(TAU*(phase+.094))
+	var wave := cos(2.*TAU*(phase-stance*.5))
+	var height := (.844 if fast else .849)-(.034 if fast else .030)*wave
+	var center := (rest("upperleg01.L")+rest("upperleg01.R"))*.5
+	var hips := Basis.from_euler(Vector3(0.,-(.127 if fast else .093)*swing,(.024 if fast else .018)*bank))
+	var sway := .017*cos(TAU*(phase-.085))
+	var root := skeleton.find_bone("root")
+	skeleton.set_bone_pose_rotation(root,hips.get_rotation_quaternion())
+	skeleton.set_bone_pose_position(root,Vector3(sway,height,center.z)-hips*(center-rest("root")))
+	var turn := (.178 if fast else .145)*swing
+	var lean := (.192 if fast else .149)+.013*wave
+	orient_bone("spine05",Basis.from_euler(Vector3(lean*.66,-.21*turn,.008*bank)))
+	orient_bone("spine03",Basis.from_euler(Vector3(lean*.92,.25*turn,-.012*bank)))
+	orient_bone("spine02",Basis.from_euler(Vector3(lean,.52*turn,-.021*bank)))
+	orient_bone("spine01",Basis.from_euler(Vector3(lean,turn,-.030*bank)))
+	orient_bone("neck01",Basis.from_euler(Vector3(.092,.47*turn,-.012*bank)))
+	orient_bone("head",Basis.from_euler(Vector3(.035+.008*wave,.13*turn,-.008*bank)))
+	for side in [1.,-1.]:
+		var ext := ".L" if side>0 else ".R"
+		var joint := skeleton.find_bone("clavicle"+ext)
+		skeleton.set_bone_pose_rotation(joint,Quaternion.from_euler(Vector3(0.,.045*swing,-side*.034)))
+
+func sole_travel(roll: float) -> float:
+	var travel := 0.
+	for i in 8: travel+=sole_height(roll*(i+.5)/8.)*roll/8.
+	return travel
+
 func step_target(clip: String, t: float, side: float) -> Vector4:
+	if clip=="run": return run_target(t,side,player!=null)
 	if clip=="idle":
 		return Vector4(side*.137,.0704476,.014+side*.037,0.)
-	var run := clip=="run"
-	var speed := 3.44 if run else 1.48
-	var stance := .25 if run else .53333333
-	var strike := -.08 if run else -.215
-	var release := .69 if run else .376
-	var advance := .33 if run else .317
+	var speed := 1.48
+	var stance := .53333333
+	var strike := -.215
+	var release := .376
+	var advance := .317
 	var lift := 0.
 	var roll: float
 	if t<stance:
@@ -280,38 +385,39 @@ func step_target(clip: String, t: float, side: float) -> Vector4:
 		var coast := swing*(1.-swing)
 		var overshoot := (1.-stance)*coast*(1.-2.*swing)*exp(-8.*coast)
 		advance-=speed*(stance*(1.-blend)+overshoot)
-		var crest := .95 if run else .55
+		var crest := .55
 		roll=lerpf(release,crest,smoothstep(0.,.25,swing))
 		roll=lerpf(roll,strike,smoothstep(.25,.93,swing))
-		lift=pow(sin(PI*swing),2.)*(.168 if run else .054)
+		lift=pow(sin(PI*swing),2.)*.054
 	# Integrate the sole's instantaneous radius as the contact patch
 	# moves along the tread. Apply that offset along the turned shoe.
-	var travel := 0.
-	for i in 8: travel+=sole_height(roll*(i+.5)/8.)*roll/8.
-	var x := side*((.083 if run else .087)+sin(TOE_OUT)*travel)
+	var travel := sole_travel(roll)
+	var x := side*(.087+sin(TOE_OUT)*travel)
 	return Vector4(x,sole_height(roll)+lift,advance+cos(TOE_OUT)*travel,roll)
 
 func stride(clip: String, phase: float) -> void:
 	if clip not in ["idle","walk","run"]: return
-	var root := rest("root")
 	var pelvis := rest("upperleg01.L")
 	var thigh := pelvis.distance_to(rest("lowerleg01.L"))
 	var shin := rest("lowerleg01.L").distance_to(rest("foot.L"))
 	var run := clip=="run"
-	var height := .875-.017*cos(2.*TAU*(phase-.023))
-	if run: height=.834-.043*cos(2.*TAU*(phase-.123))
-	if clip=="idle": height=pelvis.y+.001
-	var sway := (.012 if run else .019)*sin(phase*TAU)
-	if clip=="idle": sway=.005+.002*sin(phase*TAU)
 	var feet: Array[Vector4]=[]
 	for side in [1.,-1.]:
 		var t := fposmod(phase+(.5 if side<0. else 0.),1.)
-		var step := step_target(clip,t,side)
-		feet.append(step)
-		var lateral: float=step.x-side*pelvis.x-sway
-		var span := pow(thigh+shin-.0012,2.)-lateral*lateral-pow(step.z-pelvis.z,2.)
-		height=minf(height,step.y+sqrt(maxf(0.,span)))
-	skeleton.set_bone_pose_position(skeleton.find_bone("root"),root+Vector3(sway,height-pelvis.y,0.))
+		feet.append(step_target(clip,t,side))
+	if run:
+		# Both run curves stay within reach, so the knees never snap to
+		# full extension and the root can follow a smooth vertical arc.
+		running=true
+		running_body(phase,player!=null)
+	else:
+		var height := pelvis.y+.001 if clip=="idle" else .875-.017*cos(2.*TAU*(phase-.023))
+		var sway := .005+.002*sin(phase*TAU) if clip=="idle" else .019*sin(phase*TAU)
+		for step in feet:
+			var lateral := step.x-signf(step.x)*pelvis.x-sway
+			var span := pow(thigh+shin-.0012,2.)-lateral*lateral-pow(step.z-pelvis.z,2.)
+			height=minf(height,step.y+sqrt(maxf(0.,span)))
+		skeleton.set_bone_pose_position(skeleton.find_bone("root"),rest("root")+Vector3(sway,height-pelvis.y,0.))
 	for i in 2:
 		var step := feet[i]
 		var ext := ".L" if i==0 else ".R"
@@ -319,12 +425,13 @@ func stride(clip: String, phase: float) -> void:
 		var hip := skeleton.get_bone_global_pose(skeleton.find_bone("upperleg01"+ext)).origin
 		var line := Vector3(step.x,step.y,step.z)-hip
 		var axis := line.normalized()
-		var bend := Vector3(sign_x*.108,0.,1.).slide(axis).normalized()
+		var bend := Vector3(sign_x*(.027 if run else .108),0.,1.).slide(axis).normalized()
 		var d := (thigh*thigh-shin*shin+line.length_squared())/(2.*line.length())
 		var knee := axis*d+bend*sqrt(maxf(0.,thigh*thigh-d*d))
 		var a := rest("lowerleg01"+ext)-rest("upperleg01"+ext)
 		var b := rest("foot"+ext)-rest("lowerleg01"+ext)
 		orient_bone("upperleg01"+ext,Basis(Quaternion(a.normalized(),knee.normalized())))
 		orient_bone("lowerleg01"+ext,Basis(Quaternion(b.normalized(),(line-knee).normalized())))
-		var spread := .22+.048*sign_x if clip=="idle" else TOE_OUT
+		var spread := RUN_TOE_OUT if run else TOE_OUT
+		if clip=="idle": spread=.22+.048*sign_x
 		orient_bone("foot"+ext,Basis(Vector3.UP,sign_x*spread)*Basis(Vector3.RIGHT,step.w))

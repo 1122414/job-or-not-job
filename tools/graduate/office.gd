@@ -8,7 +8,7 @@ var controls: SamplePose
 var loaded := false
 var cycles := false
 var folds: Array[MeshInstance3D] = []
-var directory := "res://build/graduate-20261229-v3/game"
+var directory := "res://build/graduate-20261230-run/game"
 var file := "res://production/characters/graduate/graduate-v3.glb"
 
 func _initialize() -> void:
@@ -217,6 +217,7 @@ func shot(filename: String,target: Vector3,offset: Vector3,fov: float) -> void:
 	await RenderingServer.frame_post_draw
 	check(Engine.get_physics_frames()==tick,"Pose advanced during "+filename)
 	if filename=="03_street_walk.png": check(game.player.visual.current=="walk","Walking at readback")
+	if filename=="06_street_run.png": check(game.player.visual.current=="run","Running at readback")
 	var im := view.get_texture().get_image()
 	check(im.save_png(directory.path_join(filename))==OK,"Write "+filename)
 	print("GRADUATE_FRAME ",filename," state=",game.player.visual.current)
@@ -295,6 +296,7 @@ func capture_cycle(clip: String) -> void:
 	var previous := -1.
 	var elapsed := 0.
 	var phases: Array[float] = []
+	var stride_points := []
 	for tick in 540:
 		await physics_frame
 		if human.current!=clip:
@@ -306,15 +308,31 @@ func capture_cycle(clip: String) -> void:
 		if elapsed*30.>=phases.size():
 			capture_fit("%s%03d"%[clip,phases.size()])
 			phases.append(phase)
+			if clip=="run": stride_points.append(run_joints(human.skeleton))
 		if elapsed>=1.: break
 	check(elapsed>=1. and phases.size()>=30,"Full animation cycle for "+clip)
 	var file_out := FileAccess.open(directory.path_join(clip+".json"),FileAccess.WRITE)
 	if file_out==null:
 		check(false,"Write animation times for "+clip)
 		return
-	file_out.store_string(JSON.stringify({"cycle":elapsed,"phases":phases},"\t"))
+	var timing := {"cycle":elapsed,"phases":phases}
+	if clip=="run":
+		timing["joints"]=stride_points
+		timing["seconds"]=human.animation.current_animation_length / human.animation.get_playing_speed()
+		check(is_equal_approx(timing.seconds*game.player.run_speed,SamplePose.RUN_SPEED),"Run speed matches stride")
+	file_out.store_string(JSON.stringify(timing,"\t"))
 	file_out.close()
 	print("GRADUATE_CYCLE ",clip," frames=",phases.size()," loops=",elapsed)
+
+# Keep joint locations in skeleton space so a camera turn cannot be
+# mistaken for a change in the runner's form.
+func run_joints(sk: Skeleton3D) -> Array:
+	var points := []
+	for side in [".L",".R"]:
+		for joint in ["upperleg01","lowerleg01","foot","upperarm01","lowerarm01","wrist"]:
+			var p := sk.get_bone_global_pose(sk.find_bone(joint+side)).origin
+			points.append([p.x,p.y,p.z])
+	return points
 
 func sample(clip: String, _stride: int) -> void:
 	if cycles:
@@ -325,6 +343,8 @@ func sample(clip: String, _stride: int) -> void:
 			game.player.position=start
 			Input.action_press("run")
 			await capture_cycle("run")
+			game.player.position=start
+			await shot("06_street_run.png",start+Vector3.UP*.88,Vector3(-1.9,.15,-2.57),39)
 			Input.action_release("run")
 			game.player.position=start
 	if clip!="work": return

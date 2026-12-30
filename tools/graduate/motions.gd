@@ -90,7 +90,7 @@ func seated_hands(clip: String, phase: float) -> void:
 		contact_solver.rest_on_lap(side)
 
 func sample() -> void:
-	var output := "res://build/graduate-20261229-v3/motion.json"
+	var output := "res://build/graduate-20261230-run/motion.json"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--output="): output=arg.trim_prefix("--output=")
 	human=HumanVisual.new()
@@ -111,7 +111,9 @@ func sample() -> void:
 		if key!="Portrait":
 			player.play(key,0.)
 			duration=player.get_animation(key).length
-		var count := 120 if key in ["walk","run"] else maxi(24,ceili(duration*24))
+		var count := 120 if key=="walk" else maxi(24,ceili(duration*24))
+		# A rolling toe moves quickly between keys even on a short loop.
+		if key=="run": count=240
 		var tracks := {}
 		var origins := []
 		for i in sk.get_bone_count():
@@ -141,6 +143,7 @@ func sample() -> void:
 					used=true
 					break
 			if not used: tracks.erase(bone)
+		if key=="run": duration=SamplePose.RUN_PERIOD
 		clips.append({"name":key,"seconds":duration,"rotations":tracks,"root":origins})
 		print("GRADUATE_MOTION ",key," poses=",count+1," active rotations=",tracks.size())
 	var dir := ProjectSettings.globalize_path(output).get_base_dir()

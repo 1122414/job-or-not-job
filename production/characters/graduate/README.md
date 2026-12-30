@@ -1,8 +1,16 @@
 # 毕业生 · 男性主角三维样板
 
-[第三版可动模型](graduate-v3.glb) · [第三版实拍与实测](../../../docs/evidence/2026-12-29-graduate-v3/README.md) · [第二版模型](graduate-v2.glb) · [第二版实测与镜头](../../../docs/evidence/2026-12-29-graduate-v2/README.md) · [第一版模型](graduate.glb) · [造型参考](../../../docs/evidence/2026-10-01-protagonist-concept/male-graduate-v1.png) · [第一版检查](../../../docs/evidence/2026-12-29-graduate/README.md)
+[第三版可动模型](graduate-v3.glb) · [跑步前后对照](../../../docs/evidence/2026-12-30-graduate-run/README.md) · [第三版造型与实测](../../../docs/evidence/2026-12-29-graduate-v3/README.md) · [第二版模型](graduate-v2.glb) · [第二版实测与镜头](../../../docs/evidence/2026-12-29-graduate-v2/README.md) · [第一版模型](graduate.glb) · [造型参考](../../../docs/evidence/2026-10-01-protagonist-concept/male-graduate-v1.png) · [第一版检查](../../../docs/evidence/2026-12-29-graduate/README.md)
 
 依据[已经选定的形象](../../../docs/2026-10-01_男性主角视觉样板与制作计划.md)制作一名刚毕业的年轻求职者，姓名留给玩家。黑色分缝短发，浅蓝灰敞襟衬衫配米白圆领内搭，袖口卷起，深灰直筒裤配米灰系带鞋。样板在制作目录内，`.gdignore` 将其排除于自动导入。启动原游戏仍是原主角。
+
+## 2026-12-30 跑步调整
+
+当前 `graduate-v3.glb` 只更新了 `run`。需要原跑姿时，取提交 `e701406` 的同名文件与同版脚本。两版的外观、绑定与另外五段动作相同。见[同机位落地对照](../../../docs/evidence/2026-12-30-graduate-run/landing.png)与[实机跑步](../../../docs/evidence/2026-12-30-graduate-run/06_street_run.png)。
+
+- 独立 GLB 在原地跑一整轮为 0.70 秒，包含左右各一步。按 3.44 m/s 移动时使用 1 倍速，一轮前进 2.408 m。与其他速度匹配时，按实际速度除以 3.44 设置播放倍率。
+- `office.gd` 的临时试装保留游戏原有 1 秒动作和 `HumanVisual` 的变速逻辑。按住加速键时速度为 5.5 m/s，一轮约 0.625 秒。它使用另一条匹配长步幅的脚踝轨迹，避免把预览的步频再次叠加。
+- `audit.py` 每轮检查 480 个跑步时刻，包含烘焙关键帧之间的插值。检验双脚支撑、腾空、膝角变化、肘部外张与同侧上臂和大腿的摆动方向。具体数据见[跑步复核](../../../docs/evidence/2026-12-30-graduate-run/README.md)。
 
 ## 第三版
 
@@ -16,7 +24,7 @@
 
 ## 文件和来源
 
-- `graduate-v3.glb` 共 41,120,716 字节，含 320,426 个三角形、49 个蒙皮网格、28 个材质、22 张内嵌图像、163 根骨骼和 6 段动作。默认绑定姿势用于换动作，查看自然站姿请选择 `Portrait`。第 0 秒是放松站姿，第 2 秒轻转头看向镜头，4 秒回到原位。另有 `idle`、`walk`、`run`、`sit` 和 `work`。表情通过 `blink`、`brow_raise`、`brow_lower`、`mouth_open` 控制。表情要同时驱动所有具有同名形态键的网格，包括眼睑上的毛发和口腔附件。
+- `graduate-v3.glb` 共 41,218,904 字节，含 320,426 个三角形、49 个蒙皮网格、28 个材质、22 张内嵌图像、163 根骨骼和 6 段动作。默认绑定姿势用于换动作，查看自然站姿请选择 `Portrait`。第 0 秒是放松站姿，第 2 秒轻转头看向镜头，4 秒回到原位。另有 `idle`、`walk`、`run`、`sit` 和 `work`。表情通过 `blink`、`brow_raise`、`brow_lower`、`mouth_open` 控制。表情要同时驱动所有具有同名形态键的网格，包括眼睑上的毛发和口腔附件。
 - 人体、皮肤底色、口腔附件、脸部形变和骨架取自项目已有的 [MakeHuman 系统资产](../cc0-2026-09-29/README.md)，依据 [CC0](../cc0-2026-09-29/source/LICENSE.ASSETS.md) 使用。[来源和校验值](../cc0-2026-09-29/provenance.json)可追溯。按原主角的骨骼静置矩阵调整颅面和眼睑，保留原手指拓扑，裤子基于 `male_casualsuit01` 的裤片改制。衣物遮挡部分只保留需要的皮肤，不能直接脱衣换装。
 - [制作脚本](../../../tools/graduate/)生成发束、发丝、眉毛、上睫毛、球形眼球、虹膜、两层上装、袖口、领口、胸袋、扣眼、缝线、鞋底与鞋带。手指使用原生顶点权重，平滑只沿相连网格传播，保留掌心接触面。鞋跟随脚骨，未做单独的鞋底弯折。
 - [项目主角动作库](../../../assets/animations/cast/README.md)中待机与走跑上身来自 Quaternius Universal Animation Library Standard（[来源](../../quaternius/standard-2025-06-10/provenance.json)和 [CC0](../../quaternius/standard-2025-06-10/LICENSE)）。下肢支撑、坐姿和触物沿用项目计算。[motions.gd](../../../tools/graduate/motions.gd)另作站姿、手指收拢和前臂旋转分配，为较宽的外衣调整待机和走路摆臂。没有替换正式动作库。
@@ -27,12 +35,12 @@
 
 ## 在项目根复建第三版
 
-本次使用 Godot 4.7.1、Python 3.12.7、NumPy 2.4.6、Blender 4.5.9 LTS。命令中的 `blender` 可替换为项目已有 Blender 可执行文件的绝对路径。先在完成导入的项目副本中执行。输出均在 `build/graduate-20261229-v3/`。若是新副本，在首次打开 Godot 前先建立 `build/.gdignore`，避免重复导入构建产物。
+本次使用 Godot 4.7.1、Python 3.12.7、NumPy 2.4.6、Blender 4.5.9 LTS。命令中的 `blender` 可替换为项目已有 Blender 可执行文件的绝对路径。先在完成导入的项目副本中执行。输出均在 `build/graduate-20261230-run/`。若是新副本，在首次打开 Godot 前先建立 `build/.gdignore`，避免重复导入构建产物。
 
 ```sh
 mkdir -p build
 test -e build/.gdignore || touch build/.gdignore
-out="$PWD/build/graduate-20261229-v3"
+out="$PWD/build/graduate-20261230-run"
 godot --headless --path . --script tools/graduate/motions.gd -- --isolated-startup --no-mouse-capture
 python3 tools/graduate/build.py --motion "$out/motion.json"
 cmp "$out/graduate.glb" production/characters/graduate/graduate-v3.glb
@@ -63,6 +71,14 @@ godot --headless --path "$trial" --import
 godot --headless --path "$trial" --script check_import.gd
 ```
 
+### 只看跑步循环
+
+```sh
+blender --background --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python tools/graduate/studio.py -- "$out" --run-loop
+```
+
+单独执行这条命令会生成 `graduate-run.blend`。在导入前将帧率设为 60，打开后按空格即可循环。播放范围是 0–41 帧，第 42 帧与第 0 帧姿势相同，只用作闭环关键帧。
+
 ### 一键播放的动作工程
 
 在同一目录另存带非线性动画轨道的 `graduate-motion.blend`。使用 Blender 4.5 打开，按空格播放，或在时间轴跳到下列任一镜头。所有动作、相机、布景和表情都可编辑。无需打开脚本执行权限。
@@ -89,7 +105,7 @@ godot --path . --minimized --disable-render-loop --fixed-fps 60 --script tools/g
 blender --background --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python tools/graduate/audit.py -- "$out" --live
 ```
 
-为检查换动作后残留的前臂扭转，再采集工位、沙发、待机、步行和跑步五个完整周期。此检查会推进时间，另存一份输出以保留前面的固定时刻。使用相同的 GLB，检查结果在 `$sweep/game/live-cycles.json`。
+为检查换动作后残留的前臂扭转，再采集工位、沙发、待机、步行和跑步五个完整周期。跑步时额外保存关节坐标和第六张街头实拍。此检查会推进时间，另存一份输出以保留前面的固定时刻。使用相同的 GLB，检查结果在 `$sweep/game/live-cycles.json`。
 
 ```sh
 sweep="$out/sweep"

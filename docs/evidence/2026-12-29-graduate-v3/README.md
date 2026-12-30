@@ -1,6 +1,8 @@
 # 毕业生第三版 · 2026-12-29
 
-[第三版模型](../../../production/characters/graduate/graduate-v3.glb) · [原设定](../2026-10-01-protagonist-concept/male-graduate-v1.png) · [第二版](../2026-12-29-graduate-v2/README.md) · [制作来源与复建命令](../../../production/characters/graduate/README.md) · [测量记录](measurements.json) · [格式验证](validation.json)
+本页保留 `e701406` 的原始造型和动作数据。同一路径下的模型在 12 月 30 日单独更新了跑步，见[前后实测](../2026-12-30-graduate-run/README.md)。
+
+[当前第三版模型](../../../production/characters/graduate/graduate-v3.glb) · [原设定](../2026-10-01-protagonist-concept/male-graduate-v1.png) · [第二版](../2026-12-29-graduate-v2/README.md) · [制作来源与复建命令](../../../production/characters/graduate/README.md) · [测量记录](measurements.json) · [格式验证](validation.json)
 
 从 `b2353ed` 继续精修一名男性毕业生。比较基准为第二版 GLB，只在隔离流程中替换人物。正式场景、角色、动作库和存档未变。可先看 [近景](study.png)、[侧脸](side.png) 和 [游戏中的交谈](04_closeup_talk.png)，三者采用不同的相机和光照。
 

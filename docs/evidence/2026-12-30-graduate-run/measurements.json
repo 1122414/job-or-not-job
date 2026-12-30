@@ -1,0 +1,273 @@
+{
+  "date": "2026-12-30",
+  "asset": "production/characters/graduate/graduate-v3.glb",
+  "baseline_commit": "e701406",
+  "comparison": {
+    "old_sha256": "6d20d33394d1ce841da14d463518e2234dba51ef0b89aa79fb75f877c6a94365",
+    "new_sha256": "ae777d34db99ca700ccffca33a908036c0a75db4b37036cc8dce4b73dc861a3f",
+    "same_skin_and_mesh_accessors": 414,
+    "same_embedded_images": 22,
+    "same_glb_channels": {
+      "Portrait": 66,
+      "idle": 63,
+      "walk": 66,
+      "sit": 60,
+      "work": 61
+    },
+    "changed": [
+      "run"
+    ]
+  },
+  "portable": {
+    "samples_per_loop": 480,
+    "flight_clearance_threshold_mm": 0.5,
+    "speed_m_s": 3.44,
+    "before": {
+      "cycle_seconds": 1,
+      "steps_per_minute": 120.0,
+      "expected_travel_per_step_m": 1.72,
+      "grounded_fraction": 0.25,
+      "form": {
+        "L": {
+          "knee_min_deg": 6.1276,
+          "knee_max_deg": 116.4538,
+          "peak_deg_s": 1328.1037,
+          "arm_thigh_correlation": -0.195,
+          "elbow_out_mm": 159.2662,
+          "wrist_travel_mm": 240.88
+        },
+        "R": {
+          "knee_min_deg": 6.1276,
+          "knee_max_deg": 116.4538,
+          "peak_deg_s": 1328.1108,
+          "arm_thigh_correlation": -0.2775,
+          "elbow_out_mm": 149.33,
+          "wrist_travel_mm": 231.3947
+        }
+      },
+      "flight_ms": [
+        222.92,
+        222.92
+      ],
+      "L": {
+        "low_mm": -1.0152,
+        "high_mm": 0.6407,
+        "lift_mm": 168.0038,
+        "travel_error_mm": 3.2767
+      },
+      "R": {
+        "low_mm": -1.0152,
+        "high_mm": 0.6407,
+        "lift_mm": 168.0038,
+        "travel_error_mm": 3.2771
+      }
+    },
+    "after": {
+      "cycle_seconds": 0.7,
+      "steps_per_minute": 171.429,
+      "expected_travel_per_step_m": 1.204,
+      "grounded_fraction": 0.35,
+      "form": {
+        "L": {
+          "knee_min_deg": 17.7632,
+          "knee_max_deg": 106.1775,
+          "peak_deg_s": 594.3935,
+          "arm_thigh_correlation": -0.8657,
+          "elbow_out_mm": 88.5448,
+          "wrist_travel_mm": 353.6936
+        },
+        "R": {
+          "knee_min_deg": 17.7632,
+          "knee_max_deg": 106.1775,
+          "peak_deg_s": 594.3946,
+          "arm_thigh_correlation": -0.8657,
+          "elbow_out_mm": 88.5448,
+          "wrist_travel_mm": 353.6936
+        }
+      },
+      "flight_ms": [
+        97.71,
+        97.71
+      ],
+      "L": {
+        "low_mm": -0.135,
+        "high_mm": 0.0421,
+        "lift_mm": 149.2368,
+        "travel_error_mm": 1.1182
+      },
+      "R": {
+        "low_mm": -0.135,
+        "high_mm": 0.0422,
+        "lift_mm": 149.2368,
+        "travel_error_mm": 1.1186
+      }
+    }
+  },
+  "standalone_fit": {
+    "Portrait": {
+      "samples": 120,
+      "overlap_frames": 0
+    },
+    "idle": {
+      "samples": 120,
+      "overlap_frames": 0
+    },
+    "walk": {
+      "samples": 120,
+      "overlap_frames": 0
+    },
+    "run": {
+      "samples": 120,
+      "overlap_frames": 0
+    },
+    "sit": {
+      "samples": 120,
+      "overlap_frames": 0
+    },
+    "work": {
+      "samples": 120,
+      "overlap_frames": 0
+    }
+  },
+  "live": {
+    "clip_samples": {
+      "work": {
+        "samples": 31,
+        "overlap_frames": 0
+      },
+      "sit": {
+        "samples": 31,
+        "overlap_frames": 0
+      },
+      "idle": {
+        "samples": 31,
+        "overlap_frames": 0
+      },
+      "walk": {
+        "samples": 31,
+        "overlap_frames": 0
+      },
+      "run": {
+        "samples": 31,
+        "overlap_frames": 0
+      }
+    },
+    "run_form": {
+      "L": {
+        "knee_min_deg": 17.1264,
+        "knee_max_deg": 113.897,
+        "peak_deg_s": 680.4732,
+        "arm_thigh_correlation": -0.8199,
+        "elbow_out_mm": 88.5437,
+        "wrist_travel_mm": 353.6192
+      },
+      "R": {
+        "knee_min_deg": 20.5416,
+        "knee_max_deg": 113.4907,
+        "peak_deg_s": 680.7336,
+        "arm_thigh_correlation": -0.8202,
+        "elbow_out_mm": 88.5402,
+        "wrist_travel_mm": 353.5626
+      }
+    },
+    "cycle_seconds": 0.6254545,
+    "speed_m_s": 5.5,
+    "steps_per_minute": 191.86,
+    "repeat_matches": [
+      "live-fit.json",
+      "live-cycles.json",
+      "run.json",
+      "06_street_run.png"
+    ],
+    "previous_match": [
+      "01_office_desk.png",
+      "02_home_sofa.png",
+      "03_street_walk.png",
+      "04_closeup_talk.png",
+      "05_keyboard.png"
+    ],
+    "exit_warning_texture_rids": 7
+  },
+  "validation": {
+    "numErrors": 0,
+    "numWarnings": 0,
+    "numInfos": 0,
+    "numHints": 0
+  },
+  "blender": {
+    "skinned_meshes": 49,
+    "bones": 163,
+    "packed_images": 22,
+    "actions": [
+      "Portrait",
+      "idle",
+      "run",
+      "sit",
+      "walk",
+      "work"
+    ],
+    "view": "02 Three quarter"
+  },
+  "timeline": {
+    "frames": 252,
+    "fps": 24,
+    "markers": {
+      "portrait": 0,
+      "walk": 48,
+      "run": 96,
+      "seated": 144,
+      "desk": 180,
+      "typing": 216
+    },
+    "bones": 163,
+    "shapes": 55,
+    "blink_surfaces": 4,
+    "max_blink_error": 1.2331995424830211e-08,
+    "max_camera_and_backdrop_error": 5.794712708994973e-07,
+    "max_bone_matrix_component_error": 0.0,
+    "max_shape_error": 0.0
+  },
+  "run_loop": {
+    "fps": 60,
+    "frames": [
+      0,
+      41
+    ],
+    "wrap_key": 42,
+    "compared": 43,
+    "max_bone_and_shape_error": 4.76837158203125e-07,
+    "max_seam_error": 0.0
+  },
+  "reel": {
+    "total_frames": 252,
+    "replaced": [
+      96,
+      143
+    ],
+    "other_decoded_frames_identical": 204
+  },
+  "comparison_video": {
+    "fps": 60,
+    "frames": 1050,
+    "seconds": 17.5
+  },
+  "three": {
+    "switch_samples": 48,
+    "max_bone_matrix_delta": 0
+  },
+  "tests": {
+    "godot": [
+      "gait",
+      "locomotion",
+      "locomotion_blend",
+      "authored_motion",
+      "cast_resources",
+      "cast_face",
+      "cast_deformation",
+      "hand_contact",
+      "seating",
+      "body_support"
+    ],
+    "character_python": 20
+  }
+}
