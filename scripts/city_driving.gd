@@ -109,8 +109,9 @@ func sync_driver() -> void:
 	game.player.position=active.to_global(active.seat())
 	game.player.velocity=Vector3.ZERO
 	game.player.seated=true
-	game.player.visual.rotation.y=active.rotation.y
-	if not active.boarding: active.pose_driver(game.player.visual)
+	if not game.player.passage.vehicle:
+		game.player.visual.rotation.y=active.rotation.y
+		if not active.boarding: active.pose_driver(game.player.visual)
 
 func car_for(id: String) -> CityCar:
 	if id=="bus_101": return game.transit.bus
@@ -159,6 +160,7 @@ func enter(car: CityCar) -> bool:
 	game.player.spring.add_excluded_object(car.get_rid())
 	game.player.yaw=car.rotation.y
 	game.player.pitch=-0.15
+	if not occupied: game.player.passage.begin(game.player,car,game.player.position,true)
 	sync_driver()
 	if occupied: step_entry(0)
 	game.queue_save()
@@ -181,7 +183,9 @@ func leave() -> bool:
 		query.collision_mask=3
 		if not get_world_3d().direct_space_state.intersect_ray(query).is_empty(): continue
 		active.speed=0
+		var car := active
 		var left_bus := active.bus_mode
+		game.player.passage.begin(game.player,car,point,false)
 		detach()
 		game.player.position=point
 		if left_bus: game.say("101 暂离运营路线。乘客下车后，可到任一站牌交回空车。")
@@ -197,7 +201,7 @@ func detach() -> void:
 			if active.displaced: active.displaced.finish_exit()
 			if active.bus_mode: active.bus_visual.snap_doors(false)
 			else: active.visual.set_door(entry_side,0)
-		game.player.visual.position=Vector3.ZERO
+		if not game.player.passage.vehicle: game.player.visual.position=Vector3.ZERO
 		entry_elapsed=-1
 		active.speed=0
 		if active.bus_mode: active.bus_visual.set_night(false)

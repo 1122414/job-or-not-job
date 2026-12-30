@@ -61,6 +61,7 @@ static func desk(game: Node3D,assemble: bool) -> void:
 	else: body+="\n书屋便民柜台有硬壳档案资料夹。"
 	choices.append(["收好，继续自己的安排","home_leave"])
 	game.conversation={"text":body+"\n"+game.home.memory_text(),"choices":choices}
+	if game.career.facts.get(FOLDER,false): game.conversation.gesture="portfolio"
 
 static func can_give(game: Node3D,person: CityResident) -> bool:
 	return person.stable_id=="resident_liang_bo" and person.available() and person.fear<=0 and (person.hits==0 or person.apologized) and game.career.facts.get(FRAME,false) and not game.career.facts.get(GIFT,false)

@@ -86,6 +86,7 @@ func palm_target(side: String) -> Transform3D:
 func set_motion(distance: float,steering: float) -> void:
 	for wheel in wheels:wheel.rotation.x=fposmod(-distance/.43,TAU)
 	for axle in front_axles:axle.rotation.y=-steering
-	steering_wheel.basis=Basis(Vector3.RIGHT,1.05)*Basis(Vector3.UP,-steering*2.5)
+	var ratio := 2.5 if driver.visible else CityCar.GRADUATE_WHEEL_RATIO
+	steering_wheel.basis=Basis(Vector3.RIGHT,1.05)*Basis(Vector3.UP,-steering*ratio)
 	for side in ["L","R"]:
 		driver.contacts.reach(side,palm_target(side));driver.contacts.fingers(side,.72)

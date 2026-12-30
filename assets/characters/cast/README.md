@@ -1,8 +1,21 @@
 # 关键人物运行资源
 
-主角、小夏、周工、阿乐、阿诚、方总及赵总使用 Blender Studio Human Base Meshes v1.4.1 的 CC0 男性半风格化基体。林岚与许姐使用同包的女性基体。来源、指纹、骨架参考、尺寸及贴图名见 [provenance.json](provenance.json)。随 GLB 保留提取的 PNG 和 Godot 的 `.import`，以复现压缩、mipmap、各向异性过滤和按表面生成的 LOD。
+主角使用[毕业生第三版](../../../production/characters/graduate/README.md)的 MakeHuman 基体与项目自制服装。游戏版 `protagonist.glb` 依赖同目录下的 [graduate/](graduate/) 贴图，沿用 163 骨与原有动作库。完整 32 万三角面的独立展示版仍在制作源目录。运行版合并了两处同材质小裁片，保留全部 320,426 个三角面，坐姿由实际座高、脚底和衣摆共同适配。
 
-## 按配方重建
+小夏、周工、阿乐、阿诚、方总及赵总使用 Blender Studio Human Base Meshes v1.4.1 的 CC0 男性半风格化基体。林岚与许姐使用同包的女性基体。来源、指纹、骨架参考、尺寸及贴图名见 [provenance.json](provenance.json)。其中 `stylized_source` 单独保存八位同事共用的制作参考。随 GLB 保留 PNG 和 Godot 的 `.import`，以复现压缩、mipmap、各向异性过滤和按表面生成的 LOD。
+
+## 从定稿安装主角
+
+在仓库根目录执行。省略 `--install` 时只写入 `build/graduate-runtime/`。请保留仓库已提交的导入配置。脸、虹膜、衬衫、内搭、罗纹与裤装沿用旧主角六张贴图的资源标识，已有 Godot 缓存也能解析升级时的引用。
+
+```sh
+python3 tools/graduate/install.py --install
+godot --headless --editor --path . --import
+godot --headless --path . --script tools/bake_character_animations.gd -- --cast=protagonist
+godot --headless --fixed-fps 60 --path . --script tests/cast_resources_test.gd
+```
+
+## 按配方重建八位同事
 
 在仓库根目录，用 Blender 4.5.9、固定三个工作线程执行下列命令。省略 `--install` 时产物写入 `build/wave9a-core-male-cast/<角色>/`，林岚使用 `build/wave9b-lin-lan/lin_lan/`。`--cast` 接受配方清单中的八位同事。阿诚、方总、赵总、许姐的默认输出在 `build/wave10-full-office-cast/<角色>/`。加入多个角色时，先部署全部 GLB，再执行一次导入并分别烘焙。
 
@@ -12,7 +25,7 @@ godot --headless --editor --path . --import
 godot --headless --path . --script tools/bake_character_animations.gd -- --cast=xiao_xia
 ```
 
-[配方清单](../../../production/characters/stylized-cast.json) 控制基体、身高、体宽、下颌、面颊、眉鼻、头发、眼镜、服装裁片与配色。男体适配使用归档的 163 骨权重场。女体独立配准五官、肩肘与腿部，沿用旧林岚原始的 163 骨 rest pose、逆绑定矩阵及身体和套裙的权重参考。来源哈希与归档路径在配方的 `rig_source` 下。需要从原件重做归档时，将 `4a3374b` 的原始 `lin_lan.glb` 路径传给 `python3 tools/archive_lin_lan_reference.py`，提取器会核对原件指纹。主角单独使用已验收的 Wave 2 静态 GLB 和 Wave 7 绑定入口。
+[配方清单](../../../production/characters/stylized-cast.json) 控制基体、身高、体宽、下颌、面颊、眉鼻、头发、眼镜、服装裁片与配色。男体适配使用归档的 163 骨权重场。女体独立配准五官、肩肘与腿部，沿用旧林岚原始的 163 骨 rest pose、逆绑定矩阵及身体和套裙的权重参考。来源哈希与归档路径在配方的 `rig_source` 下。需要从原件重做归档时，将 `4a3374b` 的原始 `lin_lan.glb` 路径传给 `python3 tools/archive_lin_lan_reference.py`，提取器会核对原件指纹。
 
 ## 复核
 

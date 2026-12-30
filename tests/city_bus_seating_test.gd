@@ -32,9 +32,10 @@ func inspect(human: HumanVisual,seat: Vector3) -> Dictionary:
 			transforms.append(human.skeleton.global_transform*human.skeleton.get_bone_global_pose(bone)*body.skin.get_bind_pose(bind))
 		for s in range(body.mesh.get_surface_count()):
 			var arrays: Array=body.mesh.surface_get_arrays(s)
-			for i in range(arrays[Mesh.ARRAY_VERTEX].size()):
+			var points := preload("res://tests/posed_vertices.gd").positions(body,s,arrays[Mesh.ARRAY_VERTEX])
+			for i in points.size():
 				var p := Vector3.ZERO
-				for slot in range(4):p+=(transforms[arrays[Mesh.ARRAY_BONES][i*4+slot]]*arrays[Mesh.ARRAY_VERTEX][i])*arrays[Mesh.ARRAY_WEIGHTS][i*4+slot]
+				for slot in range(4):p+=(transforms[arrays[Mesh.ARRAY_BONES][i*4+slot]]*points[i])*arrays[Mesh.ARRAY_WEIGHTS][i*4+slot]
 				vertices+=1
 				if absf(p.x-seat.x)>.27:continue
 				if p.z>seat.z-.24 and p.z<seat.z+.13 and p.y>.6 and p.y<1.07:
@@ -66,6 +67,8 @@ func run() -> void:
 		var seat := CityPassengers.SEATS[0]
 		human.fit_seat(.79-seat.y)
 		human.position=seat+human.seated_offset+Vector3.UP*human.seat_delta
+		if outfit=="protagonist":
+			check(human.shirt_panels.size()==9 and human.shirt_panels.all(func(p):return p.get_blend_shape_value(1)==1.),"低座位衣摆必须收起")
 		results[outfit]=[]
 		for phase in [0.0,.4,2.0,3.8]:
 			human.animation.stop();human.animation.play("sit",0)

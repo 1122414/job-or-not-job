@@ -7,6 +7,10 @@ const ACCELERATION := 4.0
 const BRAKING := 9.0
 const WHEELBASE := 2.65
 const SEAT := Vector3(-0.43,0.13,0.10)
+# Visible handwheel travel only. The tyre angle, driving model and save data
+# retain their full range. Keep both hands on the same two points on the rim.
+const GRADUATE_WHEEL_RATIO := .72
+const GRADUATE_GRIP_ANGLE := .91
 var stable_id := ""
 var title := "城区共享车"
 var traffic := false
@@ -152,16 +156,20 @@ func animate_wheels(delta: float, braking: bool) -> void:
 		return
 	for tire in wheels:tire.rotation.x=fposmod(tire.rotation.x-speed*delta/.34,TAU)
 	for pivot in front_wheels:pivot.rotation.y=-steering
-	steering_wheel.basis=Basis(Vector3.RIGHT,1.05)*Basis(Vector3.UP,-steering*2.5)
+	var ratio := GRADUATE_WHEEL_RATIO if not driver or taken else 2.5
+	steering_wheel.basis=Basis(Vector3.RIGHT,1.05)*Basis(Vector3.UP,-steering*ratio)
 	braking_now=braking;update_lights()
 	if driver and not taken:pose_driver(driver)
 
 func palm_target(side: String) -> Transform3D:
-	if bus_mode: return bus_visual.palm_target(side)
+	if bus_mode and not taken: return bus_visual.palm_target(side)
+	var rim := bus_visual.steering_wheel if bus_mode else steering_wheel
 	var sign_value := -1.0 if side=="L" else 1.0
 	var normal := Vector3(-sign_value,0,0)
 	var along := Vector3(0,0,-1)
-	return steering_wheel.global_transform*Transform3D(Basis(along.cross(normal),along,normal),Vector3(sign_value*.205,0,0))
+	var frame := rim.global_transform
+	if not driver or taken: frame=frame.rotated_local(Vector3.UP,sign_value*GRADUATE_GRIP_ANGLE)
+	return frame*Transform3D(Basis(along.cross(normal),along,normal),Vector3(sign_value*.205,0,0))
 
 func pose_driver(human: HumanVisual) -> void:
 	for side in ["L","R"]:

@@ -152,7 +152,7 @@ def live_frame(directory, shot):
     return row
 
 
-def live(directory, cycles=False):
+def live(directory, cycles=False, steering=False):
     report = {}
     for i in range(1,7 if cycles else 6):
         shot = f"{i:02d}"
@@ -162,6 +162,13 @@ def live(directory, cycles=False):
     (directory/'live-fit.json').write_text(json.dumps(report,indent=2)+'\n')
     if any(r['overlap'] for r in report.values()) or max(report['02']['hand_clearance_mm'])>3:
         raise ValueError("Review the marked in-game surfaces")
+    if steering:
+        poses = [live_frame(directory, f'steer{i:02d}') for i in range(17)]
+        (directory/'live-steering.json').write_text(json.dumps(poses, indent=2)+'\n')
+        hits = [(i, row['overlap']) for i, row in enumerate(poses) if row['overlap']]
+        print('LIVE_STEERING', len(poses), 'frames', len(hits), 'flagged')
+        if hits:
+            raise ValueError(f'Steering intersections: {hits[:4]}')
     if not cycles:
         return
 
@@ -501,6 +508,6 @@ if __name__ == '__main__':
     args = sys.argv[sys.argv.index("--")+1:]
     directory = Path(args[0]).resolve()
     if '--live' in args:
-        live(directory/'game','--motion-cycles' in args)
+        live(directory/'game','--motion-cycles' in args,'--steering' in args)
     else:
         sample(directory,int(args[1]) if len(args)>1 else 48)

@@ -4,40 +4,54 @@
   "characters": [
     {
       "id": "protagonist",
-      "sha256": "7f111ce46884970ba50b33bd34c0f458735d03eac0243d44adeab03cd2a12665",
-      "bytes": 3404712,
+      "sha256": "db1e1eecc9809eddcf78dc1513308062671c46aa028c3bdc6cb1942d7cb640e7",
+      "bytes": 18952052,
       "bones": 163,
-      "triangles": 88828,
-      "materials": 22,
+      "triangles": 320426,
+      "materials": 28,
       "expressions": [
         "blink",
         "brow_raise",
         "brow_lower",
         "mouth_open"
       ],
-      "height_m": 1.78,
-      "textures": [
-        "complexion_apricot",
-        "iris_umber",
-        "Oxford_reverse",
-        "Oxford_blue_grey",
-        "Cotton_ecru",
-        "Charcoal_twill"
-      ],
-      "source": "Blender Studio Human Base Meshes v1.4.1 / Body Male - Stylized",
-      "license": "CC0-1.0",
-      "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
-      "static_glb_sha256": "3288202867b3d5167d7d63aad444e5d6efa87b2099114c9daf73ecf0cf8c23bb",
-      "rig_source": {
-        "path": "production/characters/cc0-2026-09-29/protagonist-weight-reference.bin",
-        "sha256": "70769757d0aa45eb3a0a9bb89e4acc34f45105025831d812ca4cda5ccdf96c48",
-        "derived_from": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832",
-        "description": "MakeHuman CC0 joint hierarchy, inverse binds and original skin/cloth weight fields"
+      "height_m": 1.763921,
+      "textures": {
+        "graduate/skin_normal.png": "ee487125e6ae74e935f76ed422f8eaab122979751e2c7d9c62b824dad40d3bce",
+        "graduate/face_roughness.png": "48b334a00f6da9be5fdc2e1c34994b10369488098bc617ddea8a081e9b04b8e2",
+        "graduate/face.png": "8845bfcdac1bd13b0aadd6c1bfb172f59d87b0d5b64a93f97b225789d3707c7c",
+        "graduate/hands.png": "f50016a5507fc687dc8df06599c8ea48de950cd185de33a71cafc1319ddab4d5",
+        "graduate/hand_roughness.png": "7152f4906f9ee4239a8cd61162dcc6b64512c7f18d1e607767649d6e5eaeb8cb",
+        "graduate/iris.png": "52365ea0ac05d408b0a6ec8985cb5397166ab59232c639597bdc29b0683f62d6",
+        "graduate/hair.png": "e63d04b0ecb3eb17682fe06eaec665e89a0edfeb6d8c860067c654d020dcbf6d",
+        "graduate/hair_normal.png": "ebfc85fec02f186a8b50c9e73f3718b9d1531416802fe89c16d0af5aafc1966c",
+        "graduate/hairline.png": "b397b31b0dbc640a51d915d8ab7f7c5943325ede093eff40972cf7030a19e56c",
+        "graduate/shirt.png": "ff4a187107fb41c65e0e30ca5f5ad34adbcc8935e1b386a28e3df1076000b230",
+        "graduate/shirt_normal.png": "a2045028b61daf504c2a0912cf7196d8dc4c510369763ce7d9d24771de4dbe7f",
+        "graduate/tee.png": "01d665db70188721876d57a75d4a989b92344e665cb17b67d14d78349a5325fb",
+        "graduate/tee_normal.png": "d1c16c10ce5b07b56e891df73a9779c586ebde6a94593bd177c6b8a8874f93ec",
+        "graduate/rib.png": "363a8de2dd411626f84ff8521385f00bf4d5b46b17725264f27d5b7e73e15815",
+        "graduate/rib_normal.png": "08ed658a083dbd2428846cd6c3b3767aa820aeb04f107e16147cd704dc8996a4",
+        "graduate/trousers.png": "c9c737b49864e82d4b5e1f820fb2908c5b3ea810e9bed5c2a4f26c1966d4b9f1",
+        "graduate/trousers_normal.png": "16088790f2c11a03e99214e8adf8bc90d630ab8ca4a15cc37b8b971927b7daae",
+        "graduate/suede.png": "da0e2cc6a3dfa1085684d0e82a0b5c9bb3828d276c937c2d6982f8f80104234e",
+        "graduate/suede_normal.png": "5f30f09b303aa5e469659aa87d25ea89fc1dc227e485ac19b7edfca4c6cced36",
+        "graduate/leather_normal.png": "6a9017c569d65e7344f24e5a1426213b9c3d61d934eb53817b857f43f504f4a8",
+        "graduate/leather.png": "da69d13489fc8d53d8333c2726e9175d7695b2dcf212eefa5bf3bdf25cf24fb4",
+        "graduate/details.png": "22e0134e01e38fae8cffe21308034fb062beef9ffba308ccfedf965983688039"
       },
+      "source": "production/characters/graduate/graduate-v3.glb",
+      "source_sha256": "ae777d34db99ca700ccffca33a908036c0a75db4b37036cc8dce4b73dc861a3f",
+      "base": "Original overshirt, tee, groom and sneakers. MakeHuman hm08 CC0 base, rig and adapted trousers.",
+      "license": "CC0-1.0 (MakeHuman base and rig), original project artwork",
       "build_scripts": [
-        "tools/build_stylized_protagonist.py",
-        "tools/build_rigged_protagonist.py"
-      ]
+        "tools/graduate/build.py",
+        "tools/graduate/install.py"
+      ],
+      "import_scripts": {
+        "tools/import_cast.gd": "d68d2698ee9abd4fa0d17aeefb8baca3706589807ac8551aeda20314503e65ff",
+        "tools/graduate/import_player.gd": "43e6700f7c9ec208bf7d27f3976125ce543c5affb124090a1a3dd39de2f52927"
+      }
     },
     {
       "id": "lin_lan",
@@ -366,5 +380,20 @@
   "license": "CC0-1.0",
   "source_manifest": "production/characters/cc0-2026-09-29/provenance.json",
   "generator": "tools/build_character_cast.py",
-  "stylized_recipes_sha256": "74e15e9ad752dc93546df5ea7474821d55bd7e9f6bcf7b90bd6a7627251f72a8"
+  "stylized_recipes_sha256": "74e15e9ad752dc93546df5ea7474821d55bd7e9f6bcf7b90bd6a7627251f72a8",
+  "stylized_source": {
+    "source": "Blender Studio Human Base Meshes v1.4.1 / Body Male - Stylized",
+    "license": "CC0-1.0",
+    "source_blend_sha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+    "rig_source": {
+      "path": "production/characters/cc0-2026-09-29/protagonist-weight-reference.bin",
+      "sha256": "70769757d0aa45eb3a0a9bb89e4acc34f45105025831d812ca4cda5ccdf96c48",
+      "derived_from": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832",
+      "description": "MakeHuman CC0 joint hierarchy, inverse binds and original skin/cloth weight fields"
+    },
+    "build_scripts": [
+      "tools/build_stylized_protagonist.py",
+      "tools/build_rigged_protagonist.py"
+    ]
+  }
 }

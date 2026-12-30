@@ -1,15 +1,14 @@
 extends "res://tests/review_live_protagonist.gd"
 ## Same recruitment, assigned workstation, sofa and street checks as the live
-## protagonist. Substitute an in-memory model only inside the isolated test.
+## protagonist. The optional --model override is only for comparing portable files.
 
-const SamplePose = preload("res://tools/graduate/sample_pose.gd")
+const SamplePose = preload("res://scripts/graduate_pose.gd")
 
 var controls: SamplePose
 var loaded := false
 var cycles := false
-var folds: Array[MeshInstance3D] = []
 var directory := "res://build/graduate-20261230-run/game"
-var file := "res://production/characters/graduate/graduate-v3.glb"
+var file := ""
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -41,7 +40,6 @@ func run() -> void:
 	# The platform may have applied startup window flags after _initialize.
 	keep_background()
 	await super.run()
-	folds.clear()
 	HumanVisual.clear_cache()
 
 func check(ok: bool, detail: String) -> void:
@@ -65,6 +63,12 @@ func frames(count: int) -> void:
 	if not background or not pointer_free: return
 	loaded=true
 	var human: HumanVisual = game.player.visual
+	controls=human.contacts as SamplePose
+	if file.is_empty():
+		check(controls!=null and controls.player==game.player,"Runtime graduate controls")
+		check(human.shirt_panels.size()==9,"Imported seated shirt panels")
+		print("RUNTIME_GRADUATE panels=",human.shirt_panels.size())
+		return
 	var state := GLTFState.new()
 	var doc := GLTFDocument.new()
 	if doc.append_from_file(file,state,16)!=OK:
@@ -81,7 +85,7 @@ func frames(count: int) -> void:
 	human.add_child(model)
 	human.skeleton=model.find_children("*","Skeleton3D",true,false)[0]
 	human.skeleton.add_child(attachment)
-	human.face_meshes.clear()
+	human.collect_surfaces(model)
 	var filtered := {}
 	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 		var mat := mesh.mesh.surface_get_material(0) as StandardMaterial3D
@@ -100,92 +104,14 @@ func frames(count: int) -> void:
 				if not finish.has_mipmaps() and finish.generate_mipmaps()==OK:
 					mat.roughness_texture=ImageTexture.create_from_image(finish)
 			mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-			if mesh.name=="Soft fringe":
-				mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-				mat.albedo_color=Color(mat.albedo_color,.735)
-				mat.normal_scale=.38
-				mat.metallic_specular=.138
-				mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			elif mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
-				mat.alpha_antialiasing_mode=BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
-				mat.alpha_scissor_threshold=.365
-				mat.alpha_antialiasing_edge=.16
-			if mesh.name=="Face":
-				# Soften the transition into shadow at grazing angles without
-				# changing the environment or adding a camera light.
-				mat.diffuse_mode=BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-				mat.albedo_color*=Color(1.081,1.085,1.094,1.)
-				mat.normal_scale=.42
-				mat.metallic_specular=.30
-				mat.subsurf_scatter_enabled=RenderingServer.get_current_rendering_method()=="forward_plus"
-				mat.subsurf_scatter_strength=.109
-			elif mesh.name=="Eyes":
-				# In the shadow of the upper lid the street light contributes
-				# almost no specular response. Keep a faint reflected sky
-				# confined to the iris texture, including its catchlight.
-				mat.emission_enabled=true
-				mat.emission_operator=BaseMaterial3D.EMISSION_OP_MULTIPLY
-				mat.emission=Color(1.,.97,.94)
-				mat.emission_texture=mat.albedo_texture
-				mat.emission_energy_multiplier=.274
-				mat.roughness=.275
-				mat.metallic_specular=.22
-			elif String(mesh.name).begins_with("Short hair"):
-				mat.albedo_color*=Color(1.20,1.20,1.22,1.)
-				mat.metallic_specular=.20
-				mat.normal_scale=.42
-				mat.rim_enabled=true
-				mat.rim=.084
-				mat.rim_tint=.78
 			filtered[mat]=true
-		# Let the fine strands blend over the clipped base. A depth pre-pass
-		# over the dense cards exposes background colours at the part.
-		if mesh.name=="Fine hair":
-			mat.albedo_color=Color(mat.albedo_color,.497)
-			mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if mesh.name in ["teeth_base","tongue01","Mouth"]:
-			mat.metallic_specular=.025
-		if mesh.get_blend_shape_count()==0: continue
-		# The game fits the feet and pelvis to each real seat. The GLB-only
-		# 460 mm reference correction would intersect the higher office chair.
-		if mesh.find_blend_shape_by_name("seated_support")>=0: continue
-		if mesh.find_blend_shape_by_name("seated_fold")>=0:
-			check(mesh.find_blend_shape_by_name("low_seat")==1,"Sofa shape "+str(mesh.name))
-			folds.append(mesh)
-		else: human.face_meshes.append(mesh)
-	check(folds.size()==11,"Seated shirt panels")
-	controls=SamplePose.new(human)
-	controls.player=game.player
-	human.contacts=controls
-	human.grip.transform=human.contacts.palms.R
+	human.apply_character_materials(model)
+	check(human.shirt_panels.size()==11,"Portable seated shirt panels")
+	controls._init(human)
+	human.grip.transform=controls.palms.R
 	human.animation.clear_caches()
-	human.animation.mixer_applied.connect(update_hems)
 	old.free()
-	print("IN_MEMORY_GRADUATE ",FileAccess.get_sha256(file)," seat_panels=",folds.size())
-
-func update_hems() -> void:
-	var seated: bool = game.player.seated
-	var home := controls.at_home()
-	var human: HumanVisual=game.player.visual
-	controls.align_upper_body(human.current)
-	if not seated and human.animation.current_animation_length>0:
-		var phase := human.animation.current_animation_position/human.animation.current_animation_length
-		controls.stride(human.current,phase)
-		if human.current in ["idle","walk","run"]:
-			controls.relaxed_hands(human.current,phase)
-	if home and controls.floor_lift==0.:
-		var room: Node3D=game.home.room
-		for surface: MeshInstance3D in room.get_children().filter(func(node): return node is MeshInstance3D):
-			if surface.mesh is BoxMesh and surface.mesh.size.is_equal_approx(Vector3(4.3,.012,3.8)):
-				var top := surface.to_global(surface.get_aabb().end).y
-				controls.fit_rug(top-game.player.global_position.y)
-				break
-	elif not seated:
-		controls.floor_lift=0.
-	for mesh in folds:
-		mesh.set_blend_shape_value(0,1. if seated and not home else 0.)
-		mesh.set_blend_shape_value(1,1. if home else 0.)
+	print("IN_MEMORY_GRADUATE ",FileAccess.get_sha256(file)," seat_panels=",human.shirt_panels.size())
 
 func shot(filename: String,target: Vector3,offset: Vector3,fov: float) -> void:
 	if filename=="02_home_sofa.png":
@@ -223,6 +149,29 @@ func shot(filename: String,target: Vector3,offset: Vector3,fov: float) -> void:
 	print("GRADUATE_FRAME ",filename," state=",game.player.visual.current)
 	if cycles or "--surfaces" in OS.get_cmdline_user_args():
 		capture_fit(filename.left(2))
+	if filename=="04_closeup_talk.png" and "--steering" in OS.get_cmdline_user_args():
+		await capture_steering()
+
+func capture_steering() -> void:
+	# The portrait is the last normal shot. Keep the preceding timeline intact.
+	game.close_interaction()
+	var player: OfficePlayer=game.player
+	player.visual.set_facial_expression({})
+	var car: CityCar=game.driving.car_for("car_office")
+	player.position=car.to_global(Vector3(-1.65,0,0))
+	player.yaw=car.rotation.y
+	await frames(24)
+	if not game.driving.enter(car):
+		check(false,"Enter the shared car")
+		return
+	await frames(46)
+	game.driving.set_physics_process(false)
+	for i in range(-8,9):
+		car.steering=.58*i/8.
+		car.animate_wheels(0.,false)
+		await frames(2)
+		capture_fit("steer%02d"%(i+8))
+	print("STEERING_FIT poses=17")
 
 # Optional input for audit.py --live. Save the same posed vertices as the shot,
 # including active morphs. Positions are player-relative, in world axes (Y up).
@@ -242,17 +191,9 @@ func capture_fit(frame: String) -> void:
 			bones.append(space*sk.get_bone_global_pose(id)*part.skin.get_bind_pose(i))
 		var data := part.mesh.surface_get_arrays(0)
 		var rest: PackedVector3Array=data[Mesh.ARRAY_VERTEX]
-		var points := rest.duplicate()
+		var points := preload("res://tests/posed_vertices.gd").positions(part,0,rest)
 		var indices: PackedInt32Array=data[Mesh.ARRAY_BONES]
 		var weights: PackedFloat32Array=data[Mesh.ARRAY_WEIGHTS]
-		var shapes := part.mesh.surface_get_blend_shape_arrays(0)
-		for k in part.get_blend_shape_count():
-			var weight := part.get_blend_shape_value(k)
-			if is_zero_approx(weight): continue
-			var shape: PackedVector3Array=shapes[k][Mesh.ARRAY_VERTEX]
-			var absolute: bool = part.mesh.blend_shape_mode==Mesh.BLEND_SHAPE_MODE_NORMALIZED
-			for i in points.size():
-				points[i]+=weight*(shape[i]-rest[i] if absolute else shape[i])
 		for i in points.size():
 			var pos := Vector3.ZERO
 			for k in 4:

@@ -226,7 +226,7 @@ def install(person, recipe, model, path):
     try:
         fcntl.flock(directory, fcntl.LOCK_EX)
         records = json.loads(manifest.read_text())
-        source = next(row for row in records["characters"] if row["id"]=="protagonist")
+        source = records["stylized_source"]
         digest = lambda file: hashlib.sha256(file.read_bytes()).hexdigest()
         if digest(atelier.BUNDLE)!=source["source_blend_sha256"] or digest(rig.CAST)!=source["rig_source"]["sha256"]:
             raise ValueError("CC0 source mesh or rig differs from the approved reference")
@@ -251,7 +251,10 @@ def install(person, recipe, model, path):
         for dest in list(updates):
             settings=Path(str(dest)+".import")
             if not settings.exists():
-                template=(target/("protagonist"+dest.name.removeprefix(person)+".import")).read_text()
+                # Only the original cast uses these shared import settings. The
+                # graduate has its own material maps and compression policy.
+                peers = sorted(target.glob(f"*{dest.suffix}.import"))
+                template = next(f for f in peers if not f.name.startswith("protagonist.")).read_text()
                 importer, kind=("scene","PackedScene") if dest.suffix==".glb" else ("texture","CompressedTexture2D")
                 updates[settings]=(f'[remap]\nimporter="{importer}"\ntype="{kind}"\n\n[params]\n'+template.split("[params]\n",1)[1]).encode()
         records["stylized_recipes_sha256"]=digest(RECIPES)

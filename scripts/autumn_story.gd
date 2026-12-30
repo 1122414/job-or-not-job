@@ -143,8 +143,7 @@ func start_new() -> void:
 	game.career.facts["internship_extended"]=true
 	points[0].restore({})
 	game.career.facts["autumn_story"]=true
-	game.player.position=CAMPUS_SPAWN
-	game.player.yaw=0; game.player.pitch=-.08
+	game.player.start_chapter(CAMPUS_SPAWN)
 	sync_scene()
 
 func sync_scene() -> void:
@@ -172,7 +171,7 @@ func open(point: AutumnStoryPoint) -> void:
 	if not campus(): return
 	game.speaker=point
 	if point.stable_id=="story_exit":
-		game.conversation={"text":"暑期实习的确认期限已经过去。你留在学校做项目。\n毕业学年，秋招开始。简历的实习经历一栏仍是空白。","choices":[["带上简历，进入秋招","story_autumn"],["回办公室再谈谈","story_pause"]]} if data.phase=="campus_exit" else {"text":"实习还没有得到允许。可以回去继续争辩，也可以结束这次谈话。","choices":[["不再争辩，离开办公室","story_leave"],["回去继续谈","story_pause"]]}
+		game.conversation={"gesture":"resume","text":"暑期实习的确认期限已经过去。你留在学校做项目。\n毕业学年，秋招开始。简历的实习经历一栏仍是空白。","choices":[["带上简历，进入秋招","story_autumn"],["回办公室再谈谈","story_pause"]]} if data.phase=="campus_exit" else {"text":"实习还没有得到允许。可以回去继续争辩，也可以结束这次谈话。","choices":[["不再争辩，离开办公室","story_leave"],["回去继续谈","story_pause"]]}
 	elif point.person and (point.down>0 or point.fear>0):
 		game.conversation={"text":"导师暂时昏迷，无法交谈。" if point.down>0 else "导师：退后。刚才的事我不会当作没发生。实习仍未获允许。","choices":[["离开，让对方休息","story_pause"]]}
 	elif data.phase=="campus_exit":
@@ -205,8 +204,7 @@ func handle(action: String) -> bool:
 		data.phase="early_autumn"
 		game.career.record("autumn_started","毕业学年参加秋招。没有企业实习经历，保留研究项目与成果。")
 		game.close_interaction()
-		game.player.position=STREET_SPAWN; game.player.velocity=Vector3.ZERO
-		game.player.yaw=0; game.player.pitch=-.08
+		game.player.start_chapter(STREET_SPAWN)
 		game.rental.begin()
 		game.say("秋招前段 · 先找房再面试。J 查看三处房源，亲自到场核实广告与押付条件。")
 		sync_scene(); game.queue_save(); return true
@@ -287,6 +285,8 @@ func open_call(target: Node3D,reply: bool=false) -> void:
 	if reply:
 		game.conversation={"text":data.get("call_reply","")+"\n电话那头等着你结束通话。","choices":[["结束通话，保留招聘通知","story_call_done"],["先放下手机，稍后继续","story_pause"]]}
 
+	game.conversation.gesture="phone"
+
 func joined() -> void:
 	data.phase="internship"
 	data.started_at=game.payroll.minute
@@ -317,7 +317,7 @@ func show_verdict(target: Node3D) -> void:
 	var replaying: bool=data.phase!="internship"
 	if data.phase=="internship": data.phase="departure"
 	game.speaker=target
-	game.conversation={"text":"方总：演示交付和现场恢复都合格。但是最终没有正式HC，这次不能转正。实习今天结束。\n你拿出接收通知：有HC，交付达标后转正。"+arc.evidence_reply(), "choices":[["当时为什么明确说有名额","story_verdict_why"],["所以失败的不是我的考核","story_verdict_result"],["保留通知和成果，去领取实习证明","story_pause"]]}
+	game.conversation={"gesture":"offer","text":"方总：演示交付和现场恢复都合格。但是最终没有正式HC，这次不能转正。实习今天结束。\n你拿出接收通知：有HC，交付达标后转正。"+arc.evidence_reply(), "choices":[["当时为什么明确说有名额","story_verdict_why"],["所以失败的不是我的考核","story_verdict_result"],["保留通知和成果，去领取实习证明","story_pause"]]}
 	if replaying:
 		var when: String=game.recruitment.stamp(int(arc.state().ended_at)) if arc.state().ended_at>0 else "此前答辩"
 		game.conversation.text="回看结论 · "+when+"\n"+game.conversation.text.replace("实习今天结束。","实习已在当次答辩后结束。")

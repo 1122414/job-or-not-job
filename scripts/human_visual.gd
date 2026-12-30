@@ -38,7 +38,12 @@ var facial_expression := {}
 var attention_target := Vector3.ZERO
 var attention_enabled := false
 var face_clock := 0.0
+var response_brow := 0.
 var contacts: HandContact
+var shirt_panels: Array[MeshInstance3D]=[]
+var low_fold := 0.
+const GraduatePose = preload("res://scripts/graduate_pose.gd")
+const GraduateAppearance = preload("res://scripts/graduate_appearance.gd")
 
 func _ready() -> void:
 	var model_path := "res://assets/characters/"+outfit+".glb" if cast_id.is_empty() else "res://assets/characters/cast/"+cast_id+".glb"
@@ -48,12 +53,7 @@ func _ready() -> void:
 	add_child(model)
 	apply_character_materials(model)
 	for node in model.find_children("*","Skeleton3D",true,false): skeleton=node
-	if is_stylized_cast(): standing_height=0.0
-	for mesh in model.find_children("*","MeshInstance3D",true,false):
-		if mesh.get_blend_shape_count()>0: face_meshes.append(mesh)
-		if is_stylized_cast():
-			standing_height=maxf(standing_height,mesh.mesh.get_aabb().end.y)
-		elif not cast_id.is_empty() and mesh.name=="body": standing_height=mesh.get_aabb().end.y
+	collect_surfaces(model)
 	face_clock=float(variation%17)*0.19
 	process_priority=1
 	set_process(not cast_id.is_empty())
@@ -78,7 +78,7 @@ func _ready() -> void:
 	# Retarget the hip joint to the seat, rather than an arbitrary visual-root drop.
 	seated_offset=Vector3(0,0.53-hip.y,0)
 	if is_stylized_cast(): animation.mixer_applied.connect(plant_seated_feet)
-	contacts=HandContact.new(self)
+	contacts=GraduatePose.new(self) if cast_id=="protagonist" else HandContact.new(self)
 	if skeleton:
 		var attachment := BoneAttachment3D.new()
 		attachment.bone_name="wrist.R"
@@ -86,6 +86,24 @@ func _ready() -> void:
 		grip=Node3D.new()
 		attachment.add_child(grip)
 		grip.transform=contacts.palms.R
+
+func collect_surfaces(model: Node3D) -> void:
+	face_meshes.clear()
+	shirt_panels.clear()
+	if is_stylized_cast(): standing_height=0.0
+	for mesh in model.find_children("*","MeshInstance3D",true,false):
+		if mesh.find_blend_shape_by_name("seated_fold")>=0:
+			shirt_panels.append(mesh)
+		elif mesh.get_blend_shape_count()>0 and mesh.find_blend_shape_by_name("seated_support")<0:
+			face_meshes.append(mesh)
+		if is_stylized_cast():
+			standing_height=maxf(standing_height,mesh.mesh.get_aabb().end.y)
+		elif not cast_id.is_empty() and mesh.name=="body": standing_height=mesh.get_aabb().end.y
+
+func fold_shirt(amount: float) -> void:
+	for panel in shirt_panels:
+		panel.set_blend_shape_value(0,amount*(1.-low_fold))
+		panel.set_blend_shape_value(1,amount*low_fold)
 
 const RESIDENT_PALETTE := [
 	Color("d8ceb8"), Color("9eb4c4"), Color("b8c4ae"), Color("d1b19f"),
@@ -98,6 +116,9 @@ const COVERAGE_SHADER := preload("res://assets/materials/character_coverage.gdsh
 const STRIPE_SHADER := preload("res://assets/materials/character_striped_fabric.gdshader")
 
 func apply_character_materials(model: Node3D) -> void:
+	if cast_id=="protagonist":
+		GraduateAppearance.apply(model)
+		return
 	if is_stylized_cast(): return # Authored complexion, iris and fabrics.
 	var tint: Color=Color.WHITE if not cast_id.is_empty() else ROLE_TINT.get(personality,Color.WHITE)
 	if resident_index>=0: tint=RESIDENT_PALETTE[resident_index%RESIDENT_PALETTE.size()]
@@ -208,6 +229,7 @@ func update_face(delta: float) -> void:
 		for id in range(mesh.get_blend_shape_count()):
 			var key := String(mesh.mesh.get_blend_shape_name(id))
 			var weight := float(facial_expression.get(key,0.0)) if not resting else 0.0
+			if key=="brow_raise" and not resting and not facial_expression.has(key): weight=response_brow
 			mesh.set_blend_shape_value(id,maxf(weight,blink) if key=="blink" else weight)
 	for side in ["L","R"]:
 		var eye := skeleton.find_bone("eye."+side)
@@ -437,6 +459,10 @@ func gait_target(clip: String,phase: float,side: String) -> Vector2:
 # weight. Re-evaluate after planting the feet because knee angle moves that panel.
 func fit_seat(height: float,front_edge: float=.275) -> void:
 	planted_legs.clear()
+	if not shirt_panels.is_empty():
+		# The car cushion lies between the sofa and the reference chair.
+		if height>0.: low_fold=1.-smoothstep(.40,.45,height)
+		fold_shirt(1. if height>0. else 0.)
 	seat_delta=0
 	seat_forward=0
 	if height<=0 or not is_stylized_cast(): return
@@ -453,13 +479,7 @@ func fit_seat(height: float,front_edge: float=.275) -> void:
 	for i in vertices.size():
 		if vertices[i].y>lerpf(.68,.73,higher) and vertices[i].y<.96 and vertices[i].z<lerpf(-.015,-.025,higher): samples.append(i)
 	for step in 7:
-		for side in ["L","R"]:
-			var angles := seated_leg_angles(side,.53+seat_delta)
-			var k := 0
-			for joint in ["upperleg01.","lowerleg01.","foot."]:
-				planted_legs[skeleton.find_bone(joint+side)]=Quaternion(Vector3.RIGHT,angles[k])
-				k+=1
-		plant_seated_feet()
+		set_seated_legs(.53+seat_delta)
 		var transforms: Array[Transform3D]=[]
 		for i in pants.skin.get_bind_count():
 			var bone := skeleton.find_bone(pants.skin.get_bind_name(i))
@@ -490,6 +510,15 @@ func fit_seat(height: float,front_edge: float=.275) -> void:
 					seat_forward=maxf(seat_forward,clampf(front_edge-backmost,0,front_edge))
 			break
 		seat_delta+=error
+
+func set_seated_legs(hip_height: float) -> void:
+	for side in ["L","R"]:
+		var angles := seated_leg_angles(side,hip_height)
+		var k := 0
+		for joint in ["upperleg01.","lowerleg01.","foot."]:
+			planted_legs[skeleton.find_bone(joint+side)]=Quaternion(Vector3.RIGHT,angles[k])
+			k+=1
+	plant_seated_feet()
 
 func plant_seated_feet() -> void:
 	for id in planted_legs: skeleton.set_bone_pose_rotation(id,planted_legs[id])
@@ -533,8 +562,10 @@ func pose(speed: float, attacking: bool, fallen: bool, working: bool = false, ta
 	if next!=current:
 		var moving_change := next in ["walk","run","carry"] and current in ["walk","run","carry"]
 		var phase := fposmod(animation.current_animation_position/animation.current_animation_length,1.0) if moving_change else 0.0
+		if contacts is GraduatePose and not contacts.seat_change and current in ["idle","walk","run"] and next in ["idle","walk","run"]:
+			contacts.transition(.18)
 		animation.play(next,0.04 if stunned else 0.20)
+		current=next
 		if moving_change:animation.seek(phase*animation.get_animation(next).length,false)
 		if next in ["idle","work"]: animation.seek(float(variation%11)/11.0,true)
-		current=next
 	animation.speed_scale=speed/3.44 if next=="run" else speed/1.48 if next in ["walk","carry"] else 0.85+float(variation%5)*0.06

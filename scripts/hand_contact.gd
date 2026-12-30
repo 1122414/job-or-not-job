@@ -40,8 +40,14 @@ func _init(human: HumanVisual) -> void:
 				surface=vertex
 		palms[side]=rest.affine_inverse()*Transform3D(Basis(across,along,normal),surface)
 
+func contact_frame(side: String) -> Transform3D:
+	return palms[side]
+
+func elbow_pole(side: String) -> Vector3:
+	return Vector3(1 if side=="L" else -1,-.6,-.3)
+
 func palm(side: String) -> Transform3D:
-	return skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("wrist."+side))*palms[side]
+	return skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone("wrist."+side))*contact_frame(side)
 
 # Two-bone reach with a stable elbow pole. Intermediate twist bones retain their
 # imported lengths; unreachable targets clamp instead of stretching the arm.
@@ -50,7 +56,7 @@ func reach(side: String,target: Transform3D,weight: float=1.0) -> void:
 	var upper := skeleton.find_bone("upperarm01."+side)
 	var lower := skeleton.find_bone("lowerarm01."+side)
 	var wrist := skeleton.find_bone("wrist."+side)
-	var desired: Transform3D=skeleton.global_transform.affine_inverse()*target*palms[side].affine_inverse()
+	var desired: Transform3D=skeleton.global_transform.affine_inverse()*target*contact_frame(side).affine_inverse()
 	var shoulder := skeleton.get_bone_global_pose(upper).origin
 	var elbow := skeleton.get_bone_global_pose(lower).origin
 	var hand := skeleton.get_bone_global_pose(wrist).origin
@@ -59,7 +65,7 @@ func reach(side: String,target: Transform3D,weight: float=1.0) -> void:
 	var vector := desired.origin-shoulder
 	var length := clampf(vector.length(),absf(first-second)+0.001,first+second-0.002)
 	var direction := vector.normalized()
-	var pole := Vector3(1 if side=="L" else -1,-0.6,-0.3)
+	var pole := elbow_pole(side)
 	var bend := (pole-direction*pole.dot(direction)).normalized()
 	var projection := (first*first+length*length-second*second)/(2*length)
 	var solved_elbow := shoulder+direction*projection+bend*sqrt(maxf(0,first*first-projection*projection))

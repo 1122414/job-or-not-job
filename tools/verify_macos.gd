@@ -3,6 +3,24 @@ extends SceneTree
 # Run from outside the project with --main-pack and this external script.
 func _initialize() -> void: call_deferred("run")
 
+static func verify_roster(game: Node3D, actual: int) -> bool:
+	# The three rental hosts exist even while the campus hides their signs.
+	if game.rental.points.size()!=RentalSearch.OFFERS.size():
+		push_error("Packaged rental points missing")
+		return false
+	for point in game.rental.points:
+		if point.get_children().filter(func(child): return child is HumanVisual).size()!=1:
+			push_error("Expected one rental host at "+point.stable_id)
+			return false
+	var drivers: int=game.driving.cars.filter(func(car): return car.driver!=null).size()+1 # plus bus
+	var campus: int=game.story.points.filter(func(point): return point.person).size()
+	var expected: int=1+game.npcs.size()+game.population.residents.size()+game.response.helpers.size()
+	expected+=drivers+campus+RentalSearch.OFFERS.size()
+	if expected!=33 or actual!=expected:
+		push_error("Packaged scene roster differs: actual=%d expected=%d baseline=33"%[actual,expected])
+		return false
+	return true
+
 static func matches_authored(played: Animation,library: AnimationLibrary,clip: StringName) -> bool:
 	if played==null or library==null or not library.has_animation(clip): return false
 	var source := library.get_animation(clip)
@@ -39,21 +57,30 @@ func verify_cast(human: HumanVisual) -> bool:
 				var previous: int=surface_data.index_count*(2 if surface_data.vertex_count<65536 else 4)
 				var levels: Array=surface_data.get("lods",[])
 				if levels.is_empty(): return false
+				if human.cast_id=="protagonist":
+					if mesh.name=="Fine hair" and not is_equal_approx(mesh.lod_bias,.055): return false
+					if mesh.name in ["Short hair","Soft fringe"]:
+						if levels.size()!=3 or not is_equal_approx(levels[0].edge_length,.0038): return false
 				for level in levels:
 					var size: int=level.index_data.size()
 					if size<=0 or size>=previous: return false
 					previous=size
 				lod_surfaces+=1
-			var required := not stylized or mesh.name in [&"body",&"Oxford_reverse",&"Oxford_blue_grey",&"Cotton_ecru",&"Charcoal_twill"] or str(mesh.name).begins_with("Eyes")
+			var required := human.cast_id=="protagonist" or not stylized or mesh.name in [&"body",&"Oxford_reverse",&"Oxford_blue_grey",&"Cotton_ecru",&"Charcoal_twill"] or str(mesh.name).begins_with("Eyes")
 			if required and not mat.albedo_texture: return false
-			if mat.albedo_texture and not mapped.has(mat.albedo_texture):
-				var picture := mat.albedo_texture.get_image()
+			var maps := [mat.albedo_texture]
+			if human.cast_id=="protagonist": maps.append_array([mat.normal_texture,mat.roughness_texture])
+			for texture: Texture2D in maps:
+				if not texture or mapped.has(texture): continue
+				var picture := texture.get_image()
 				if not picture.is_compressed() or not picture.has_mipmaps(): return false
-				mapped[mat.albedo_texture]=true
+				mapped[texture]=true
 				bytes+=picture.get_data_size()
 	if stylized:
 		print("PACKAGED_CAST ",human.cast_id," textures=",mapped.size()," lod_surfaces=",lod_surfaces," texture_bytes=",bytes," face_meshes=",human.face_meshes.size()," bones=",human.skeleton.get_bone_count())
-		return mapped.size()==(5 if human.cast_id in ["lin_lan","xu_jie"] else 6) and bytes<36*1024*1024 and human.skeleton.get_bone_count()==163
+		if human.cast_id=="protagonist" and (human.shirt_panels.size()!=9 or lod_surfaces!=47): return false
+		var count := 22 if human.cast_id=="protagonist" else 5 if human.cast_id in ["lin_lan","xu_jie"] else 6
+		return mapped.size()==count and bytes<36*1024*1024 and human.skeleton.get_bone_count()==163
 	return true
 
 func run() -> void:
@@ -75,7 +102,7 @@ func run() -> void:
 					return
 				if not node.cast_id.is_empty(): cast_seen[node.cast_id]=true
 				count+=1
-		if count!=33 or not HumanVisual.CAST_IDS.all(func(id):return cast_seen.has(id)):
+		if not verify_roster(scene,count) or not HumanVisual.CAST_IDS.all(func(id):return cast_seen.has(id)):
 			push_error("Packaged scene roster differs: %d instances, %s" % [count,cast_seen.keys()]);quit(1);return
 		print("PACKAGED_AUTHORED_MOTION humans=",count," clips_per_human=4")
 		scene.queue_free()
@@ -330,11 +357,7 @@ func run() -> void:
 	for clip in ["idle","talk","walk","run"]:
 		if not authored.has_animation(clip):push_error("Packaged authored clip missing: "+clip);quit(1);return
 	var humans: Array=game.find_children("*","Node3D",true,false).filter(func(node): return node is HumanVisual)
-	var expected_humans: int=1+game.npcs.size()+game.population.residents.size()+game.response.helpers.size()+game.driving.cars.filter(func(car): return car.driver!=null).size()+1+game.story.points.filter(func(point): return point.person).size()
-	if humans.size()!=expected_humans:
-		push_error("Packaged character visuals missing: actual="+str(humans.size())+" expected="+str(expected_humans))
-		quit(1)
-		return
+	if not verify_roster(game,humans.size()): quit(1); return
 	for human in humans:
 		if not verify_authored(human):
 			quit(1)

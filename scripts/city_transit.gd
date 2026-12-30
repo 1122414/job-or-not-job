@@ -77,7 +77,7 @@ func sync_passenger() -> void:
 	game.player.position=bus.to_global(Vector3(0.65,0.40,-0.4))
 	game.player.velocity=Vector3.ZERO
 	game.player.seated=true
-	game.player.visual.rotation.y=bus.rotation.y
+	if not game.player.passage.vehicle: game.player.visual.rotation.y=bus.rotation.y
 
 func tick(delta: float) -> void:
 	if delta<=0: return
@@ -154,6 +154,7 @@ func board(index: int) -> bool:
 	requested=false
 	dwell=maxf(3,dwell)
 	game.panels.show_page("")
+	game.player.passage.begin(game.player,bus,game.player.position,true)
 	sync_passenger()
 	game.queue_save()
 	game.say("已乘坐 101 · E 请求下一站下车，M 查看城区")
@@ -200,6 +201,7 @@ func leave() -> bool:
 	if not game.position_clear(game.player,point):
 		game.say("站台被挡住了，清空落脚位置后再下车。")
 		return false
+	game.player.passage.begin(game.player,bus,point,false)
 	detach()
 	game.player.position=point
 	game.panels.show_page("")

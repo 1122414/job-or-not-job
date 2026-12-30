@@ -2,7 +2,17 @@ extends SceneTree
 ## Bake a relaxed presentation pose and a few representative game motions.
 ## Sampling uses a temporary HumanVisual. No AnimationLibrary resources are saved.
 
-const SamplePose = preload("res://tools/graduate/sample_pose.gd")
+const SamplePose = preload("res://scripts/graduate_pose.gd")
+# The portable clips and seated_support shape share a fixed reference chair.
+# Deriving these again from the installed trousers would feed the last build
+# back into the next bake. In-game seats still use their own measured surface.
+const REFERENCE_RISE := .07731982636451723
+const REFERENCE_FORWARD := .17584735304117205
+# Wrist-local contact centres of the same reference rig, before fitting
+# the new skin. In-game hands always measure the actual palm instead.
+const REFERENCE_PALM := {
+	"L":Vector3(.01336169243,-.03796863556,.01773922145),
+	"R":Vector3(-.01348006725,-.03808701038,.01771290600)}
 
 var contact_solver: SamplePose
 var human: HumanVisual
@@ -98,6 +108,8 @@ func sample() -> void:
 	root.add_child(human)
 	human.set_process(false)
 	contact_solver=SamplePose.new(human)
+	for side in REFERENCE_PALM:
+		contact_solver.palms[side].origin=REFERENCE_PALM[side]
 	sk=human.skeleton
 	var player := human.animation
 	player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -106,7 +118,8 @@ func sample() -> void:
 		player.stop()
 		sk.reset_bone_poses()
 		var seated: bool = key in ["work","sit"]
-		human.fit_seat(.46 if seated else 0.)
+		human.fit_seat(0.)
+		if seated: human.set_seated_legs(.53+REFERENCE_RISE)
 		var duration := 4.0
 		if key!="Portrait":
 			player.play(key,0.)
@@ -134,7 +147,7 @@ func sample() -> void:
 				tracks[sk.get_bone_name(id)].append([q.x,q.y,q.z,q.w])
 			var p := sk.get_bone_pose_position(sk.find_bone("root"))
 			if seated:
-				p+=human.seated_offset+Vector3(0,human.seat_delta,human.seat_forward)
+				p+=human.seated_offset+Vector3(0,REFERENCE_RISE,REFERENCE_FORWARD)
 			origins.append([p.x,p.y,p.z])
 		for bone in tracks.keys():
 			var used := false

@@ -118,7 +118,12 @@ func check_visuals(game: Node3D) -> void:
 	check(colors.size()==12 and colors.all(func(c):return colors.count(c)==1),"12种实际服装颜色全部不同")
 	var body: MeshInstance3D=game.player.visual.get_node("Model").find_child("body",true,false)
 	var skin := body.get_active_material(0) as StandardMaterial3D
-	check(skin!=null and body.get_surface_override_material(0)==null and skin.albedo_texture!=null and is_equal_approx(skin.roughness,.53),"主角沿用新模型的肤色贴图及粗糙度")
+	# The graduate has distinct hands and face. Preserve the authored roughness
+	# maps at full strength, including the per-instance face material.
+	check(skin!=null and body.get_surface_override_material(0)==null and skin.albedo_texture==load("res://assets/characters/cast/graduate/hands.png") and skin.roughness_texture==load("res://assets/characters/cast/graduate/hand_roughness.png") and is_equal_approx(skin.roughness,1.),"毕业生双手保留原生肤色及完整粗糙度贴图")
+	var head: MeshInstance3D=game.player.visual.get_node("Model").find_child("Face",true,false)
+	var complexion := head.get_active_material(0) as StandardMaterial3D
+	check(complexion!=null and complexion.albedo_texture==load("res://assets/characters/cast/graduate/face.png") and complexion.roughness_texture==load("res://assets/characters/cast/graduate/face_roughness.png") and is_equal_approx(complexion.roughness,1.) and complexion.normal_texture==load("res://assets/characters/cast/graduate/skin_normal.png") and complexion.normal_enabled,"毕业生面部实例保留独立肤色、粗糙度及法线")
 	var lin: HumanVisual=game.npc_for_role("a_hr").visual
 	var face: StandardMaterial3D=lin.get_node("Model").find_child("body",true,false).get_active_material(0)
 	check(face.albedo_texture!=null and face.albedo_color.b<face.albedo_color.r and is_equal_approx(face.roughness,.53),"林岚原生肤色与皮肤粗糙度")

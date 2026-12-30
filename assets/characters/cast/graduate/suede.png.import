@@ -2,20 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://di77t86u3wre3"
-path.s3tc="res://.godot/imported/protagonist_Oxford_reverse.png-6e6110fc6d1e7db66b2390c590fb7f35.s3tc.ctex"
+uid="uid://d05vicyj3gmcd"
+path.s3tc="res://.godot/imported/suede.png-52df37211464bb6e2248078cdd53d5ef.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
-generator_parameters={
-"md5": "20736a4a7912a31f05072e7cb1aa4967"
-}
 
 [deps]
 
-source_file="res://assets/characters/cast/protagonist_Oxford_reverse.png"
-dest_files=["res://.godot/imported/protagonist_Oxford_reverse.png-6e6110fc6d1e7db66b2390c590fb7f35.s3tc.ctex"]
+source_file="res://assets/characters/cast/graduate/suede.png"
+dest_files=["res://.godot/imported/suede.png-52df37211464bb6e2248078cdd53d5ef.s3tc.ctex"]
 
 [params]
 

@@ -1,10 +1,119 @@
 extends HandContact
 ## Retarget only the graduate. Share joint targets between the portable
-## clips and the in-memory preview without modifying the cast library.
+## clips and the live player without modifying the shared animation library.
 
 var player: Node3D
 var floor_lift := 0.
-var running := false # Only this pose supplies a root rotation.
+var source_rotations := {}
+var source_root := Vector3.ZERO
+var source_feet: Array[Transform3D]=[]
+var duration := 0.
+var elapsed := 0.
+var seat_change := false
+var from_fold := 0.
+
+# The mixer fades its tracks before we solve the arms and legs. Capture the
+# displayed pose, including those corrections, even if a fade is interrupted.
+func transition(seconds: float, seat := false) -> void:
+	if not player: return
+	duration=seconds
+	elapsed=0.
+	seat_change=seat
+	var human: HumanVisual=player.visual
+	if seat and not human.shirt_panels.is_empty():
+		from_fold=human.shirt_panels[0].get_blend_shape_value(0)+human.shirt_panels[0].get_blend_shape_value(1)
+	var idle := human.animation.get_animation("idle")
+	source_rotations.clear()
+	for track in idle.get_track_count():
+		if idle.track_get_type(track)!=Animation.TYPE_ROTATION_3D: continue
+		var id := skeleton.find_bone(idle.track_get_path(track).get_concatenated_subnames())
+		if id>=0: source_rotations[id]=skeleton.get_bone_pose_rotation(id)
+	for joint in ["root","lowerarm02.L","lowerarm02.R"]:
+		var id := skeleton.find_bone(joint)
+		source_rotations[id]=skeleton.get_bone_pose_rotation(id)
+	source_root=skeleton.get_bone_pose_position(skeleton.find_bone("root"))
+	source_feet.clear()
+	for joint in ["foot.L","foot.R"]:
+		source_feet.append(skeleton.get_bone_global_pose(skeleton.find_bone(joint)))
+
+func advance(delta: float) -> void:
+	if duration<=0.: return
+	elapsed=minf(duration,elapsed+delta)
+	if elapsed>=duration or player.dead>0. or player.swing>0. or player.game.in_vehicle() and not player.passage.vehicle:
+		finish_transition()
+
+func finish_transition() -> void:
+	if seat_change: player.visual.fold_shirt(1. if player.seated else 0.)
+	seat_change=false
+	duration=0.
+
+func blend_weight() -> float:
+	return smoothstep(0.,duration,elapsed) if duration>0. else 1.
+
+func blend_pose() -> void:
+	if duration<=0.: return
+	var weight := blend_weight()
+	if seat_change: player.visual.fold_shirt(lerpf(from_fold,1. if player.seated else 0.,weight))
+	var feet: Array[Transform3D]=[]
+	for joint in ["foot.L","foot.R"]:
+		feet.append(skeleton.get_bone_global_pose(skeleton.find_bone(joint)))
+	var root := skeleton.find_bone("root")
+	skeleton.set_bone_pose_position(root,source_root.lerp(skeleton.get_bone_pose_position(root),weight))
+	for id in source_rotations:
+		var rot: Quaternion=source_rotations[id]
+		skeleton.set_bone_pose_rotation(id,rot.slerp(skeleton.get_bone_pose_rotation(id),weight).normalized())
+	# Interpolating joint angles alone extends the shin through the floor.
+	# Match the ankle arc and the changing contact point of the rolling sole.
+	for i in 2:
+		var a := source_feet[i]
+		var b := feet[i]
+		var foot := a.interpolate_with(b,weight)
+		foot.origin.y+=support(foot.basis)-lerpf(support(a.basis),support(b.basis),weight)
+		solve_foot(".L" if i==0 else ".R",foot.origin,foot.basis,.085)
+
+func support(basis: Basis) -> float:
+	return sole_height(atan2(-basis.z.y,basis.y.y))
+
+# Evaluate after the animation tracks and planted legs, before attaching props.
+func apply_pose() -> void:
+	var human: HumanVisual=player.visual
+	var clip := human.current
+	for joint in ["root","lowerarm02.L","lowerarm02.R"]:
+		skeleton.set_bone_pose_rotation(skeleton.find_bone(joint),Quaternion.IDENTITY)
+	align_upper_body(clip)
+	if player.seated and not player.passage.walking:
+		if driving():
+			# Rest against the seat, keeping the eyes level with the road.
+			skeleton.set_bone_pose_rotation(skeleton.find_bone("spine02"),Quaternion(Vector3.RIGHT,-.25))
+			skeleton.set_bone_pose_rotation(skeleton.find_bone("neck01"),Quaternion(Vector3.RIGHT,.17))
+		if at_home() and floor_lift==0.:
+			var rug: MeshInstance3D=player.game.home.room.rug
+			fit_rug(rug.to_global(rug.get_aabb().end).y-player.global_position.y)
+		return
+	floor_lift=0.
+	if human.animation.current_animation_length<=0. or clip not in ["idle","walk","run","carry","carry_idle"]: return
+	var phase := human.animation.current_animation_position/human.animation.current_animation_length
+	var gait := "walk" if clip=="carry" else "idle" if clip=="carry_idle" else clip
+	stride(gait,phase)
+	relaxed_hands(clip,phase)
+	if player.held: blend_pose()
+
+# Props, the steering wheel and the desk use the resolved hand positions.
+# A carried object must be attached after the torso has finished blending.
+func finish_pose() -> void:
+	if not player.held: blend_pose()
+
+# The rug has a visible top but shares the room's floor collider. Carry the
+# same lift across standing, sitting and leaving the cushion, including the
+# small separation margin of the character capsule.
+func standing_lift() -> float:
+	if not player.game.home or not player.is_on_floor(): return 0.
+	var rug: MeshInstance3D=player.game.home.room.rug
+	if not rug or not rug.is_visible_in_tree(): return 0.
+	var at := rug.to_local(player.global_position)
+	var half := rug.get_aabb().size*.5
+	if absf(at.x)>half.x or absf(at.z)>half.z: return 0.
+	return clampf(half.y-at.y,0.,.06)
 
 func at_home() -> bool:
 	return player!=null and player.seated and player.game.home.sitting()
@@ -12,8 +121,68 @@ func at_home() -> bool:
 func at_desk() -> bool:
 	return player!=null and player.seated and player.visual.current=="work" and is_instance_valid(player.desk_keyboard)
 
+func passenger() -> bool:
+	return player!=null and player.game.transit and player.game.transit.riding
+
+func driving() -> bool:
+	return player!=null and player.game.driving and player.game.driving.active and not player.game.driving.active.boarding
+
+func elbow_pole(side: String) -> Vector3:
+	if driving(): return Vector3(.21 if side=="L" else -.21,-1.,-.30)
+	return super.elbow_pole(side)
+
+func contact_frame(side: String) -> Transform3D:
+	if not driving(): return super.contact_frame(side)
+	# The wheel bears on the pad below the knuckles. Rotate the palm so
+	# the fingers wrap across the rim instead of pointing up its tangent.
+	var mirror := 1. if side=="R" else -1.
+	var pad := Vector3(-0.0069527*mirror,0.0409679,0.0039432)
+	var turn := Basis(Vector3.BACK,mirror*PI/2.)*Basis(Vector3.UP,-mirror*0.180562)
+	turn*=Basis(Vector3.BACK,-mirror*1.177779)*Basis(Vector3.RIGHT,-0.633636)
+	return palms[side]*Transform3D(turn.inverse(),pad)
+
+# Opposition of the thumb and the four distinct finger arcs for the shared
+# 40 mm steering rim. Radians in the palm frame, from knuckle to fingertip.
+const WHEEL_CURL := [
+	[Vector3(-0.14815,-0.95228,-0.69709),Vector3(-0.11047,-0.48397,0.23063),Vector3(0.00515,-0.16132,0.19151)],
+	[Vector3(0.81707,0,0.26),Vector3(0.05579,0,0),Vector3(0.31561,0,0)],
+	[Vector3(0.55612,0,-0.012),Vector3(0.24621,0,0),Vector3(0.43052,0,0)],
+	[Vector3(0.68023,0,-0.16567),Vector3(0.39379,0,0),Vector3(0.34126,0,0)],
+	[Vector3(0.88,0,-0.393),Vector3(0.37946,0,0),Vector3(0.33711,0,0)]]
+
+const PHONE_CURL := [
+	[Vector3(.365,.864,.201),Vector3(.519,-.001,1.174),Vector3(-.092,-.069,.442)],
+	[Vector3(-.23,0,.242),Vector3(.223,0,0),Vector3(.931,0,0)],
+	[Vector3(-.228,0,-.099),Vector3(.769,0,0),Vector3(1.05,0,0)],
+	[Vector3(-.053,0,-.305),Vector3(.371,0,0),Vector3(1.009,0,0)],
+	[Vector3(.08,0,-.259),Vector3.ZERO,Vector3(.006,0,0)]]
+
+func curl_phone(weight: float,lift: float) -> void:
+	if weight>=1.:
+		var basis := skeleton.get_bone_global_pose(skeleton.find_bone("wrist.R")).basis
+		guide_elbow(".R",basis,.52,lerpf(-.24,.58,lift))
+	close_grip("R",PHONE_CURL,weight)
+
+func close_grip(side: String, angles: Array, weight := 1.) -> void:
+	var palm: Basis=palms[side].basis
+	var mirror := 1. if side=="R" else -1.
+	for i in 5:
+		for j in 3:
+			var a: Vector3=angles[i][j]
+			var q := Quaternion(palm.x,a.x)*Quaternion(palm.y,a.y*mirror)*Quaternion(palm.z,a.z*mirror)
+			var id := skeleton.find_bone("finger%d-%d.%s"%[i+1,j+1,side])
+			skeleton.set_bone_pose_rotation(id,skeleton.get_bone_pose_rotation(id).slerp(q.normalized(),weight).normalized())
+
 func reach(side: String, target: Transform3D, weight: float=1.) -> void:
-	if at_home():
+	if driving():
+		# Steering can be updated by the vehicle and the mixer on the same
+		# tick. Solve from rest so repeated calls cannot accumulate twist.
+		for joint in ["upperarm01.","lowerarm01.","lowerarm02.","wrist."]:
+			skeleton.set_bone_pose_rotation(skeleton.find_bone(joint+side),Quaternion.IDENTITY)
+		super.reach(side,target)
+		distribute_twist("."+side)
+		return
+	if at_home() or passenger():
 		rest_on_lap(side)
 		return
 	if not at_desk():
@@ -24,7 +193,9 @@ func reach(side: String, target: Transform3D, weight: float=1.) -> void:
 	type_at(side,player.desk_keyboard.global_transform,phase)
 
 func fingers(side: String, curl: float, weight: float=1.) -> void:
-	if at_home():
+	if driving():
+		close_grip(side,WHEEL_CURL)
+	elif at_home() or passenger():
 		super.fingers(side,.047)
 	elif not at_desk():
 		super.fingers(side,curl,weight)
@@ -176,12 +347,12 @@ func type_at(side: String, keyboard: Transform3D, phase: float) -> void:
 			var id := skeleton.find_bone("finger%d-%d%s"%[finger,k+1,ext])
 			skeleton.set_bone_pose_rotation(id,Quaternion(palm.basis.x,angles[k]))
 
-func guide_elbow(ext: String, basis: Basis, flare: float) -> void:
+func guide_elbow(ext: String, basis: Basis, flare: float, forward := -.66) -> void:
 	# Rotate around the shoulder-to-wrist line, keeping the reached hand still.
 	var upper := skeleton.get_bone_global_pose(skeleton.find_bone("upperarm01"+ext))
 	var axis := (skeleton.get_bone_global_pose(skeleton.find_bone("wrist"+ext)).origin-upper.origin).normalized()
 	var elbow := skeleton.get_bone_global_pose(skeleton.find_bone("lowerarm01"+ext)).origin-upper.origin
-	var pole := Vector3(flare if ext==".L" else -flare,-.86,-.66)
+	var pole := Vector3(flare if ext==".L" else -flare,-.86,forward)
 	var angle := elbow.slide(axis).signed_angle_to(pole.slide(axis),axis)
 	orient_bone("upperarm01"+ext,Basis(axis,angle)*upper.basis)
 	orient_bone("wrist"+ext,basis)
@@ -211,7 +382,7 @@ func rest_on_lap(side: String) -> void:
 	var hip := skeleton.get_bone_global_pose(skeleton.find_bone("upperleg01"+ext)).origin
 	var knee := skeleton.get_bone_global_pose(skeleton.find_bone("lowerleg01"+ext)).origin
 	var incline := atan2(hip.y-knee.y,knee.z-hip.z)
-	var low := at_home()
+	var low := at_home() or passenger()
 	var height := .1284 if side=="L" else .1308
 	if low: height=.099 if side=="L" else .100
 	var contact := hip.lerp(knee,.68 if low else .675)+Vector3.UP*height
@@ -227,17 +398,9 @@ func fit_rug(height: float) -> void:
 	if not at_home() or height<=0: return
 	var visual: HumanVisual=player.visual
 	floor_lift=height
-	for side in ["L","R"]:
-		var rotations := visual.seated_leg_angles(side,.53+visual.seat_delta-height)
-		for i in 3:
-			var id := skeleton.find_bone(["upperleg01.","lowerleg01.","foot."][i]+side)
-			visual.planted_legs[id]=Quaternion(Vector3.RIGHT,rotations[i])
-	visual.plant_seated_feet()
+	visual.set_seated_legs(.53+visual.seat_delta-height)
 
 func align_upper_body(clip: String) -> void:
-	if running and clip!="run":
-		skeleton.set_bone_pose_rotation(skeleton.find_bone("root"),Quaternion.IDENTITY)
-		running=false
 	if clip not in ["idle","walk"]: return
 	var idle := clip=="idle"
 	var blend := {"spine01":.71 if idle else .52,"spine05":.51 if idle else .17,
@@ -408,7 +571,6 @@ func stride(clip: String, phase: float) -> void:
 	if run:
 		# Both run curves stay within reach, so the knees never snap to
 		# full extension and the root can follow a smooth vertical arc.
-		running=true
 		running_body(phase,player!=null)
 	else:
 		var height := pelvis.y+.001 if clip=="idle" else .875-.017*cos(2.*TAU*(phase-.023))
@@ -417,21 +579,29 @@ func stride(clip: String, phase: float) -> void:
 			var lateral := step.x-signf(step.x)*pelvis.x-sway
 			var span := pow(thigh+shin-.0012,2.)-lateral*lateral-pow(step.z-pelvis.z,2.)
 			height=minf(height,step.y+sqrt(maxf(0.,span)))
-		skeleton.set_bone_pose_position(skeleton.find_bone("root"),rest("root")+Vector3(sway,height-pelvis.y,0.))
+		var offset := Vector3.ZERO if clip=="idle" and player else Vector3(sway,height-pelvis.y,0.)
+		skeleton.set_bone_pose_position(skeleton.find_bone("root"),rest("root")+offset)
 	for i in 2:
 		var step := feet[i]
 		var ext := ".L" if i==0 else ".R"
 		var sign_x := signf(step.x)
-		var hip := skeleton.get_bone_global_pose(skeleton.find_bone("upperleg01"+ext)).origin
-		var line := Vector3(step.x,step.y,step.z)-hip
-		var axis := line.normalized()
-		var bend := Vector3(sign_x*(.027 if run else .108),0.,1.).slide(axis).normalized()
-		var d := (thigh*thigh-shin*shin+line.length_squared())/(2.*line.length())
-		var knee := axis*d+bend*sqrt(maxf(0.,thigh*thigh-d*d))
-		var a := rest("lowerleg01"+ext)-rest("upperleg01"+ext)
-		var b := rest("foot"+ext)-rest("lowerleg01"+ext)
-		orient_bone("upperleg01"+ext,Basis(Quaternion(a.normalized(),knee.normalized())))
-		orient_bone("lowerleg01"+ext,Basis(Quaternion(b.normalized(),(line-knee).normalized())))
 		var spread := RUN_TOE_OUT if run else TOE_OUT
 		if clip=="idle": spread=.22+.048*sign_x
-		orient_bone("foot"+ext,Basis(Vector3.UP,sign_x*spread)*Basis(Vector3.RIGHT,step.w))
+		var basis := Basis(Vector3.UP,sign_x*spread)*Basis(Vector3.RIGHT,step.w)
+		solve_foot(ext,Vector3(step.x,step.y,step.z),basis,.027 if run else .108)
+
+func solve_foot(ext: String, point: Vector3, basis: Basis, outward: float) -> void:
+	var hip := skeleton.get_bone_global_pose(skeleton.find_bone("upperleg01"+ext)).origin
+	var a := rest("lowerleg01"+ext)-rest("upperleg01"+ext)
+	var b := rest("foot"+ext)-rest("lowerleg01"+ext)
+	var line := point-hip
+	var axis := line.normalized()
+	var bend := Vector3(outward if ext==".L" else -outward,0.,1.).slide(axis).normalized()
+	# Keep the same mirrored lengths and precision as the portable walk/run.
+	var thigh := rest("upperleg01.L").distance_to(rest("lowerleg01.L"))
+	var shin := rest("lowerleg01.L").distance_to(rest("foot.L"))
+	var d := (thigh*thigh-shin*shin+line.length_squared())/(2.*line.length())
+	var knee := axis*d+bend*sqrt(maxf(0.,thigh*thigh-d*d))
+	orient_bone("upperleg01"+ext,Basis(Quaternion(a.normalized(),knee.normalized())))
+	orient_bone("lowerleg01"+ext,Basis(Quaternion(b.normalized(),(line-knee).normalized())))
+	orient_bone("foot"+ext,basis)

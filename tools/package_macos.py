@@ -50,6 +50,39 @@ def _copy_runtime_binary(engine: Path, engine_version: str, target: Path) -> str
     return 'editor_fallback'
 
 
+def _prepare_launcher(mac: Path, resources: Path, runtime_source: str) -> tuple[Path, Path]:
+    launcher = mac / 'TodayOff'
+    runtime = mac / 'Godot'
+    pack = resources / 'game.pck'
+    if runtime_source.startswith('release_template:'):
+        # Official macOS release binaries disable --main-pack. Godot discovers
+        # the matching pack in Contents/Resources from the executable's name.
+        return runtime.rename(launcher), pack.rename(resources / (launcher.name + '.pck'))
+    launcher.write_text('''#!/bin/sh
+APP_CONTENTS="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$APP_CONTENTS/Resources"
+exec "$APP_CONTENTS/MacOS/Godot" --main-pack "$APP_CONTENTS/Resources/game.pck" "$@"
+''')
+    launcher.chmod(0o755)
+    return runtime, pack
+
+
+def _check_startup(launcher: Path, log: Path) -> None:
+    # A release template can ignore --script. Start the signed application
+    # normally, outside the repository, and check what it actually loads.
+    with tempfile.TemporaryDirectory() as cwd, log.open('w') as stream:
+        subprocess.run([str(launcher), '--headless', '--verbose', '--audio-driver', 'Dummy',
+                        '--fixed-fps', '60', '--quit-after', '120', '--',
+                        '--isolated-startup', '--no-mouse-capture'],
+                       cwd=cwd, stdout=stream, stderr=subprocess.STDOUT, timeout=120, check=True)
+    text = log.read_text(errors='replace')
+    required = ('scenes/main.tscn', 'assets/characters/cast/protagonist.glb',
+                'assets/animations/cast/protagonist.res')
+    if 'ERROR:' in text or 'SCRIPT ERROR' in text or any(
+            f"Completed load for: 'res://{path}'" not in text for path in required):
+        raise RuntimeError(f'Signed app did not load the game and player cleanly. See {log}')
+
+
 def _prune_old_baselines(baselines_dir: Path, keep: int) -> None:
     if keep <= 0 or not baselines_dir.is_dir():
         return
@@ -92,10 +125,11 @@ def build():
     if source_identity()['source_sha256'] != identity['source_sha256']:
         raise RuntimeError('Runtime source changed during packaging; incomplete output retained for diagnosis')
     runtime_source = _copy_runtime_binary(engine, identity['engine_version'], mac / 'Godot')
+    runtime, pack = _prepare_launcher(mac, resources, runtime_source)
     identity['runtime_source'] = runtime_source
     if runtime_source == 'editor_fallback':
         print('INFO: Matching official macOS release export template not found; using local Godot binary.')
-        print('INFO: Install matching export template (macos.zip) to cut macOS binary from ~330MB to ~85MB.')
+        print('INFO: Install a matching macOS export template (macos.zip) for a smaller release runtime.')
     shutil.copy2(ROOT / 'build/GODOT-LICENSES.txt', resources / 'GODOT-LICENSES.txt')
     for name in ('CREDITS.txt', 'MAKEHUMAN-CC0.txt'):
         shutil.copy2(ROOT / 'assets' / name, resources / name)
@@ -115,18 +149,11 @@ def build():
         person = row['id']
         shutil.copy2(ROOT / f'assets/animations/cast/{person}-provenance.json',
                      resources / f'CAST-MOTION-{person}.json')
-    identity['pck_sha256'] = sha256(resources / 'game.pck')
+    identity['pck_sha256'] = sha256(pack)
     identity['engine_source_sha256'] = sha256(engine)
     data = json.dumps(identity, ensure_ascii=False, indent=2) + '\n'
     (resources / 'build-manifest.json').write_text(data)
     (output / 'build-manifest.json').write_text(data)
-    launcher = mac / 'TodayOff'
-    launcher.write_text('''#!/bin/sh
-APP_CONTENTS="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-cd "$APP_CONTENTS/Resources"
-exec "$APP_CONTENTS/MacOS/Godot" --main-pack "$APP_CONTENTS/Resources/game.pck" "$@"
-''')
-    launcher.chmod(0o755)
     with (app / 'Contents/Info.plist').open('wb') as stream:
         plistlib.dump({'CFBundleName': '今天不上班', 'CFBundleDisplayName': '今天不上班',
                       'CFBundleIdentifier': 'com.todayoff.mvp.v050', 'CFBundleVersion': app_version,
@@ -135,11 +162,12 @@ exec "$APP_CONTENTS/MacOS/Godot" --main-pack "$APP_CONTENTS/Resources/game.pck" 
                       'LSMinimumSystemVersion': '12.0'}, stream)
     subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(app)], check=True)
     subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True)
+    _check_startup(mac / 'TodayOff', output / 'startup.log')
     archive = output / f'今天不上班-macOS-{app_version}.zip'
     subprocess.run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(app), str(archive)], check=True)
     (output / 'artifact-sha256.json').write_text(json.dumps(
         {'build_id': build_id, 'zip': archive.name, 'sha256': sha256(archive),
-         'packaged_runtime_sha256': sha256(mac / 'Godot')}, indent=2) + '\n')
+         'packaged_runtime_sha256': sha256(runtime)}, indent=2) + '\n')
     keep_baselines = int(os.environ.get('TODAYOFF_KEEP_BASELINES', '5'))
     _prune_old_baselines(ROOT / 'build' / 'baselines', keep_baselines)
     print(f'BUILD_OUTPUT={output}')

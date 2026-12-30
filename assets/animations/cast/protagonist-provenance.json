@@ -70,7 +70,6 @@
 		}
 	},
 	"target_files": {
-		"cast/protagonist": "7f111ce46884970ba50b33bd34c0f458735d03eac0243d44adeab03cd2a12665"
-	},
-	"baked_target_sha256": "5c6e442a04c4237d0f85ba9d3d256f44129c35d5f7d0beb45865cded6e6e1832"
+		"cast/protagonist": "db1e1eecc9809eddcf78dc1513308062671c46aa028c3bdc6cb1942d7cb640e7"
+	}
 }

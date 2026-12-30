@@ -4,6 +4,7 @@ extends Node3D
 var address := "东里 101"
 var furnishings: CityStreetscape
 var sofa: StaticBody3D
+var rug: MeshInstance3D
 var lamps: Array[OmniLight3D]=[]
 var curtains: Array[MeshInstance3D]=[]
 var postcard: Sprite3D
@@ -96,7 +97,7 @@ func build_living() -> void:
 	for i in range(3): furnishings.box(Vector3(.36,.045,.27),Vector3(3.1,.515+i*.045,1.1),"blue" if i%2==0 else "paper")
 	furnishings.box(Vector3(.09,.10,.09),Vector3(4.02,.54,.98),"ceramic")
 	furnishings.box(Vector3(.18,.015,.18),Vector3(4.02,.498,.98),"timber")
-	var rug := Shapes.box(self,Vector3(4.3,.012,3.8),Vector3(3.6,.03,2.1),Color("a99a82"))
+	rug=Shapes.box(self,Vector3(4.3,.012,3.8),Vector3(3.6,.03,2.1),Color("a99a82"))
 	rug.material_override=OfficeDress.fabric(Color("a99a82"))
 	rug.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	furnishings.solid(Vector3(2.2,.7,.48),Vector3(6.42,.35,3.7),"timber",PI/2)

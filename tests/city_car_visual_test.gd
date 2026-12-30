@@ -5,7 +5,7 @@ func _initialize() -> void:call_deferred("run")
 func check(value: bool,message: String) -> void:
 	if not value:push_error(message);failures+=1
 
-func seating(human: HumanVisual) -> Dictionary:
+func seating(human: HumanVisual, car_space := Transform3D.IDENTITY) -> Dictionary:
 	var mesh: ArrayMesh=load(CityCarVisual.ROOT+"cabin.res")
 	var cushions := [];var backs := []
 	var seat := CityCar.SEAT
@@ -17,19 +17,21 @@ func seating(human: HumanVisual) -> Dictionary:
 			var normal := (c-a).cross(b-a).normalized()
 			if absf(normal.y)>.01 and center.y>.35 and center.y<.64:cushions.append([a,b,c])
 			if absf(normal.z)>.9 and center.y>.66 and center.y<1.15:backs.append([a,b,c])
-	var penetration := 0.0;var support_gap := 1000.0;var low_foot := 1000.0;var vertices := 0;var worst := Vector3.ZERO
+	var penetration := 0.0;var support_gap := 1000.0;var low_foot := 1000.0;var vertices := 0;var top := -INF;var worst := Vector3.ZERO
 	for body in human.find_children("*","MeshInstance3D",true,false):
 		if body.skin==null:continue
 		var transforms := []
 		for bind in range(body.skin.get_bind_count()):
 			var bone: int=human.skeleton.find_bone(body.skin.get_bind_name(bind))
-			transforms.append(human.skeleton.global_transform*human.skeleton.get_bone_global_pose(bone)*body.skin.get_bind_pose(bind))
+			transforms.append(car_space*human.skeleton.global_transform*human.skeleton.get_bone_global_pose(bone)*body.skin.get_bind_pose(bind))
 		for s in range(body.mesh.get_surface_count()):
 			var arrays: Array=body.mesh.surface_get_arrays(s)
-			for i in range(arrays[Mesh.ARRAY_VERTEX].size()):
+			var points := preload("res://tests/posed_vertices.gd").positions(body,s,arrays[Mesh.ARRAY_VERTEX])
+			for i in points.size():
 				var p := Vector3.ZERO
-				for slot in range(4):p+=(transforms[arrays[Mesh.ARRAY_BONES][i*4+slot]]*arrays[Mesh.ARRAY_VERTEX][i])*arrays[Mesh.ARRAY_WEIGHTS][i*4+slot]
+				for slot in range(4):p+=(transforms[arrays[Mesh.ARRAY_BONES][i*4+slot]]*points[i])*arrays[Mesh.ARRAY_WEIGHTS][i*4+slot]
 				vertices+=1
+				top=maxf(top,p.y)
 				if p.z<seat.z-.15:low_foot=minf(low_foot,p.y)
 				if absf(p.x-seat.x)>.27:continue
 				if p.z>seat.z-.24 and p.z<seat.z+.13 and p.y>.35 and p.y<.80:
@@ -49,7 +51,7 @@ func seating(human: HumanVisual) -> Dictionary:
 					if low<high:
 						var depth := minf(p.z-low,high-p.z)
 						if depth>penetration:penetration=depth;worst=p
-	return {"vertices":vertices,"seat_triangles":cushions.size()+backs.size(),"penetration_m":penetration,"support_gap_m":support_gap,"lowest_foot_m":low_foot,"worst_point":SaveGame.vector(worst)}
+	return {"head_top_m":top,"vertices":vertices,"seat_triangles":cushions.size()+backs.size(),"penetration_m":penetration,"support_gap_m":support_gap,"lowest_foot_m":low_foot,"worst_point":SaveGame.vector(worst)}
 
 func run() -> void:
 	var record: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(CityCarVisual.ROOT+"production.json"))
@@ -130,6 +132,13 @@ func run() -> void:
 	var car: CityCar=game.driving.car_for("car_office")
 	game.player.position=car.to_global(Vector3(-1.6,0,0));car.speed=0
 	check(game.driving.enter(car),"保留实际驾驶入口")
+	for i in 44: await physics_frame
+	var live := seating(game.player.visual,car.global_transform.affine_inverse())
+	print("LIVE_DRIVER ",JSON.stringify(live))
+	check(live.vertices>1000 and live.seat_triangles>0,"实机驾驶蒙皮采样")
+	check(live.penetration_m<.015 and live.support_gap_m<.03,"实际驾驶座接触 "+JSON.stringify(live))
+	check(live.lowest_foot_m>=record.floor_top_m-.015 and live.lowest_foot_m<record.floor_top_m+.035,"驾驶者脚底与车厢地板")
+	check(live.head_top_m<1.535,"头发留在车顶内衬下方")
 	paused=true
 	for day in [0,1,6]:
 		for minute in [359,360,540,1079,1080,1439]:

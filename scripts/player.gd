@@ -13,8 +13,22 @@ var camera: Camera3D
 var pivot: Node3D
 var spring: SpringArm3D
 var visual: HumanVisual
+var graduate: HumanVisual.GraduatePose
+var passage := preload("res://scripts/graduate_boarding.gd").new()
+var dialogue := preload("res://scripts/graduate_dialogue.gd").new()
+var seat_from := Vector3.ZERO
+var seat_yaw := 0.
+var camera_from := Vector3.ZERO
+var camera_shift := Vector3.ZERO
+var seat_anchor := Vector3.ZERO
+var seat_revision := -1
+var presentation_revision := 0
 var hand: Node3D
 var held: OfficeProp
+const GRASP := .16
+const LIFT := .35
+const LOW_GRIP := Vector3(.19,1.02,-.32)
+var equip_time := LIFT
 var inventory: Array[OfficeProp] = []
 var bag_open := false
 var bag_page := 0
@@ -57,7 +71,13 @@ func _ready() -> void:
 	visual.outfit="casual"
 	add_child(visual)
 	hand=visual.grip
-	visual.animation.mixer_applied.connect(sync_held)
+	graduate=visual.contacts as HumanVisual.GraduatePose
+	graduate.player=self
+	visual.animation.mixer_applied.connect(graduate.apply_pose)
+	add_child(dialogue)
+	dialogue.setup(self)
+	visual.animation.mixer_applied.connect(sync_held.bind(true))
+	visual.animation.mixer_applied.connect(graduate.finish_pose)
 	pivot = Node3D.new()
 	add_child(pivot)
 	pivot.position.y = 1.6
@@ -76,6 +96,18 @@ func _ready() -> void:
 	camera.current = true
 	camera.fov = 65
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+# A chapter cut skips months. The body and camera start facing the new
+# location together, without carrying an empty-handed reading pose across.
+func start_chapter(point: Vector3) -> void:
+	position=point
+	velocity=Vector3.ZERO
+	yaw=0.
+	pitch=-.08
+	pivot.rotation=Vector3(pitch,yaw,0.)
+	visual.rotation.y=yaw
+	graduate.finish_transition()
+	dialogue.clear_gesture()
 
 func capture_permitted() -> bool:
 	# Script fixtures and background windows must never own the desktop pointer.
@@ -118,6 +150,33 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("cycle"): cycle_item()
 
 func _physics_process(delta: float) -> void:
+	pivot.position-=camera_shift
+	camera_shift=Vector3.ZERO
+	var restored: bool=presentation_revision!=game.restore_revision
+	if restored:
+		presentation_revision=game.restore_revision
+		graduate.floor_lift=0.
+		equip_time=LIFT
+		if held: held.show()
+		if not passage.vehicle and not graduate.seat_change: graduate.finish_transition()
+	if graduate.seat_change and not passage.vehicle and (seat_revision!=game.restore_revision or position.distance_to(seat_anchor)>2.5 or game.in_vehicle()):
+		graduate.finish_transition()
+		if not game.in_vehicle(): visual.position=Vector3.ZERO
+	passage.advance(self,delta)
+	if restored and not passage.vehicle and not graduate.seat_change:
+		# A save contains the authoritative location, never a half-played
+		# approach to it. Do not interpolate from a different saved position.
+		visual.animation.stop()
+		visual.current=""
+		visual.rotation.y=yaw
+		fitting_active=false
+		fitted_seat=null
+		desk_keyboard=null
+		visual.fit_seat(0.)
+	graduate.advance(delta)
+	if equip_time<LIFT:
+		equip_time=minf(equip_time+delta,LIFT) if held and swing<=0. and dead<=0. else LIFT
+		if held and equip_time>=GRASP: held.show()
 	if game.driving.active and game.driving.active.boarding:
 		pivot.rotation=Vector3(pitch,yaw,0)
 		spring.spring_length=lerpf(spring.spring_length,6.4,1-exp(-delta*5))
@@ -137,6 +196,9 @@ func _physics_process(delta: float) -> void:
 	pivot.position.x=lerpf(pivot.position.x,0.48 if game.interviews.player_seated() else 0.0,1-exp(-delta*6))
 	pivot.rotation = Vector3(pitch,yaw,0)
 	pivot.position.y=lerpf(pivot.position.y,2.0 if game.driving.in_vehicle() else 1.32 if seated else 1.6,1.0-exp(-delta*5.0))
+	if graduate.seat_change and not passage.vehicle:
+		camera_shift=camera_from*(1.-graduate.blend_weight())
+		pivot.position+=camera_shift
 	spring.spring_length=lerpf(spring.spring_length,6.4 if game.driving.in_vehicle() else 2.15 if seated else 3.1,1.0-exp(-delta*5.0))
 	# Camera-relative controls stay unchanged; feet follow the actual travel direction.
 	var facing := atan2(-velocity.x,-velocity.z) if Vector2(velocity.x,velocity.z).length()>0.2 and swing<=0 and not seated else yaw
@@ -145,17 +207,28 @@ func _physics_process(delta: float) -> void:
 	if game.meals:
 		var meal_facing: Variant=game.meals.facing(self)
 		if meal_facing!=null: facing=PI
-	visual.rotation.y = lerp_angle(visual.rotation.y,facing,1.0-exp(-delta*14.0))
-	visual.pose(Vector2(velocity.x,velocity.z).length(),swing>0,dead>0,seated,game.interviews.player_seated() or game.in_vehicle() or game.commons!=null and game.commons.player_bench()!=null or game.home!=null and game.home.sitting())
+	if passage.vehicle:
+		visual.rotation.y=rotate_toward(visual.rotation.y,passage.facing,delta*12.)
+	elif graduate.seat_change:
+		visual.rotation.y=lerp_angle(seat_yaw,facing,graduate.blend_weight())
+	else:
+		var aim := lerp_angle(visual.rotation.y,facing,1.0-exp(-delta*14.0))
+		visual.rotation.y=rotate_toward(visual.rotation.y,aim,delta*13.)
+	var pose_speed: float=passage.WALK_SPEED if passage.walking else Vector2(velocity.x,velocity.z).length()
+	var sitting := seated and not passage.walking
+	var resting: bool=game.interviews.player_seated() or game.in_vehicle() or game.commons!=null and game.commons.player_bench()!=null or game.home!=null and game.home.sitting()
+	visual.pose(pose_speed,swing>0,dead>0,sitting,resting and not passage.walking)
 	if swing>0: visual.animation.speed_scale=1.0
-	var speaker: OfficeNPC=game.speaker if game.speaker is OfficeNPC else null
-	if speaker==null and game.interviews.player_seated():
-		var session: Dictionary=game.interviews.sessions[game.interviews.active_firm()]
-		speaker=game.npc_for_role(InterviewFlow.HOSTS[session.action])
-	visual.set_attention(speaker.visual.face_position() if is_instance_valid(speaker) else Vector3.ZERO,is_instance_valid(speaker) and dead<=0)
-	update_seat_fit()
+	dialogue.update(delta)
+	update_seat_fit(sitting)
 	var seat_target := visual.seated_offset+Vector3.UP*visual.seat_delta+visual.basis*Vector3.FORWARD*visual.seat_forward
-	visual.position=visual.position.move_toward(seat_target if seated else Vector3.ZERO,delta*2)
+	var target := seat_target if seated else Vector3.UP*graduate.standing_lift()
+	if passage.vehicle:
+		passage.position_visual(self,seat_target)
+	elif restored and not graduate.seat_change:
+		visual.position=target
+	else:
+		visual.position=seat_from.lerp(target,graduate.blend_weight()) if graduate.seat_change else visual.position.move_toward(target,delta*2)
 	body_shape.shape.height=1.3 if seated else 1.75
 	body_shape.position.y=body_shape.shape.height*.5 if seated else 0.88
 	sync_held()
@@ -186,6 +259,7 @@ func attack(style: String="") -> void:
 	if game.in_vehicle() or dead>0 or cooldown>0 or not stand_up(): return
 	if style!="" and held: return
 	cancel_strike()
+	if held and equip_time<GRASP: finish_grasp()
 	strike_style=style if style in ["push","kick"] else "strike" if held or not next_left else "strike_left"
 	if style=="" and not held: next_left=not next_left
 	visual.attack_style=strike_style
@@ -318,8 +392,10 @@ func pick(prop: OfficeProp) -> void:
 			game.say("已推掀 "+prop.title)
 		return
 	if held: store_held()
+	# E stores the item. Reaching down and lifting it happens on equip.
+	equip_time=0. if inventory.has(prop) and not seated and swing<=0. else LIFT
 	inventory.erase(prop)
-	prop.show()
+	prop.visible=equip_time>=GRASP
 	held = prop
 	prop.freeze = true
 	prop.collision_layer = 0
@@ -345,7 +421,7 @@ func type_at_keyboard() -> void:
 		visual.contacts.fingers(side,.16+.05*sin(phase))
 
 func rest_hands_on_lap() -> void:
-	if not seated or visual.current!="sit" or game.in_vehicle(): return
+	if not seated or visual.current!="sit" or game.driving.in_vehicle(): return
 	for side in ["L","R"]:
 		var sk := visual.skeleton
 		var hip := sk.get_bone_global_pose(sk.find_bone("upperleg01."+side)).origin
@@ -361,7 +437,9 @@ func carry_plane(side: String) -> Basis:
 	if swing>0 or not visual.is_stylized_cast(): return Basis.IDENTITY
 	return Basis(Vector3.UP,-.4 if side=="R" else .4)
 
-func sync_held() -> void:
+func sync_held(from_mixer := false) -> void:
+	if not from_mixer and (graduate.seat_change or passage.walking) and not held: return
+	if not from_mixer and held and equip_time<GRASP and swing<=0.: return
 	type_at_keyboard()
 	rest_hands_on_lap()
 	if game.meals: game.meals.scene.apply(self)
@@ -393,32 +471,42 @@ func sync_held() -> void:
 			var target := skeleton.to_local(visual.contacts.palm("R")*Vector3(.035,.045,.045))
 			visual.contacts.align_bone(thumb,end-base,target-base)
 	if not is_instance_valid(held): return
+	var grasp := smoothstep(0.,GRASP,equip_time)
+	var palm := visual.contacts.palm("R")
 	if swing<=0 and dead<=0:
 		var frame := Basis(Vector3.RIGHT,Vector3.FORWARD,Vector3.UP)
 		var support := Vector3(.20,visual.standing_height*.64,-.38)
 		if visual.is_stylized_cast(): support=Vector3(.20,visual.standing_height*.71,-.39)
+		support=LOW_GRIP.lerp(support,smoothstep(GRASP,LIFT,equip_time))
 		var target := visual.global_transform*Transform3D(frame*carry_plane("R").inverse(),support)
-		visual.contacts.reach("R",target)
-		visual.contacts.fingers("R",-0.3)
+		visual.contacts.reach("R",target,grasp)
+		visual.contacts.fingers("R",-0.3,grasp)
+		palm=target if grasp<1. else visual.contacts.palm("R")
 	# Use the evaluated bone pose directly; BoneAttachment updates later in the
 	# frame and otherwise leaves the rigid prop one frame behind the hand.
-	var clearance := .006 if swing<=0 and visual.is_stylized_cast() else OfficeProp.HAND_CLEARANCE
+	var clearance := .0085 if swing<=0 and held.kind in ["keyboard","monitor"] else .006 if swing<=0 else OfficeProp.HAND_CLEARANCE
 	var grip := held.in_palm()
 	grip.origin+=Vector3.BACK*(clearance-OfficeProp.HAND_CLEARANCE)
-	held.global_transform=visual.contacts.palm("R")*Transform3D(carry_plane("R"),Vector3.ZERO)*grip
+	held.global_transform=palm*Transform3D(carry_plane("R"),Vector3.ZERO)*grip
 	if held.kind in ["keyboard","monitor"]:
 		var support := held.support_point()
 		support.x=-support.x
 		var target := Transform3D(held.global_basis*grip.basis.inverse()*carry_plane("L").inverse(),held.to_global(support)-held.global_basis.y*clearance)
-		visual.contacts.reach("L",target)
-		visual.contacts.fingers("L",-0.3)
+		visual.contacts.reach("L",target,grasp)
+		visual.contacts.fingers("L",-0.3,grasp)
+
+func finish_grasp() -> void:
+	if equip_time<GRASP: equip_time=GRASP
+	held.show()
+	sync_held()
 
 func release(throwing: bool) -> void:
 	if game.in_vehicle(): return
 	if not held: return
 	cancel_strike()
-	sync_held()
+	finish_grasp()
 	var prop := held
+	graduate.transition(.18)
 	held = null
 	prop.freeze = false
 	prop.collision_layer = prop.world_layer()
@@ -467,6 +555,7 @@ func store_held() -> void:
 	cancel_strike()
 	if not held: return
 	if not inventory.has(held): inventory.append(held)
+	graduate.transition(.18)
 	held.hide()
 	held = null
 	game.queue_save()
@@ -534,20 +623,38 @@ func support_height(support: Node3D) -> float:
 	cushion_front=surface.y
 	return surface.x
 
-func update_seat_fit() -> void:
+func update_seat_fit(sitting: bool) -> void:
 	var support: Node3D=seat_body
 	if game.driving.active: support=game.driving.active
 	elif game.transit.riding: support=game.transit.bus
-	if seated==fitting_active and (not seated or support==fitted_seat): return
-	fitted_seat=support if seated else null
-	fitting_active=seated
+	if sitting==fitting_active and (not sitting or support==fitted_seat): return
+	fitted_seat=support if sitting else null
+	fitting_active=sitting
 	desk_keyboard=null
 	if fitted_seat is OfficeProp and fitted_seat.stable_id.ends_with("_seat"):
 		var id: String=fitted_seat.stable_id.trim_suffix("_seat")+"_keyboard"
 		for prop in game.props:
 			if prop.stable_id==id: desk_keyboard=prop; break
-	var height := support_height(support) if seated else 0.
+	var height := support_height(support) if sitting else 0.
 	visual.fit_seat(height,cushion_front)
+
+# Keep interaction, saves and collision queries at the authoritative seat or
+# clear exit. Only the visible body and the camera travel the short approach.
+func move_to_seat_or_exit(point: Vector3) -> void:
+	var shift := position-point
+	if shift.length()<=2.5:
+		graduate.transition(.48,true)
+		seat_from=visual.position+shift
+		seat_yaw=visual.rotation.y
+		seat_anchor=point
+		seat_revision=game.restore_revision
+		visual.position=seat_from
+		camera_shift+=shift
+		camera_from=camera_shift
+		pivot.position+=shift
+	else:
+		graduate.finish_transition()
+	position=point
 
 func sit_at(point: Vector3,seat: PhysicsBody3D=null,facing: float=0) -> void:
 	store_held()
@@ -560,7 +667,7 @@ func sit_at(point: Vector3,seat: PhysicsBody3D=null,facing: float=0) -> void:
 			add_collision_exception_with(prop)
 			break
 	fitting_active=false
-	position=point
+	move_to_seat_or_exit(point)
 	velocity=Vector3.ZERO
 	yaw=facing
 	seated=true
@@ -585,7 +692,7 @@ func stand_up() -> bool:
 		var point: Vector3=position+offset.rotated(Vector3.UP,facing)
 		query.transform.origin=point+Vector3.UP*0.94
 		if get_world_3d().direct_space_state.intersect_shape(query,1).is_empty():
-			position=point
+			move_to_seat_or_exit(point)
 			seated=false
 			if seat_body: remove_collision_exception_with(seat_body)
 			seat_body=null

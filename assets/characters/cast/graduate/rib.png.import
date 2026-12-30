@@ -2,20 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://br7ugrwhintua"
-path.s3tc="res://.godot/imported/protagonist_Oxford_blue_grey.png-c73841842388362e20487e5245a2d197.s3tc.ctex"
+uid="uid://di77t86u3wre3"
+path.s3tc="res://.godot/imported/rib.png-2064e76e4ac1b00978285e7b2a1be0d8.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
-generator_parameters={
-"md5": "e7fa78983d18f3dca5f5d1ea48208db7"
-}
 
 [deps]
 
-source_file="res://assets/characters/cast/protagonist_Oxford_blue_grey.png"
-dest_files=["res://.godot/imported/protagonist_Oxford_blue_grey.png-c73841842388362e20487e5245a2d197.s3tc.ctex"]
+source_file="res://assets/characters/cast/graduate/rib.png"
+dest_files=["res://.godot/imported/rib.png-2064e76e4ac1b00978285e7b2a1be0d8.s3tc.ctex"]
 
 [params]
 

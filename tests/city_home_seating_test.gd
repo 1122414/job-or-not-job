@@ -23,10 +23,11 @@ func sofa_fit() -> Dictionary:
 		var deepest := 0.0
 		for surface in mesh.mesh.get_surface_count():
 			var arrays: Array=mesh.mesh.surface_get_arrays(surface)
-			for i in arrays[Mesh.ARRAY_VERTEX].size():
+			var points := preload("res://tests/posed_vertices.gd").positions(mesh,surface,arrays[Mesh.ARRAY_VERTEX])
+			for i in points.size():
 				var point := Vector3.ZERO
 				for slot in range(4):
-					point+=(transforms[arrays[Mesh.ARRAY_BONES][i*4+slot]]*arrays[Mesh.ARRAY_VERTEX][i])*arrays[Mesh.ARRAY_WEIGHTS][i*4+slot]
+					point+=(transforms[arrays[Mesh.ARRAY_BONES][i*4+slot]]*points[i])*arrays[Mesh.ARRAY_WEIGHTS][i*4+slot]
 				vertices+=1
 				for box in boxes:
 					var depth: Vector3=box.size*.5-(point-box.get_center()).abs()
