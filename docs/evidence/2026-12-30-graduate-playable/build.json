@@ -1,0 +1,171 @@
+{
+  "date": "2026-12-30",
+  "app": {
+    "manifest_version": 1,
+    "created_utc": "2026-12-30T14:21:26.210284+00:00",
+    "source_commit": "07bb3f0cdc2cf3e7ede66949b9e656b41641f930",
+    "runtime_dirty": false,
+    "source_sha256": "53d406292ca163dd56df60c1454d2293c03983a15ad6ae945490e81d74f29e34",
+    "save_schema": 31,
+    "engine_version": "4.7.1.stable.official.a13da4feb",
+    "build_id": "20261230T142127051360Z-07bb3f0c-53d40629",
+    "app_version": "0.5.0",
+    "renderer": "forward_plus",
+    "runtime_source": "release_template:macos.zip",
+    "pck_sha256": "9a802748cec704da98242d83bc59abe6e61501cacfdd4bdad87a27f25fed890f",
+    "engine_source_sha256": "ecc8da2d60100102cfca6e833d3860d7436b46ae062fa072ce89a6c95d664a3f"
+  },
+  "zip": {
+    "build_id": "20261230T142127051360Z-07bb3f0c-53d40629",
+    "zip": "今天不上班-macOS-0.5.0.zip",
+    "sha256": "abf460d426f88de989fa0b344d316452eb20043de0c9ec446b4d3810ffe4b20a",
+    "packaged_runtime_sha256": "f5f65123b91b9f3aa85facca66731f807879e1d3ce910e42d26540b429688484"
+  },
+  "zip_bytes": 230002444,
+  "signing": "local ad hoc, verified before and after extracting zip",
+  "zip_check": true,
+  "metal_boot": true,
+  "editor_harness": {
+    "manifest_version": 1,
+    "created_utc": "2026-12-30T13:43:55.631935+00:00",
+    "source_commit": "2aa38916266765c6db5bd0e9e7e3c58dee91c3fa",
+    "runtime_dirty": true,
+    "source_sha256": "53d406292ca163dd56df60c1454d2293c03983a15ad6ae945490e81d74f29e34",
+    "save_schema": 31,
+    "engine_version": "4.7.1.stable.official.a13da4feb",
+    "build_id": "20261230T134356789539Z-2aa38916-53d40629",
+    "app_version": "0.5.0",
+    "renderer": "forward_plus",
+    "runtime_source": "editor_fallback",
+    "pck_sha256": "9a802748cec704da98242d83bc59abe6e61501cacfdd4bdad87a27f25fed890f",
+    "engine_source_sha256": "ecc8da2d60100102cfca6e833d3860d7436b46ae062fa072ce89a6c95d664a3f"
+  },
+  "same_runtime_inputs": 653,
+  "same_pck": true,
+  "save_source_before_graduate": {
+    "manifest_version": 1,
+    "created_utc": "2026-12-30T11:36:41.990766+00:00",
+    "source_commit": "4d409ab7e743bbea2a54347403a5ee7ceef91986",
+    "runtime_dirty": false,
+    "source_sha256": "4529a3d00287bab297aba0758bfc3194d251cd23708a660a24a5026ddd624ef3",
+    "save_schema": 31,
+    "engine_version": "4.7.1.stable.official.a13da4feb",
+    "build_id": "20261230T113642249768Z-4d409ab7-4529a3d0",
+    "app_version": "0.5.0",
+    "renderer": "forward_plus",
+    "runtime_source": "editor_fallback",
+    "pck_sha256": "ec02276c77e9af5b72571f9402fd075e77883b7814e661caf5ab5b283f582fdb",
+    "engine_source_sha256": "ecc8da2d60100102cfca6e833d3860d7436b46ae062fa072ce89a6c95d664a3f"
+  },
+  "glb": {
+    "assets/characters/cast/protagonist.glb": {
+      "sha256": "db1e1eecc9809eddcf78dc1513308062671c46aa028c3bdc6cb1942d7cb640e7",
+      "bytes": 18952052,
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "external_texture_notices": 22
+    },
+    "production/characters/graduate/graduate-v3.glb": {
+      "sha256": "ae777d34db99ca700ccffca33a908036c0a75db4b37036cc8dce4b73dc861a3f",
+      "bytes": 41218904,
+      "validator": "2.0.0-dev.3.10",
+      "errors": 0,
+      "warnings": 0,
+      "external_texture_notices": 0
+    }
+  },
+  "tests": {
+    "python": 41,
+    "godot_test_scripts": 136,
+    "cold_import_existing_environment_metadata_files": 22,
+    "rental_visits": 3,
+    "autumn_company_a_steps": 19,
+    "free_play_steps": 29,
+    "free_play_branches": 4,
+    "humans": 33,
+    "clips_per_human": 4,
+    "records_at_ending_restore": 43,
+    "old_v31_files": 7,
+    "old_cache_upgrade_tests": 5,
+    "restart_render_counts": {
+      "old": {
+        "restores": 70,
+        "rounds": 10,
+        "min_max": {
+          "nodes": [
+            6512,
+            6512
+          ],
+          "orphans": [
+            0,
+            0
+          ],
+          "resources": [
+            1596,
+            1596
+          ],
+          "memory": [
+            338236209,
+            338290813
+          ],
+          "render": [
+            3075555328,
+            3075686400
+          ]
+        }
+      },
+      "new": {
+        "restores": 70,
+        "rounds": 10,
+        "min_max": {
+          "nodes": [
+            6538,
+            6538
+          ],
+          "orphans": [
+            0,
+            0
+          ],
+          "resources": [
+            1647,
+            1647
+          ],
+          "memory": [
+            354031963,
+            354086747
+          ],
+          "render": [
+            3109748736,
+            3109879808
+          ]
+        }
+      }
+    },
+    "rebuilt_colleagues": 8
+  },
+  "videos": {
+    "从校园到秋招.mp4": {
+      "sha256": "dc34f5bf436f07f84518b43c0f7af3084cfd6a9ba3f6f4592783a69c005c4a68",
+      "frames": 534,
+      "fps": 30,
+      "chapters": 5,
+      "audio": false,
+      "size": [
+        1280,
+        800
+      ]
+    },
+    "毕业生实机演示.mp4": {
+      "sha256": "d25dd85e40a3fc3170f1d169494e187b124f768b5ed80de26b53e8a2aa4615c1",
+      "frames": 715,
+      "fps": 30,
+      "chapters": 9,
+      "audio": false,
+      "size": [
+        1280,
+        800
+      ]
+    }
+  }
+}

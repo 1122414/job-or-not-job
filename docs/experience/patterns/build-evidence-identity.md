@@ -53,3 +53,11 @@ C4g完成信号边界：同一工具GL总frame_post_draw为1080，Metal为2159�
 ### 2026-12-09　派生待机动作的打包验证（验证一次）
 
 `HumanVisual.relaxed_idle` 复制烘焙待机并微调上臂和手指。原来的资源对象相等检查会拒绝这种派生；单看剪辑名又会放过程序动作。由派生入口保留源 Animation 引用，校验来源、时长与每轨路径/关键帧数量，其他三个正式动作继续核对原库实例。`tests/sprint3a_playability_test.gd` 正反例覆盖主角、NPC、市民以及错误人物库。项目外从当前 PCK 运行 `tools/verify_macos.gd -- --verify-authored-motion`，实测 33 位人物、132 段通过。此项覆盖运行资源来源；动作自然度仍以实际姿态和图像验收。
+
+### 2026-12-30　正式模板的启动证据与脚本验收
+
+[本地打包](../../../tools/package_macos.py) 曾将编辑器的启动脚本直接用于 4.7.1 的正式模板。编辑器能加载 `--main-pack`，实测正式模板未通过该脚本启动游戏。签名本身仍能通过。改为原生 `Contents/MacOS/TodayOff` 与同名 `Contents/Resources/TodayOff.pck`，在项目外启动已签名应用并要求日志确认主场景、主角网格和动作库加载。对源包和解压副本各验一次，复查归档和内嵌清单校验值。依据 [Godot 启动参数实现](https://github.com/godotengine/godot/blob/4.7.1-stable/main/main.cpp#L1749-L1776) 与[同名资源包查找](https://github.com/godotengine/godot/blob/4.7.1-stable/core/config/project_settings.cpp#L673-L677)。
+
+本机正式模板还会跳过外部 `--script` 并返回 0。脚本验证用带编辑器运行时的包加载完全相同的 PCK。分别核对运行输入和 PCK 的 SHA-256，检查退出码、日志错误和各自的成功行。给长路线设置过短的 `--quit-after` 也可能得到无错误但没有成功行的短日志。复查 [包内阵容](../../../tools/verify_macos.gd) 时，三个租房点的房东在校园阶段仍然存在。按每个房源一个房东和总人数双重校验，防止两个入口分别期待 30 和 33 人。
+
+**重导入边界。** 对本工程的 4.7.1 空缓存副本做过多次对照。19 张街景贴图和 3 张沥青贴图的 `.import` 会被移除同一组八行压缩、颜色、采样和分组元数据。只拷回这 22 份配置会再次触发导入，打包工具正确拒收发生变化的输入。保留工作区对应缓存和文件时间的独立副本可以一致导出；空缓存副本单独跑回归。对照文件清单再比较源哈希，不能把冷导入副本直接当作发布包。没有批改无关贴图。具体检查见[本次记录](../../evidence/2026-12-30-graduate-playable/README.md)。

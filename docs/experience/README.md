@@ -124,3 +124,5 @@
 2026-12-29　CH1-A 至 CH1-D [第三版毕业生动作与导入](patterns/character-proportion-adaptation.md)补充手指自交、起身后前臂残留扭转、斜向口腔与转眼检测、纯色附件缺 UV。两轮独立复建与实机采样一致，默认编辑器导入用故障与修正文件对照。
 
 2026-12-30　CH1-A、CH1-C [人物比例与运动支撑](patterns/character-proportion-adaptation.md)补记跑步在关键帧之间滑动、膝盖急伸和手脚不同步的识别方法。独立动作验证一次，两轮实机检查一致，见[第三版跑步复核](../evidence/2026-12-30-graduate-run/README.md)。
+
+2026-12-30　CH1-A 至 CH1-D [人物比例与运动支撑](patterns/character-proportion-adaptation.md) 增补实机姿势切换、车窗与指尖、开场连续转场、旧缓存升级及发束简化。[构建身份与验收](patterns/build-evidence-identity.md) 补记 4.7.1 正式模板同名资源包、外部脚本的成功行、房东计数和冷导入导致的哈希差异。走跑与打包多次验证，适用范围见[毕业生入游复核](../evidence/2026-12-30-graduate-playable/README.md)。

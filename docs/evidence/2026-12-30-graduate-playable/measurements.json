@@ -1,0 +1,530 @@
+{
+  "scene": {
+    "build_id": "20261230T134356789539Z-2aa38916-53d40629",
+    "runtime_dirty": true,
+    "source_sha256": "53d406292ca163dd56df60c1454d2293c03983a15ad6ae945490e81d74f29e34",
+    "pck_sha256": "9a802748cec704da98242d83bc59abe6e61501cacfdd4bdad87a27f25fed890f",
+    "runtime_source": "editor_fallback"
+  },
+  "step_measurement": {
+    "physics_hz": 60,
+    "unit": "m/tick, turn in rad/tick, floor in m",
+    "world_space": [
+      "sit",
+      "stand",
+      "camera"
+    ],
+    "other_joint_space": "skeleton",
+    "pre_blend": {
+      "stop": {
+        "wrist": 0.189961,
+        "foot": 0.635711,
+        "head": 0.092993
+      },
+      "release": {
+        "wrist": 0.468645,
+        "foot": 0.0,
+        "head": 0.000642
+      },
+      "sit": {
+        "wrist": 1.263256,
+        "foot": 1.085359,
+        "head": 1.323252
+      },
+      "stand": {
+        "wrist": 1.092739,
+        "foot": 0.73571,
+        "head": 0.950545
+      }
+    },
+    "live": {
+      "start": {
+        "wrist": 0.029413,
+        "foot": 0.061632,
+        "head": 0.01202,
+        "camera": 0.038334,
+        "turn": 0.0,
+        "floor": -2e-06
+      },
+      "accelerate": {
+        "wrist": 0.120743,
+        "foot": 0.119862,
+        "head": 0.013548,
+        "camera": 0.091667,
+        "turn": 0.0,
+        "floor": -0.0
+      },
+      "stop": {
+        "wrist": 0.071578,
+        "foot": 0.090262,
+        "head": 0.014629,
+        "camera": 0.0,
+        "turn": 0.0,
+        "floor": -2e-06
+      },
+      "reverse": {
+        "wrist": 0.030111,
+        "foot": 0.061632,
+        "head": 0.01202,
+        "camera": 0.038334,
+        "turn": 0.216667,
+        "floor": -2e-06
+      },
+      "lift": {
+        "wrist": 0.044366,
+        "foot": 0.0,
+        "head": 0.000681,
+        "camera": 0.0,
+        "turn": 0.002387,
+        "floor": -2e-06
+      },
+      "release": {
+        "wrist": 0.068864,
+        "foot": 0.0,
+        "head": 0.000684,
+        "camera": 0.0,
+        "turn": 0.0,
+        "floor": -2e-06
+      },
+      "sit": {
+        "wrist": 0.067315,
+        "foot": 0.051926,
+        "head": 0.075365,
+        "camera": 0.070603,
+        "turn": 0.0,
+        "floor": 0.0
+      },
+      "stand": {
+        "wrist": 0.044951,
+        "foot": 0.03115,
+        "head": 0.054494,
+        "camera": 0.049909,
+        "turn": 0.0,
+        "floor": 0.0
+      }
+    }
+  },
+  "chapter_cut": {
+    "first_5_frames_before": {
+      "yaw_deg": 167.585862984891,
+      "palm_m": 1.17077255249023
+    },
+    "after": {
+      "yaw_deg": 0.0,
+      "palm_m": 0.86101168394089
+    }
+  },
+  "contact": {
+    "before": {
+      "held/keyboard": {
+        "max_support_penetration_mm": 3.031,
+        "skin_error_mm": 6.038
+      },
+      "held/monitor": {
+        "max_support_penetration_mm": 3.915,
+        "skin_error_mm": 6.038
+      }
+    },
+    "after": {
+      "held/keyboard": {
+        "max_support_penetration_mm": 0.588,
+        "skin_error_mm": 8.538
+      },
+      "held/monitor": {
+        "max_support_penetration_mm": 1.415,
+        "skin_error_mm": 8.538
+      }
+    },
+    "bus_depth_mm": [
+      24.895,
+      1.728
+    ],
+    "driver_depth_m": 0.000834643840789795,
+    "office": {
+      "penetration_m": 0.00125091895461,
+      "gap_m": 0.00064343959093,
+      "hip_lift": 0.20967120337486,
+      "forward": 0.21003214269876
+    },
+    "keyboard": {
+      "frames": 72,
+      "keys": 48,
+      "nearest_mm": {
+        "L1": 12.929,
+        "L2": 0.341,
+        "L3": 0.375,
+        "L4": 0.611,
+        "L5": 9.64,
+        "R1": 12.929,
+        "R2": 0.369,
+        "R3": 0.34,
+        "R4": 0.599,
+        "R5": 8.798,
+        "other": 13.902
+      }
+    },
+    "driver_before_car": {
+      "fingertips": 170.0,
+      "gap_mm": 60.380794107914,
+      "depth_mm": 11.8504110723734
+    },
+    "driver_after": {
+      "car_office": {
+        "fingertips": 170.0,
+        "gap_mm": 1.755366101861,
+        "depth_mm": 0.08695013821125,
+        "palm_mm": 0.00190734863281,
+        "bend_degrees": 35.6470475613363
+      },
+      "bus_101": {
+        "fingertips": 170.0,
+        "gap_mm": 1.75519287586212,
+        "depth_mm": 0.08635222911835,
+        "palm_mm": 0.00095367431641,
+        "bend_degrees": 40.7482119090007
+      }
+    },
+    "window_after_finger_fix": {
+      "vertices": 144976.0,
+      "clearance_mm": -103.34758421759
+    },
+    "window_after": {
+      "vertices": 144976.0,
+      "clearance_mm": 53.0462265014648
+    }
+  },
+  "passage_m": {
+    "pre_fix": {
+      "car_office_in": {
+        "trigger_m": 1.231477,
+        "peak_m": 0.067465,
+        "camera_m": 0.068897
+      },
+      "car_office_out": {
+        "trigger_m": 1.202124,
+        "peak_m": 0.065172,
+        "camera_m": 0.065922
+      },
+      "bus_101_in": {
+        "trigger_m": 5.181346,
+        "peak_m": 0.056077,
+        "camera_m": 0.051023
+      },
+      "bus_101_out": {
+        "trigger_m": 5.180975,
+        "peak_m": 0.065402,
+        "camera_m": 0.045884
+      }
+    },
+    "live": {
+      "car_office_in": {
+        "trigger_m": 0.0,
+        "peak_m": 0.068524,
+        "camera_m": 0.068897
+      },
+      "car_office_out": {
+        "trigger_m": 0.0,
+        "peak_m": 0.064837,
+        "camera_m": 0.065922
+      },
+      "bus_101_in": {
+        "trigger_m": 0.0,
+        "peak_m": 0.056077,
+        "camera_m": 0.051023
+      },
+      "bus_101_out": {
+        "trigger_m": 0.0,
+        "peak_m": 0.065402,
+        "camera_m": 0.045884
+      }
+    }
+  },
+  "live_fit": {
+    "work": {
+      "frames": 31,
+      "flagged": 0
+    },
+    "sit": {
+      "frames": 31,
+      "flagged": 0
+    },
+    "idle": {
+      "frames": 31,
+      "flagged": 0
+    },
+    "walk": {
+      "frames": 31,
+      "flagged": 0
+    },
+    "run": {
+      "frames": 31,
+      "flagged": 0
+    },
+    "steering": {
+      "frames": 17,
+      "flagged": 0
+    }
+  },
+  "run": {
+    "loop_s": 0.6255,
+    "legs": {
+      "L": {
+        "knee_min_deg": 17.1264,
+        "knee_max_deg": 113.897,
+        "peak_deg_s": 680.4732,
+        "arm_thigh_correlation": -0.8199,
+        "elbow_out_mm": 88.5437,
+        "wrist_travel_mm": 353.6192
+      },
+      "R": {
+        "knee_min_deg": 20.5416,
+        "knee_max_deg": 113.4907,
+        "peak_deg_s": 680.7336,
+        "arm_thigh_correlation": -0.8202,
+        "elbow_out_mm": 88.5402,
+        "wrist_travel_mm": 353.5626
+      }
+    }
+  },
+  "lod": {
+    "visible_primitives_by_distance_m": {
+      "1.8": 262728,
+      "2.15": 240622,
+      "3.1": 120582,
+      "5.0": 65618,
+      "8.0": 44393,
+      "14.0": 30344
+    },
+    "layers": 3,
+    "sweep_samples_per_layer": 147,
+    "moving_samples_per_camera": 120,
+    "moving_counts": {
+      "2.15": 134712,
+      "3.1": 51720
+    }
+  },
+  "offscreen": {
+    "normal_game_fps": false,
+    "device": "Apple M5 Pro (Apple9)",
+    "viewport": [
+      1280,
+      800
+    ],
+    "renderer": "forward_plus",
+    "step_samples_per_run": 600,
+    "builds": {
+      "old-paired": {
+        "build_id": "20261230T113642249768Z-4d409ab7-4529a3d0",
+        "runtime_dirty": false,
+        "source_sha256": "4529a3d00287bab297aba0758bfc3194d251cd23708a660a24a5026ddd624ef3",
+        "pck_sha256": "ec02276c77e9af5b72571f9402fd075e77883b7814e661caf5ab5b283f582fdb",
+        "runtime_source": "editor_fallback",
+        "normal": {
+          "p95_ms": [
+            11.01,
+            11.448,
+            12.047
+          ],
+          "median_p95_ms": 11.448,
+          "primitives_p95": [
+            216246,
+            216246,
+            216246
+          ],
+          "draw_calls_p95": [
+            426,
+            426,
+            426
+          ],
+          "render_memory_bytes_p95": [
+            3062022144,
+            3062743040,
+            3062611968
+          ]
+        },
+        "chaos": {
+          "p95_ms": [
+            12.035,
+            14.255,
+            13.067
+          ],
+          "median_p95_ms": 13.067,
+          "primitives_p95": [
+            223192,
+            223192,
+            223192
+          ],
+          "draw_calls_p95": [
+            566,
+            566,
+            566
+          ],
+          "render_memory_bytes_p95": [
+            3062743040,
+            3062743040,
+            3062743040
+          ]
+        }
+      },
+      "candidate-paired": {
+        "build_id": "20261230T125645606199Z-2aa38916-b3a74334",
+        "runtime_dirty": true,
+        "source_sha256": "b3a743341b1915babc228352849717d259beb19c5c8476300f28bce8f226db13",
+        "pck_sha256": "31f7e895ec379f46c0ac300a2207ddedd6d60d07524453f59d2c613faa5aaa64",
+        "runtime_source": "editor_fallback",
+        "normal": {
+          "p95_ms": [
+            18.319,
+            18.338,
+            19.21
+          ],
+          "median_p95_ms": 18.338,
+          "primitives_p95": [
+            373962,
+            373962,
+            373962
+          ],
+          "draw_calls_p95": [
+            452,
+            452,
+            452
+          ],
+          "render_memory_bytes_p95": [
+            3096084480,
+            3096805376,
+            3096674304
+          ]
+        },
+        "chaos": {
+          "p95_ms": [
+            18.339,
+            18.522,
+            19.652
+          ],
+          "median_p95_ms": 18.522,
+          "primitives_p95": [
+            380156,
+            380156,
+            380278
+          ],
+          "draw_calls_p95": [
+            592,
+            592,
+            592
+          ],
+          "render_memory_bytes_p95": [
+            3096805376,
+            3096805376,
+            3096805376
+          ]
+        }
+      },
+      "post-lod": {
+        "build_id": "20261230T132248665583Z-2aa38916-5ee416ff",
+        "runtime_dirty": true,
+        "source_sha256": "5ee416fff87da6cd296bd684ac24a5798841b7ca8000597404b7b2a6ff6111f5",
+        "pck_sha256": "946c3854178a06f8df5b659170a4f199be4a843b82a9756b8b57277ddb082351",
+        "runtime_source": "editor_fallback",
+        "normal": {
+          "p95_ms": [
+            14.073,
+            14.581,
+            14.818
+          ],
+          "median_p95_ms": 14.581,
+          "primitives_p95": [
+            290970,
+            290970,
+            290970
+          ],
+          "draw_calls_p95": [
+            452,
+            452,
+            452
+          ],
+          "render_memory_bytes_p95": [
+            3096215552,
+            3096936448,
+            3096936448
+          ]
+        },
+        "chaos": {
+          "p95_ms": [
+            14.891,
+            16.149,
+            15.931
+          ],
+          "median_p95_ms": 15.931,
+          "primitives_p95": [
+            297164,
+            297138,
+            297138
+          ],
+          "draw_calls_p95": [
+            592,
+            592,
+            592
+          ],
+          "render_memory_bytes_p95": [
+            3096936448,
+            3096936448,
+            3096936448
+          ]
+        }
+      },
+      "gameplay": {
+        "build_id": "20261230T134356789539Z-2aa38916-53d40629",
+        "runtime_dirty": true,
+        "source_sha256": "53d406292ca163dd56df60c1454d2293c03983a15ad6ae945490e81d74f29e34",
+        "pck_sha256": "9a802748cec704da98242d83bc59abe6e61501cacfdd4bdad87a27f25fed890f",
+        "runtime_source": "editor_fallback",
+        "normal": {
+          "p95_ms": [
+            14.543,
+            17.754,
+            16.065
+          ],
+          "median_p95_ms": 16.065,
+          "primitives_p95": [
+            290970,
+            290970,
+            290970
+          ],
+          "draw_calls_p95": [
+            452,
+            452,
+            452
+          ],
+          "render_memory_bytes_p95": [
+            3096215552,
+            3096936448,
+            3096936448
+          ]
+        },
+        "chaos": {
+          "p95_ms": [
+            14.779,
+            18.715,
+            18.432
+          ],
+          "median_p95_ms": 18.432,
+          "primitives_p95": [
+            297164,
+            297138,
+            297164
+          ],
+          "draw_calls_p95": [
+            592,
+            592,
+            592
+          ],
+          "render_memory_bytes_p95": [
+            3096936448,
+            3096936448,
+            3096936448
+          ]
+        }
+      }
+    }
+  }
+}
